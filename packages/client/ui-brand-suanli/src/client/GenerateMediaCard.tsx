@@ -11,9 +11,11 @@ import css from './GenerateMediaCard.module.css'
 
 /** Reads one saved file of the call's Session as a Blob. */
 export type MediaLoader = (path: string, mediaType: string, signal: AbortSignal) => Promise<Blob>
+/** Saves one already decoded media object through the platform download path. */
+export type MediaSaver = (url: string, name: string, mediaType: string) => Promise<void>
 
 /** Props the keyed toolview entry receives. */
-export type GenerateMediaCardProps = ToolCallViewProps & { loadMedia: MediaLoader; t: TranslateNS<'gatewayStatus'> }
+export type GenerateMediaCardProps = ToolCallViewProps & { loadMedia: MediaLoader; saveMedia: MediaSaver; t: TranslateNS<'gatewayStatus'> }
 
 /**
  * Render the call while it runs, its players once it settles, or its text when it failed.
@@ -47,7 +49,9 @@ export function GenerateMediaCard(props: GenerateMediaCardProps) {
 function GeneratedMedia({ result, kind, props }: { result: MediaResult; kind: 'video' | 'music' | 'speech'; props: GenerateMediaCardProps }) {
   const { t, inputActions } = props
   const copy = useClipboardCopy(result.prompt)
-  const facts = [result.modelLabel, ...result.parameters.map(item => item.value)].join(' · ')
+  const facts = [result.modelLabel, ...result.parameters.map(item =>
+    item.key === 'is_instrumental' && item.value === 'true' ? t('music.instrumental') : item.value,
+  )].join(' · ')
   const regenerate = useCallback(() => {
     inputActions.setDraft(t(`${kind}.regenerate-request`, { prompt: result.prompt, settings: facts }))
     inputActions.submit()
@@ -105,22 +109,11 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
         </Button>
       )}
       {url !== undefined && (
-        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { download(url, name) }}>{t('image.download')}</Button>
+        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { void props.saveMedia(url, name, item.mediaType) }}>{t('image.download')}</Button>
       )}
       <Button size="sm" onClick={() => { openFile(item.path) }}>{t('media.open')}</Button>
     </div>
   </>
-}
-
-/**
- * @param url - object URL of the file.
- * @param name - suggested file name.
- */
-function download(url: string, name: string): void {
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
 }
 
 /**

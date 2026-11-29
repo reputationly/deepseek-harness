@@ -13,7 +13,7 @@ export type GatewayStatusKey =
   | 'locked.title' | 'locked.description' | 'locked.key' | 'locked.saved-placeholder' | 'locked.test' | 'locked.testing' | 'locked.save' | 'locked.saving' | 'locked.tested' | 'locked.saved' | 'locked.unsaved' | 'locked.missing-key' | 'locked.unauthorized' | 'locked.unreachable' | 'locked.invalid-catalog' | 'locked.empty-catalog' | 'locked.write-failed' | 'roles.thinking'
   | 'roles.title' | 'roles.description' | 'roles.loading' | 'roles.failed' | 'roles.chat' | 'roles.vision' | 'roles.image' | 'roles.video' | 'roles.music' | 'roles.speech' | 'roles.chat-hint' | 'roles.default' | 'roles.unavailable' | 'roles.review' | 'roles.review-description'
   | 'image.generating' | 'image.generated' | 'image.cancelled' | 'image.failed' | 'image.download' | 'image.copy-prompt' | 'image.copied' | 'image.regenerate' | 'image.regenerate-request' | 'image.refine' | 'image.creative-unavailable'
-  | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'review.match' | 'review.partial' | 'review.mismatch'
+  | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'music.instrumental' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'review.match' | 'review.partial' | 'review.mismatch'
 
 /** English copy. */
 export const en: Record<GatewayStatusKey, string> = {
@@ -100,6 +100,7 @@ export const en: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': 'Generate the video again with the same requirements: {prompt} ({settings})',
   'music.generating': 'Generating music…',
   'music.generated': 'Music generated',
+  'music.instrumental': 'Instrumental',
   'music.failed': 'Music generation failed',
   'music.regenerate-request': 'Generate the music again with the same requirements: {prompt} ({settings})',
   'speech.generating': 'Generating speech…',
@@ -201,6 +202,7 @@ export const zh: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': '按同样的要求重新生成视频：{prompt}（{settings}）',
   'music.generating': '正在生成音乐…',
   'music.generated': '音乐已生成',
+  'music.instrumental': '纯音乐',
   'music.failed': '音乐生成失败',
   'music.regenerate-request': '按同样的要求重新生成音乐：{prompt}（{settings}）',
   'speech.generating': '正在生成语音…',
@@ -302,6 +304,7 @@ export const ja: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': '同じ条件で動画をもう一度生成してください：{prompt}（{settings}）',
   'music.generating': '音楽を生成中…',
   'music.generated': '音楽を生成しました',
+  'music.instrumental': 'インストゥルメンタル',
   'music.failed': '音楽を生成できませんでした',
   'music.regenerate-request': '同じ条件で音楽をもう一度生成してください：{prompt}（{settings}）',
   'speech.generating': '音声を生成中…',
@@ -403,6 +406,7 @@ export const es: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': 'Genera el vídeo de nuevo con los mismos requisitos: {prompt} ({settings})',
   'music.generating': 'Generando música…',
   'music.generated': 'Música generada',
+  'music.instrumental': 'Instrumental',
   'music.failed': 'No se pudo generar la música',
   'music.regenerate-request': 'Genera la música de nuevo con los mismos requisitos: {prompt} ({settings})',
   'speech.generating': 'Generando voz…',
@@ -504,6 +508,7 @@ export const fr: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': 'Génère à nouveau la vidéo avec les mêmes exigences : {prompt} ({settings})',
   'music.generating': 'Génération de la musique…',
   'music.generated': 'Musique générée',
+  'music.instrumental': 'Instrumental',
   'music.failed': 'Échec de la génération musicale',
   'music.regenerate-request': 'Génère à nouveau la musique avec les mêmes exigences : {prompt} ({settings})',
   'speech.generating': 'Génération de la voix…',
@@ -605,6 +610,7 @@ export const de: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': 'Erzeuge das Video erneut mit denselben Anforderungen: {prompt} ({settings})',
   'music.generating': 'Musik wird generiert…',
   'music.generated': 'Musik generiert',
+  'music.instrumental': 'Instrumental',
   'music.failed': 'Musikgenerierung fehlgeschlagen',
   'music.regenerate-request': 'Erzeuge die Musik erneut mit denselben Anforderungen: {prompt} ({settings})',
   'speech.generating': 'Sprache wird erzeugt…',
@@ -706,6 +712,7 @@ export const ru: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': 'Создай видео ещё раз с теми же требованиями: {prompt} ({settings})',
   'music.generating': 'Генерация музыки…',
   'music.generated': 'Музыка создана',
+  'music.instrumental': 'Инструментальная',
   'music.failed': 'Не удалось создать музыку',
   'music.regenerate-request': 'Создай музыку ещё раз с теми же требованиями: {prompt} ({settings})',
   'speech.generating': 'Генерация речи…',
@@ -807,6 +814,7 @@ export const pt: Record<GatewayStatusKey, string> = {
   'video.regenerate-request': 'Gere o vídeo novamente com os mesmos requisitos: {prompt} ({settings})',
   'music.generating': 'Gerando música…',
   'music.generated': 'Música gerada',
+  'music.instrumental': 'Instrumental',
   'music.failed': 'Falha ao gerar a música',
   'music.regenerate-request': 'Gere a música novamente com os mesmos requisitos: {prompt} ({settings})',
   'speech.generating': 'Gerando voz…',
