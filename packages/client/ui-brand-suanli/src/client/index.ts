@@ -17,7 +17,7 @@ import type { GatewayStatus } from '@deepseek-ai/dsh-api-gateway-status/types'
 import { BrandMark, BrandName } from './Brand.tsx'
 import type { GatewayStatusFace } from './ConnectionPill.tsx'
 import { GenerateImageCard, type GenerateImageCardInjected, type OpenInCreative } from './GenerateImageCard.tsx'
-import { GenerateMediaCard, type MediaLoader } from './GenerateMediaCard.tsx'
+import { GenerateMediaCard, type MediaLoader, type MediaSaver } from './GenerateMediaCard.tsx'
 import { ModelRolesRow, type ModelRolesView } from './ModelRolesRow.tsx'
 import { LockedKeyCard } from './LockedKeyCard.tsx'
 import { de, en, es, fr, ja, pt, ru, zh, type GatewayStatusKey } from './locales.ts'
@@ -87,8 +87,9 @@ export function apply(ctx: ClientContext): void {
   for (const key of ['generate_video', 'generate_music', 'generate_speech']) {
     ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
       name: 'tool.call.toolview', key, locale: NS,
-      inject: (sessionId: SessionId): { loadMedia: MediaLoader } => ({
+      inject: (sessionId: SessionId): { loadMedia: MediaLoader; saveMedia: MediaSaver } => ({
         loadMedia: async (path, mediaType, signal) => await readWhole(ctx, sessionId, path, mediaType, signal),
+        saveMedia: saveGeneratedMedia,
       }),
     }, GenerateMediaCard))
   }
@@ -106,6 +107,21 @@ export function apply(ctx: ClientContext): void {
         }),
       }, BrandName)
     }))
+}
+
+/** Save decoded media through Desktop's trusted download path, with the browser anchor as Web fallback. */
+async function saveGeneratedMedia(url: string, name: string, mediaType: string): Promise<void> {
+  const desktop = (window as Window & {
+    dshDesktop?: { fileActions?: { save(request: { url: string; name?: string; mediaType?: string; mode: 'download' }): Promise<unknown> } }
+  }).dshDesktop?.fileActions
+  if (desktop !== undefined) {
+    await desktop.save({ url, name, mediaType, mode: 'download' })
+    return
+  }
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
 }
 
 /**

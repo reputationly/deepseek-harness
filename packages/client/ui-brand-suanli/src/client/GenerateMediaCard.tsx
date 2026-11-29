@@ -11,9 +11,11 @@ import css from './GenerateMediaCard.module.css'
 
 /** Reads one saved file of the call's Session as a Blob. */
 export type MediaLoader = (path: string, mediaType: string, signal: AbortSignal) => Promise<Blob>
+/** Saves one already decoded media object through the platform download path. */
+export type MediaSaver = (url: string, name: string, mediaType: string) => Promise<void>
 
 /** Props the keyed toolview entry receives. */
-export type GenerateMediaCardProps = ToolCallViewProps & { loadMedia: MediaLoader; t: TranslateNS<'gatewayStatus'> }
+export type GenerateMediaCardProps = ToolCallViewProps & { loadMedia: MediaLoader; saveMedia: MediaSaver; t: TranslateNS<'gatewayStatus'> }
 
 /**
  * Render the call while it runs, its players once it settles, or its text when it failed.
@@ -47,7 +49,9 @@ export function GenerateMediaCard(props: GenerateMediaCardProps) {
 function GeneratedMedia({ result, kind, props }: { result: MediaResult; kind: 'video' | 'music' | 'speech'; props: GenerateMediaCardProps }) {
   const { t, inputActions } = props
   const copy = useClipboardCopy(result.prompt)
-  const facts = [result.modelLabel, ...result.parameters.map(item => item.value)].join(' · ')
+  const facts = [result.modelLabel, ...result.parameters.map(item =>
+    item.key === 'is_instrumental' && item.value === 'true' ? t('music.instrumental') : item.value,
+  )].join(' · ')
   const regenerate = useCallback(() => {
     inputActions.setDraft(t(`${kind}.regenerate-request`, { prompt: result.prompt, settings: facts }))
     inputActions.submit()
@@ -79,6 +83,7 @@ type Loaded = { readonly state: 'idle' | 'loading' } | { readonly state: 'failed
 function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMediaCardProps }) {
   const { t, loadMedia, openFile } = props
   const [loaded, setLoaded] = useState<Loaded>({ state: 'idle' })
+  const [downloadError, setDownloadError] = useState<string | undefined>(undefined)
   const url = loaded.state === 'ready' ? loaded.url : undefined
   useEffect(() => () => { if (url !== undefined) URL.revokeObjectURL(url) }, [url])
   const load = useCallback(() => {
@@ -98,6 +103,7 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
       ? <video className={css.video} src={url} controls autoPlay playsInline aria-label={name} />
       : <audio className={css.audio} src={url} controls autoPlay aria-label={name} />)}
     {loaded.state === 'failed' && <p className={css.detail}>{t('media.unreadable', { path: item.path })}: {loaded.message}</p>}
+    {downloadError !== undefined && <p className={css.detail}>{t('media.download-failed')}: {downloadError}</p>}
     <div className={css.actions}>
       {url === undefined && loaded.state !== 'failed' && (
         <Button size="sm" variant="primary" disabled={loaded.state === 'loading'} onClick={load}>
@@ -105,22 +111,11 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
         </Button>
       )}
       {url !== undefined && (
-        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { download(url, name) }}>{t('image.download')}</Button>
+        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { setDownloadError(undefined); void props.saveMedia(url, name, item.mediaType).catch((error: unknown) => { setDownloadError(error instanceof Error ? error.message : String(error)) }) }}>{t('image.download')}</Button>
       )}
       <Button size="sm" onClick={() => { openFile(item.path) }}>{t('media.open')}</Button>
     </div>
   </>
-}
-
-/**
- * @param url - object URL of the file.
- * @param name - suggested file name.
- */
-function download(url: string, name: string): void {
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
 }
 
 /**
