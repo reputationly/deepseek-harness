@@ -278,7 +278,7 @@ async function generate(
   const userTextHash = exec.agent === undefined ? undefined : userTextHashOf(exec.agent.session)
   const identity = { session, cwd, request, ...userTextHash === undefined ? {} : { userTextHash } }
   const legacyRequest = operation === 'generate_music'
-    ? { ...request, params: Object.fromEntries(Object.entries(request.params).filter(([name]) => name !== 'instructions')) }
+    ? { ...request, params: { ...request.params, instructions: prompt } }
     : undefined
   if (legacyRequest !== undefined) delete legacyRequest.taskType
   const legacyKey = legacyRequest === undefined ? undefined : fingerprint(session, cwd, legacyRequest)

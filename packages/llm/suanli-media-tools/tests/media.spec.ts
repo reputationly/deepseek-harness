@@ -508,7 +508,7 @@ describe('generate_music', () => {
       operation: 'generate_music' as const,
       model: 'minimax-music3',
       prompt: '轻快的钢琴曲',
-      params: { is_instrumental: 'false' },
+      params: { is_instrumental: 'false', instructions: '轻快的钢琴曲' },
     }
     pendingRecords.set(fingerprint('s1', cwd, request), { taskId: 't1', submittedAt: Date.now() })
     const result = await run('generate_music', { prompt: '轻快的钢琴曲', instrumental: false })
