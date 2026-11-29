@@ -115,6 +115,7 @@ jobs:
         env:
           # The installed application polls this origin; unsigned builds carry no other update config.
           DSH_BRAND_UPDATE_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+          DSH_OFFICE_SMOKE_DIAGNOSTICS_DIR: ${{ runner.temp }}/office-smoke-diagnostics
         run: pnpm --dir apps/desktop run ${{ matrix.script }} -- --build-version "${{ needs.prepare.outputs.version }}"
       # Every run saves its own entry, even when packaging fails, so a retry reuses whatever already
       # downloaded and a later run picks up tools a partial entry was missing.
@@ -124,6 +125,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/suanli-package-cache
           key: ${{ steps.download-cache.outputs.cache-primary-key }}
+      # A LibreOffice hang on mac-x64 is sampled while it is still hung; keep the stacks even when the retry recovers.
+      - name: Upload Office smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: office-smoke-diagnostics-${{ matrix.artifact }}
+          path: ${{ runner.temp }}/office-smoke-diagnostics
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Prepare the update payload
         if: startsWith(matrix.target, 'mac-')
         env:
