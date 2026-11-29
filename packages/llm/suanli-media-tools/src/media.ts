@@ -239,7 +239,8 @@ async function generate(
   const entries = ctx.suanliModels.media().entries.filter(item => item.operation === operation)
   if (state === undefined || entries.length === 0) throw new Error(`No ${role} model is available in the gateway catalog.`)
   const cwd = await workspaceOf(ctx, exec)
-  const chosen = await plan(entries, state.selected ?? state.fallback, cwd)
+  const preferred = role === 'music' ? state.selected : state.selected ?? state.fallback
+  const chosen = await plan(entries, preferred, cwd)
   const model = chosen.entry.model
   const base = { prompt, model, modelLabel: chosen.modelLabel }
   const parameters = await resolveParameters(ctx, chosen.entry, requested, exec)

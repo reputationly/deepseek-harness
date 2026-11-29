@@ -101,6 +101,7 @@ async function boot(options: {
   answer?: (request: AskUserQuestionRequest) => AskUserQuestionAnswer
   musicEntries?: (typeof MUSIC | typeof YUE_MUSIC | typeof ACE_MUSIC)[]
   musicFallback?: string
+  musicSelected?: string
   wait?: () => Promise<unknown>
   save?: (path: string, cwd: string) => Promise<void>
   review?: string
@@ -121,7 +122,7 @@ async function boot(options: {
       { role: 'vision', candidates: [{ model: 'vl', label: 'VL' }], selected: null, fallback: 'vl' },
       { role: 'speech', candidates: [{ model: 'minimax-speech', label: 'Speech' }], selected: null, fallback: 'minimax-speech' },
       { role: 'video', candidates: [{ model: FL.model, label: 'MiniMax H3' }, { model: REF.model, label: 'MiniMax H3 Ref' }], selected: null, fallback: FL.model },
-      { role: 'music', candidates: (options.musicEntries ?? [MUSIC]).map(entry => ({ model: entry.model, label: entry.displayName.en })), selected: null, fallback: options.musicFallback ?? MUSIC.model },
+      { role: 'music', candidates: (options.musicEntries ?? [MUSIC]).map(entry => ({ model: entry.model, label: entry.displayName.en })), selected: options.musicSelected ?? null, fallback: options.musicFallback ?? MUSIC.model },
     ],
     media: () => ({ status: 'ready', version: '1', fetchedAt: 1, entries: [FL, REF, EXT, ...(options.musicEntries ?? [MUSIC]), SPEECH] }),
   } as never)
@@ -523,6 +524,22 @@ describe('generate_music', () => {
     expect(ask.mock.calls[0]?.[0].questions[0]?.options?.map(option => option.label)).toEqual(['带人声', '纯音乐'])
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'generate_music', taskType: 't2m', params: { is_instrumental: 'true', instructions: '轻快的钢琴曲' } }))
     expect((await readdir(join(cwd, 'generated')))[0]).toMatch(/\.mp3$/u)
+  })
+
+  it('does not treat the catalog fallback as an explicit MiniMax choice for instrumental music', async () => {
+    const { submit, run, wait } = await boot({ musicEntries: [MUSIC, ACE_MUSIC], musicFallback: MUSIC.model })
+    wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })
+    const result = await run('generate_music', { prompt: '轻快的钢琴曲', instrumental: true })
+    expect(result.isError).toBe(false)
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ model: 'ace-step' }))
+  })
+
+  it('honours an explicit MiniMax selection for instrumental music', async () => {
+    const { submit, run, wait } = await boot({ musicEntries: [MUSIC, ACE_MUSIC], musicFallback: MUSIC.model, musicSelected: MUSIC.model })
+    wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })
+    const result = await run('generate_music', { prompt: '轻快的钢琴曲', instrumental: true })
+    expect(result.isError).toBe(false)
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ model: MUSIC.model }))
   })
 
   it('routes explicit instrumental requests away from YuE2 when the catalog has a native instrumental flag', async () => {
