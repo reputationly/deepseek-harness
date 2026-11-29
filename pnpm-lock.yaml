@@ -565,8 +565,8 @@ importers:
         specifier: 1.0.46
         version: 1.0.46(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-client-locale@packages+client+locale)(@deepseek-ai/dsh-client-ui-primitives@packages+client+ui-primitives)(@deepseek-ai/dsh-client-ui-settings@packages+client+ui-settings)(@deepseek-ai/dsh-client-ui-slots@packages+client+ui-slots)(@deepseek-ai/dsh-host-webserver@packages+host+webserver)(@deepseek-ai/schemastery@vendor+schemastery)(debug@4.4.3(supports-color@9.4.0))(react@18.3.1)(supports-color@9.4.0)
       '@q253595422/dsh-imagegen-video':
-        specifier: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/2e909589c98fb0e65c5a18a1807a9c05e8148701/q253595422-dsh-imagegen-video-1.35.0-suanli.2.14.tgz
-        version: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/2e909589c98fb0e65c5a18a1807a9c05e8148701/q253595422-dsh-imagegen-video-1.35.0-suanli.2.14.tgz(@deepseek-ai/schemastery@vendor+schemastery)
+        specifier: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/9bb72f95e5d3a01c2600eed09a73ff44d33ccec8/q253595422-dsh-imagegen-video-1.35.0-suanli.2.15.tgz
+        version: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/9bb72f95e5d3a01c2600eed09a73ff44d33ccec8/q253595422-dsh-imagegen-video-1.35.0-suanli.2.15.tgz(@deepseek-ai/schemastery@vendor+schemastery)
       commander:
         specifier: ^15.0.0
         version: 15.0.0
@@ -21778,9 +21778,9 @@ packages:
       yauzl:
         optional: true
 
-  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/2e909589c98fb0e65c5a18a1807a9c05e8148701/q253595422-dsh-imagegen-video-1.35.0-suanli.2.14.tgz':
-    resolution: {integrity: sha512-0oRcKMlHxsFD8PIyiyy0JHcrZUnJFedc2tIrfFnj5BBR4oUWd6PF3i5j/u4Zl5rjWScDMXnvGvHTBQGdFLdckA==, tarball: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/2e909589c98fb0e65c5a18a1807a9c05e8148701/q253595422-dsh-imagegen-video-1.35.0-suanli.2.14.tgz}
-    version: 1.35.0-suanli.2.14
+  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/9bb72f95e5d3a01c2600eed09a73ff44d33ccec8/q253595422-dsh-imagegen-video-1.35.0-suanli.2.15.tgz':
+    resolution: {integrity: sha512-zjnrAW5iXqEtCsPs3zA1ue2JR2+4NpP+HEFCpmJ01aMDupIGzZIu6sWxZgOCimjcm0qOAFD9KuijFjjy10WU2Q==, tarball: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/9bb72f95e5d3a01c2600eed09a73ff44d33ccec8/q253595422-dsh-imagegen-video-1.35.0-suanli.2.15.tgz}
+    version: 1.35.0-suanli.2.15
     engines: {node: '>=20'}
     peerDependencies:
       '@deepseek-ai/schemastery': ^3.18.4
@@ -29501,7 +29501,7 @@ snapshots:
     optionalDependencies:
       yauzl: 3.4.0
 
-  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/2e909589c98fb0e65c5a18a1807a9c05e8148701/q253595422-dsh-imagegen-video-1.35.0-suanli.2.14.tgz(@deepseek-ai/schemastery@vendor+schemastery)':
+  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/9bb72f95e5d3a01c2600eed09a73ff44d33ccec8/q253595422-dsh-imagegen-video-1.35.0-suanli.2.15.tgz(@deepseek-ai/schemastery@vendor+schemastery)':
     dependencies:
       '@deepseek-ai/schemastery': link:vendor/schemastery
 
