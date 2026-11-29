@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-suanli-model-catalog'
 import { review } from './review.ts'
 import { fingerprint, type PendingTasks } from './pending.ts'
 import { failure, outputDirectory, resolveParameters, saveArtifact, workspaceOf } from './common.ts'
+import { questionOf, readAnswer } from './questions.ts'
 import { ASPECT, AUDIO, DURATION, INSTRUMENTAL, RESOLUTION, type ParameterKind } from './params.ts'
 import type { MediaResultMeta } from './types.ts'
 
@@ -138,9 +139,11 @@ export function musicTool(ctx: Context, pending: PendingTasks, userTextHashOf: U
     output: outputOf(),
     timeoutMs: MUSIC_WAIT_MS + 600_000,
     async execute(args, exec) {
+      const settledArgs = await settleMusicIntent(ctx, args, exec)
+      if (settledArgs === undefined) return { status: 'cancelled' as const, prompt: args.prompt, model: '', modelLabel: '', parameters: [], media: [] }
       return await generate(ctx, pending, userTextHashOf, 'Music', 'generate_music', 'music', MUSIC_WAIT_MS, args.prompt, exec,
-        (entries, preferred) => Promise.resolve(planMusic(ctx, entries, preferred, args)),
-        [[INSTRUMENTAL, args.instrumental === undefined ? undefined : String(args.instrumental)]])
+        (entries, preferred) => Promise.resolve(planMusic(ctx, entries, preferred, settledArgs)),
+        [[INSTRUMENTAL, String(settledArgs.instrumental)]])
     },
   })
 }
@@ -244,7 +247,19 @@ async function generate(
   const merged = { ...parameters, ...chosen.extra }
   const { lyrics, ...rest } = merged
   const instrumental = merged['is_instrumental'] === 'true' || merged['instrumental'] === 'true'
-  const settled: Record<string, string> = lyrics === undefined || instrumental ? rest : { ...rest, lyrics }
+  const schema = chosen.entry.paramSchema?.properties ?? {}
+  const explicitInstrumental = schema['is_instrumental'] !== undefined || schema['instrumental'] !== undefined
+  const takesLyrics = schema['lyrics'] !== undefined
+  const settled: Record<string, string> = { ...rest }
+  if (!explicitInstrumental) {
+    delete settled['is_instrumental']
+    delete settled['instrumental']
+  }
+  if (instrumental) {
+    if (!explicitInstrumental && takesLyrics) settled.lyrics = ''
+  } else if (lyrics !== undefined) {
+    settled.lyrics = lyrics
+  }
   await outputDirectory(cwd)
   exec.signal.throwIfAborted()
   const request = {
@@ -264,6 +279,7 @@ async function generate(
   const legacyRequest = operation === 'generate_music'
     ? { ...request, params: Object.fromEntries(Object.entries(request.params).filter(([name]) => name !== 'instructions')) }
     : undefined
+  if (legacyRequest !== undefined) delete legacyRequest.taskType
   const legacyKey = legacyRequest === undefined ? undefined : fingerprint(session, cwd, legacyRequest)
   const existing = await pending.find(key)
     ?? (legacyKey === undefined ? undefined : await pending.find(legacyKey))
@@ -350,8 +366,11 @@ async function waitFor(
 ): Promise<string> {
   const cancel = (): void => {
     if (shutdown(signal)) return
-    void settled().catch(() => {})
-    void ctx.suanliMedia.cancel(taskId, operation).catch((error: unknown) => {
+    void (async () => {
+      const result = await ctx.suanliMedia.cancel(taskId, operation)
+      if (result.ok) await settled()
+      else ctx.logger.warn('suanli media tools: cancelling task %s failed: %s%s', taskId, result.reason, result.detail === undefined ? '' : ` (${result.detail})`)
+    })().catch((error: unknown) => {
       ctx.logger.warn('suanli media tools: cancelling task %s failed: %s', taskId, String(error))
     })
   }
@@ -459,7 +478,37 @@ function only768(entry: CapabilityEntry): CapabilityEntry {
 }
 
 /**
- * Pick the music model; lyrics go along only when the piece has vocals and the model takes them.
+ * Settle the semantic vocals/instrumental choice before routing. The user answers the same
+ * card the catalog-backed parameters use. YuE2 needs this answer to
+ * decide whether `lyrics` is explicitly empty, so it cannot wait for a model-specific enum.
+ * @param ctx - plugin context.
+ * @param args - model arguments.
+ * @param exec - the execution.
+ * @returns arguments with `instrumental` settled, or undefined when the user cancelled.
+ */
+async function settleMusicIntent(ctx: Context, args: MusicArgs, exec: ToolExecution): Promise<MusicArgs | undefined> {
+  if (args.instrumental !== undefined) return args
+  const open = {
+    spec: { key: 'is_instrumental', label: '纯音乐', options: ['false', 'true'], default: 'false' },
+    kind: INSTRUMENTAL,
+    check: { kind: 'missing' as const },
+  }
+  const result = await ctx.userQuestions.ask({
+    questions: [questionOf(open)],
+    ...exec.agent !== undefined ? { agent: exec.agent } : {},
+    signal: exec.signal,
+  }).catch((error: unknown) => {
+    if (error instanceof Error && (error as { code?: unknown }).code === 'ASK_CANCELLED') return undefined
+    throw error
+  })
+  if (result === undefined || result.answers.length === 0) return undefined
+  const answer = readAnswer(open, result.answers.find(item => item.id === 'is_instrumental'))
+  if (answer === 'skipped' || answer.kind !== 'ok') return undefined
+  return { ...args, instrumental: answer.value === 'true' }
+}
+
+/**
+ * Pick the music model and task type; lyrics go along only when the piece has vocals and the model takes them.
  * @param ctx - plugin context.
  * @param entries - music entries of the catalog.
  * @param preferred - the role's model.
@@ -467,16 +516,28 @@ function only768(entry: CapabilityEntry): CapabilityEntry {
  * @returns the plan.
  */
 function planMusic(ctx: Context, entries: readonly CapabilityEntry[], preferred: string | null, args: MusicArgs): Plan {
-  const entry = entries.find(item => item.model === preferred) ?? entries[0]
+  const explicitInstrumental = (entry: CapabilityEntry): boolean =>
+    entry.paramSchema?.properties['is_instrumental'] !== undefined || entry.paramSchema?.properties['instrumental'] !== undefined
+  const candidates = args.instrumental === true ? entries.filter(explicitInstrumental) : entries
+  if (args.instrumental === true && candidates.length === 0) throw new Error('No available music model accepts the explicit instrumental flag.')
+  // Live YuE2 probes still sing with empty lyrics, so prefer ACE's explicit instrumental contract
+  // over MiniMax when the role did not choose one.
+  const ace = candidates.find(item => item.model === 'ace-step') ?? candidates.find(item => item.model.startsWith('ace-step'))
+  const entry = candidates.find(item => item.model === preferred)
+    ?? (args.instrumental === true ? ace : undefined)
+    ?? candidates[0]
+    ?? entries.find(item => item.model === preferred)
+    ?? entries[0]
   if (entry === undefined) throw new Error('No music model is available in the gateway catalog.')
   const lyrics = args.lyrics?.trim() ?? ''
   const takesLyrics = entry.paramSchema?.properties['lyrics'] !== undefined
   return {
     entry,
     modelLabel: labelOf(ctx, 'music', entry),
+    taskType: 't2m',
     references: [],
     extra: {
-      instructions: args.prompt,
+      ...entry.model.startsWith('minimax-music3') ? { instructions: args.prompt } : {},
       ...lyrics !== '' && takesLyrics && args.instrumental !== true ? { lyrics } : {},
     },
   }

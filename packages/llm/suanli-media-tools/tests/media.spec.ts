@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -9,7 +9,7 @@ import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import type { AskUserQuestionAnswer, AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions'
-import type { MediaSubmitResult } from '@deepseek-ai/dsh-suanli-media-tasks/types'
+import type { MediaCancelResult, MediaSubmitResult } from '@deepseek-ai/dsh-suanli-media-tasks/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as plugin from '../src/index.ts'
 import { fingerprint } from '../src/pending.ts'
@@ -70,6 +70,22 @@ const MUSIC = {
     },
   },
   limits: { maxReferenceImages: 0, maxDurationSeconds: 0, maxInputBytes: 0 }, default: true,
+  taskTypes: ['t2m'],
+}
+
+const ACE_MUSIC = {
+  ...MUSIC,
+  id: 'generate_music:ace-step',
+  model: 'ace-step',
+  displayName: { zh: 'ACE-Step', en: 'ACE-Step' },
+}
+
+const YUE_MUSIC = {
+  id: 'generate_music:music2', operation: 'generate_music', model: 'music2',
+  displayName: { zh: 'YuE2', en: 'YuE2' }, description: { zh: '', en: '' }, transport: { kind: 'videos_task' },
+  paramSchema: { type: 'object', properties: { lyrics: { type: 'string', title: '歌词' } } },
+  limits: { maxReferenceImages: 0, maxDurationSeconds: 0, maxInputBytes: 0 }, default: true,
+  taskTypes: ['t2m'],
 }
 
 const dirs: string[] = []
@@ -83,16 +99,19 @@ afterEach(async () => {
 /** Boot the tools over stubbed catalog, task, question, and workspace services. */
 async function boot(options: {
   answer?: (request: AskUserQuestionRequest) => AskUserQuestionAnswer
+  musicEntries?: (typeof MUSIC | typeof YUE_MUSIC | typeof ACE_MUSIC)[]
+  musicFallback?: string
   wait?: () => Promise<unknown>
   save?: (path: string, cwd: string) => Promise<void>
   review?: string
+  cancel?: () => Promise<MediaCancelResult>
 } = {}) {
   const cwd = await mkdtemp(join(tmpdir(), 'suanli-media-video-'))
   dirs.push(cwd)
   const ask = vi.fn(async (request: AskUserQuestionRequest) => options.answer?.(request) ?? { answers: [] })
   const submit = vi.fn(async (_request: Record<string, unknown>): Promise<MediaSubmitResult> => ({ ok: true, taskId: 't1', transport: 'videos', state: 'running' }))
   const wait = vi.fn(options.wait ?? (async () => ({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/v' } })))
-  const cancel = vi.fn(async () => ({ ok: true }))
+  const cancel = vi.fn(options.cancel ?? (async () => ({ ok: true })))
   const inspect = vi.fn(async () => ({ ok: true as const, text: options.review ?? '' }))
   const ctx = new Context()
   contexts.push(ctx)
@@ -102,9 +121,9 @@ async function boot(options: {
       { role: 'vision', candidates: [{ model: 'vl', label: 'VL' }], selected: null, fallback: 'vl' },
       { role: 'speech', candidates: [{ model: 'minimax-speech', label: 'Speech' }], selected: null, fallback: 'minimax-speech' },
       { role: 'video', candidates: [{ model: FL.model, label: 'MiniMax H3' }, { model: REF.model, label: 'MiniMax H3 Ref' }], selected: null, fallback: FL.model },
-      { role: 'music', candidates: [{ model: MUSIC.model, label: 'Music 3.0' }], selected: null, fallback: MUSIC.model },
+      { role: 'music', candidates: (options.musicEntries ?? [MUSIC]).map(entry => ({ model: entry.model, label: entry.displayName.en })), selected: null, fallback: options.musicFallback ?? MUSIC.model },
     ],
-    media: () => ({ status: 'ready', version: '1', fetchedAt: 1, entries: [FL, REF, EXT, MUSIC, SPEECH] }),
+    media: () => ({ status: 'ready', version: '1', fetchedAt: 1, entries: [FL, REF, EXT, ...(options.musicEntries ?? [MUSIC]), SPEECH] }),
   } as never)
   ctx.provide('suanliMedia', {
     submit, wait, cancel,
@@ -162,7 +181,10 @@ async function boot(options: {
   } as never)
   ctx.provide('workingDirectory', { ensure: async () => cwd } as never)
   ctx.provide('fs', {
-    resolve: async (path: string, opts: { cwd: string }) => ({ targetKey: resolve(opts.cwd, path), displayPath: resolve(opts.cwd, path) }),
+    resolve: async (path: string, opts: { cwd: string }) => ({
+      targetKey: resolve(opts.cwd, path),
+      displayPath: resolve(await realpath(opts.cwd), path),
+    }),
     readBytes: async (target: { displayPath: string }) => new Uint8Array(await readFile(target.displayPath)),
   } as never)
   await ctx.plugin(SystemPrompt)
@@ -385,6 +407,20 @@ describe('generate_video', () => {
     expect(submit).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the remote task resumable when the gateway rejects cancellation', async () => {
+    const controller = new AbortController()
+    const { cancel, submit, wait, run } = await boot({ cancel: async () => ({ ok: false, reason: 'rejected', detail: 'already running' }) })
+    wait.mockImplementationOnce(async () => {
+      controller.abort()
+      return { ok: false, reason: 'timed-out' }
+    })
+    const args = { prompt: '海边日落', aspect_ratio: '16:9', resolution: '2K', duration_seconds: 5, with_audio: true }
+    await run('generate_video', args, controller.signal)
+    await cancel.mock.results[0]?.value
+    await run('generate_video', args)
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
   it('submits anew after the call stopped its task', async () => {
     const controller = new AbortController()
     const { submit, wait, run } = await boot()
@@ -485,9 +521,33 @@ describe('generate_music', () => {
     const result = await run('generate_music', { prompt: '轻快的钢琴曲' })
     expect(result.isError).toBe(false)
     expect(ask.mock.calls[0]?.[0].questions[0]?.options?.map(option => option.label)).toEqual(['带人声', '纯音乐'])
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'generate_music', params: { is_instrumental: 'true', instructions: '轻快的钢琴曲' } }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'generate_music', taskType: 't2m', params: { is_instrumental: 'true', instructions: '轻快的钢琴曲' } }))
     expect((await readdir(join(cwd, 'generated')))[0]).toMatch(/\.mp3$/u)
   })
+
+  it('routes explicit instrumental requests away from YuE2 when the catalog has a native instrumental flag', async () => {
+    const { submit, run, wait } = await boot({ musicEntries: [YUE_MUSIC, MUSIC, ACE_MUSIC], musicFallback: 'music2' })
+    wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })
+    const result = await run('generate_music', { prompt: '轻快的钢琴曲', instrumental: true })
+    expect(result.isError).toBe(false)
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ model: 'ace-step', taskType: 't2m', params: { is_instrumental: 'true' } }))
+  })
+
+  it('does not leak MiniMax instructions into a YuE2 vocal request', async () => {
+    const { submit, run, wait } = await boot({ musicEntries: [YUE_MUSIC], musicFallback: 'music2' })
+    wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })
+    const result = await run('generate_music', { prompt: '中文流行', lyrics: '[Verse]\n啦啦啦', instrumental: false })
+    expect(result.isError).toBe(false)
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ model: 'music2', taskType: 't2m', params: { lyrics: '[Verse]\n啦啦啦' } }))
+  })
+
+  it('fails an explicit instrumental request when YuE2 is the only music model', async () => {
+    const { submit, run } = await boot({ musicEntries: [YUE_MUSIC], musicFallback: 'music2' })
+    const result = await run('generate_music', { prompt: '轻快的钢琴曲', instrumental: true })
+    expect(result.isError).toBe(true)
+    expect(submit).not.toHaveBeenCalled()
+  })
+
 })
 
 describe('generate_music lyrics', () => {
@@ -495,7 +555,7 @@ describe('generate_music lyrics', () => {
     const { submit, run, wait } = await boot({ answer: () => ({ answers: [{ id: 'is_instrumental', selected: ['纯音乐'] }] }) })
     wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })
     await run('generate_music', { prompt: '轻快的钢琴曲', lyrics: '啦啦啦' })
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ params: { is_instrumental: 'true', instructions: '轻快的钢琴曲' } }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ taskType: 't2m', params: { is_instrumental: 'true', instructions: '轻快的钢琴曲' } }))
   })
 })
 
