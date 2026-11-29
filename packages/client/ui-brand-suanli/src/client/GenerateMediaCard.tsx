@@ -83,6 +83,7 @@ type Loaded = { readonly state: 'idle' | 'loading' } | { readonly state: 'failed
 function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMediaCardProps }) {
   const { t, loadMedia, openFile } = props
   const [loaded, setLoaded] = useState<Loaded>({ state: 'idle' })
+  const [downloadError, setDownloadError] = useState<string | undefined>(undefined)
   const url = loaded.state === 'ready' ? loaded.url : undefined
   useEffect(() => () => { if (url !== undefined) URL.revokeObjectURL(url) }, [url])
   const load = useCallback(() => {
@@ -102,6 +103,7 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
       ? <video className={css.video} src={url} controls autoPlay playsInline aria-label={name} />
       : <audio className={css.audio} src={url} controls autoPlay aria-label={name} />)}
     {loaded.state === 'failed' && <p className={css.detail}>{t('media.unreadable', { path: item.path })}: {loaded.message}</p>}
+    {downloadError !== undefined && <p className={css.detail}>{t('media.download-failed')}: {downloadError}</p>}
     <div className={css.actions}>
       {url === undefined && loaded.state !== 'failed' && (
         <Button size="sm" variant="primary" disabled={loaded.state === 'loading'} onClick={load}>
@@ -109,7 +111,7 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
         </Button>
       )}
       {url !== undefined && (
-        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { void props.saveMedia(url, name, item.mediaType) }}>{t('image.download')}</Button>
+        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { setDownloadError(undefined); void props.saveMedia(url, name, item.mediaType).catch((error: unknown) => { setDownloadError(error instanceof Error ? error.message : String(error)) }) }}>{t('image.download')}</Button>
       )}
       <Button size="sm" onClick={() => { openFile(item.path) }}>{t('media.open')}</Button>
     </div>

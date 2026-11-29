@@ -13,7 +13,7 @@ export type GatewayStatusKey =
   | 'locked.title' | 'locked.description' | 'locked.key' | 'locked.saved-placeholder' | 'locked.test' | 'locked.testing' | 'locked.save' | 'locked.saving' | 'locked.tested' | 'locked.saved' | 'locked.unsaved' | 'locked.missing-key' | 'locked.unauthorized' | 'locked.unreachable' | 'locked.invalid-catalog' | 'locked.empty-catalog' | 'locked.write-failed' | 'roles.thinking'
   | 'roles.title' | 'roles.description' | 'roles.loading' | 'roles.failed' | 'roles.chat' | 'roles.vision' | 'roles.image' | 'roles.video' | 'roles.music' | 'roles.speech' | 'roles.chat-hint' | 'roles.default' | 'roles.unavailable' | 'roles.review' | 'roles.review-description'
   | 'image.generating' | 'image.generated' | 'image.cancelled' | 'image.failed' | 'image.download' | 'image.copy-prompt' | 'image.copied' | 'image.regenerate' | 'image.regenerate-request' | 'image.refine' | 'image.creative-unavailable'
-  | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'music.instrumental' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'review.match' | 'review.partial' | 'review.mismatch'
+  | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'music.instrumental' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'media.download-failed' | 'review.match' | 'review.partial' | 'review.mismatch'
 
 /** English copy. */
 export const en: Record<GatewayStatusKey, string> = {
@@ -112,6 +112,7 @@ export const en: Record<GatewayStatusKey, string> = {
   'media.loading': 'Loading…',
   'media.open': 'Open file',
   'media.unreadable': 'Could not read {path}',
+  'media.download-failed': 'Download failed',
   'review.match': 'Review: matches the request. {reason}',
   'review.partial': 'Review: partly matches. {reason}',
   'review.mismatch': 'Review: does not match. {reason}',
@@ -214,6 +215,7 @@ export const zh: Record<GatewayStatusKey, string> = {
   'media.loading': '正在读取…',
   'media.open': '打开文件',
   'media.unreadable': '无法读取 {path}',
+  'media.download-failed': '下载失败',
   'review.match': '审核：符合要求。{reason}',
   'review.partial': '审核：部分符合。{reason}',
   'review.mismatch': '审核：不符合要求。{reason}',
@@ -316,6 +318,7 @@ export const ja: Record<GatewayStatusKey, string> = {
   'media.loading': '読み込み中…',
   'media.open': 'ファイルを開く',
   'media.unreadable': '{path} を読み込めませんでした',
+  'media.download-failed': 'ダウンロードに失敗しました',
   'review.match': '審査：要件を満たしています。{reason}',
   'review.partial': '審査：一部満たしています。{reason}',
   'review.mismatch': '審査：要件を満たしていません。{reason}',
@@ -418,6 +421,7 @@ export const es: Record<GatewayStatusKey, string> = {
   'media.loading': 'Cargando…',
   'media.open': 'Abrir archivo',
   'media.unreadable': 'No se pudo leer {path}',
+  'media.download-failed': 'La descarga falló',
   'review.match': 'Revisión: cumple la solicitud. {reason}',
   'review.partial': 'Revisión: cumple en parte. {reason}',
   'review.mismatch': 'Revisión: no cumple la solicitud. {reason}',
@@ -520,6 +524,7 @@ export const fr: Record<GatewayStatusKey, string> = {
   'media.loading': 'Chargement…',
   'media.open': 'Ouvrir le fichier',
   'media.unreadable': 'Impossible de lire {path}',
+  'media.download-failed': 'Échec du téléchargement',
   'review.match': 'Vérification : conforme à la demande. {reason}',
   'review.partial': 'Vérification : partiellement conforme. {reason}',
   'review.mismatch': 'Vérification : non conforme. {reason}',
@@ -622,6 +627,7 @@ export const de: Record<GatewayStatusKey, string> = {
   'media.loading': 'Wird geladen…',
   'media.open': 'Datei öffnen',
   'media.unreadable': '{path} konnte nicht gelesen werden',
+  'media.download-failed': 'Download fehlgeschlagen',
   'review.match': 'Prüfung: entspricht der Anfrage. {reason}',
   'review.partial': 'Prüfung: entspricht teilweise. {reason}',
   'review.mismatch': 'Prüfung: entspricht nicht der Anfrage. {reason}',
@@ -724,6 +730,7 @@ export const ru: Record<GatewayStatusKey, string> = {
   'media.loading': 'Загрузка…',
   'media.open': 'Открыть файл',
   'media.unreadable': 'Не удалось прочитать {path}',
+  'media.download-failed': 'Не удалось скачать',
   'review.match': 'Проверка: соответствует запросу. {reason}',
   'review.partial': 'Проверка: соответствует частично. {reason}',
   'review.mismatch': 'Проверка: не соответствует запросу. {reason}',
@@ -826,6 +833,7 @@ export const pt: Record<GatewayStatusKey, string> = {
   'media.loading': 'Carregando…',
   'media.open': 'Abrir arquivo',
   'media.unreadable': 'Não foi possível ler {path}',
+  'media.download-failed': 'Falha ao baixar',
   'review.match': 'Revisão: atende ao pedido. {reason}',
   'review.partial': 'Revisão: atende em parte. {reason}',
   'review.mismatch': 'Revisão: não atende ao pedido. {reason}',
