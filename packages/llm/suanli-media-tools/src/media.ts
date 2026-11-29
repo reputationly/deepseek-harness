@@ -10,7 +10,7 @@ import type {} from '@deepseek-ai/dsh-suanli-model-catalog'
 import { review } from './review.ts'
 import { fingerprint, type PendingTasks } from './pending.ts'
 import { failure, outputDirectory, resolveParameters, saveArtifact, workspaceOf } from './common.ts'
-import { questionOf, readAnswer } from './questions.ts'
+import { questionOf, readAnswer, type OpenParameter } from './questions.ts'
 import { ASPECT, AUDIO, DURATION, INSTRUMENTAL, RESOLUTION, type ParameterKind } from './params.ts'
 import type { MediaResultMeta } from './types.ts'
 
@@ -489,23 +489,27 @@ function only768(entry: CapabilityEntry): CapabilityEntry {
  */
 async function settleMusicIntent(ctx: Context, args: MusicArgs, exec: ToolExecution): Promise<MusicArgs | undefined> {
   if (args.instrumental !== undefined) return args
-  const open = {
+  let open: OpenParameter = {
     spec: { key: 'is_instrumental', label: '纯音乐', options: ['false', 'true'], default: 'false' },
     kind: INSTRUMENTAL,
     check: { kind: 'missing' as const },
   }
-  const result = await ctx.userQuestions.ask({
-    questions: [questionOf(open)],
-    ...exec.agent !== undefined ? { agent: exec.agent } : {},
-    signal: exec.signal,
-  }).catch((error: unknown) => {
-    if (error instanceof Error && (error as { code?: unknown }).code === 'ASK_CANCELLED') return undefined
-    throw error
-  })
-  if (result === undefined || result.answers.length === 0) return undefined
-  const answer = readAnswer(open, result.answers.find(item => item.id === 'is_instrumental'))
-  if (answer === 'skipped' || answer.kind !== 'ok') return undefined
-  return { ...args, instrumental: answer.value === 'true' }
+  for (let round = 0; ; round++) {
+    const result = await ctx.userQuestions.ask({
+      questions: [questionOf(open)],
+      ...exec.agent !== undefined ? { agent: exec.agent } : {},
+      signal: exec.signal,
+    }).catch((error: unknown) => {
+      if (error instanceof Error && (error as { code?: unknown }).code === 'ASK_CANCELLED') return undefined
+      throw error
+    })
+    if (result === undefined || result.answers.length === 0) return undefined
+    const answer = readAnswer(open, result.answers.find(item => item.id === 'is_instrumental'))
+    if (answer === 'skipped') return undefined
+    if (answer.kind === 'ok') return { ...args, instrumental: answer.value === 'true' }
+    if (round > 0) throw new Error('The answer is still not supported: 纯音乐.')
+    open = { ...open, check: answer }
+  }
 }
 
 /**

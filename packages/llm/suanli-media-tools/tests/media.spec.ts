@@ -565,6 +565,24 @@ describe('generate_music', () => {
     expect(submit).not.toHaveBeenCalled()
   })
 
+  it('asks again when a custom instrumental answer is unsupported', async () => {
+    let round = 0
+    const { ask, submit, run, wait } = await boot({
+      answer: () => {
+        round += 1
+        return round === 1
+          ? { answers: [{ id: 'is_instrumental', selected: [], custom: '也许' }] }
+          : { answers: [{ id: 'is_instrumental', selected: ['纯音乐'] }] }
+      },
+    })
+    wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })
+    const result = await run('generate_music', { prompt: '轻快的钢琴曲' })
+    expect(result.isError).toBe(false)
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(ask.mock.calls[1]?.[0].questions[0]?.question).toContain('当前不支持')
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ params: { is_instrumental: 'true', instructions: '轻快的钢琴曲' } }))
+  })
+
 })
 
 describe('generate_music lyrics', () => {
