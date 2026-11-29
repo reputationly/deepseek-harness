@@ -516,6 +516,20 @@ describe('generate_music', () => {
     expect(submit).not.toHaveBeenCalled()
   })
 
+  it('resumes an older pending song recorded before instructions joined the fingerprint', async () => {
+    const { cwd, pendingRecords, submit, run } = await boot()
+    const request = {
+      operation: 'generate_music' as const,
+      model: 'minimax-music3',
+      prompt: '轻快的钢琴曲',
+      params: { is_instrumental: 'false' },
+    }
+    pendingRecords.set(fingerprint('s1', cwd, request), { taskId: 't1', submittedAt: Date.now() })
+    const result = await run('generate_music', { prompt: '轻快的钢琴曲', instrumental: false })
+    expect(result.isError).toBe(false)
+    expect(submit).not.toHaveBeenCalled()
+  })
+
   it('asks whether the piece is instrumental and saves an mp3', async () => {
     const { ask, submit, run, wait, cwd } = await boot({ answer: () => ({ answers: [{ id: 'is_instrumental', selected: ['纯音乐'] }] }) })
     wait.mockResolvedValue({ ok: true, status: { taskId: 't1', state: 'running', url: 'https://cdn.example/m' } })

@@ -277,14 +277,20 @@ async function generate(
   const session = exec.agent?.session.id ?? ''
   const userTextHash = exec.agent === undefined ? undefined : userTextHashOf(exec.agent.session)
   const identity = { session, cwd, request, ...userTextHash === undefined ? {} : { userTextHash } }
-  const legacyRequest = operation === 'generate_music'
-    ? { ...request, params: { ...request.params, instructions: prompt } }
-    : undefined
-  if (legacyRequest !== undefined) delete legacyRequest.taskType
-  const legacyKey = legacyRequest === undefined ? undefined : fingerprint(session, cwd, legacyRequest)
-  const existing = await pending.find(key)
-    ?? (legacyKey === undefined ? undefined : await pending.find(legacyKey))
-    ?? await pending.find(key, identity)
+  const legacyRequests = operation === 'generate_music'
+    ? [
+      { ...request, params: { ...request.params, instructions: prompt } },
+      { ...request, params: Object.fromEntries(Object.entries(request.params).filter(([name]) => name !== 'instructions')) },
+    ]
+    : []
+  for (const legacyRequest of legacyRequests) delete legacyRequest.taskType
+  const legacyKeys = [...new Set(legacyRequests.map(legacyRequest => fingerprint(session, cwd, legacyRequest)))]
+  let existing = await pending.find(key)
+  for (const legacyKey of legacyKeys) {
+    if (existing !== undefined) break
+    existing = await pending.find(legacyKey)
+  }
+  existing ??= await pending.find(key, identity)
   let taskId = existing?.taskId
   const pendingKey = existing?.key ?? key
   const settle = async (task: string): Promise<string> => await waitFor(
