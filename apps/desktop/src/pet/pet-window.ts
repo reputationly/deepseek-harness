@@ -2,7 +2,7 @@
  * Native desktop pet window. The shell owns the window and its rendering, and consumes the pet plugin's public
  * `window.dshPet` interface from the application page. Adapted from MichengAI/dsh-codex-desktop (Apache-2.0).
  */
-import { app, BrowserWindow, ipcMain, screen, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, type Display, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,9 +14,13 @@ import { preventPetWindowActivation } from './pet-window-activation.ts'
 import { petWindowHtml } from './pet-window-html.ts'
 import {
   PET_IPC,
+  type PetContentRect,
   PET_WINDOW_HEIGHT,
   PET_WINDOW_WIDTH,
-  constrainPetBounds,
+  constrainPetContent,
+  petContentCenter,
+  petSpriteContentRect,
+  validPetContentRect,
   parsePetWindowState,
   petWindowPlatformOptions,
   validPetCommand,
@@ -107,6 +111,15 @@ export function installPetWindow(options: PetWindowOptions): () => void {
     if (source !== undefined && !source.isDestroyed()) source.send(PET_IPC.action, 'release')
   }
 
+  // The visible content rect the renderer last reported; until then the sprite-only box of the configured size.
+  let contentRect: PetContentRect | undefined
+  const content = (): PetContentRect => contentRect ?? petSpriteContentRect(state?.config.size ?? 120)
+  const displayNearestContent = (position: { x: number; y: number }): Display =>
+    screen.getDisplayNearestPoint(petContentCenter(position, content()))
+  // Re-constrain with the latest content rect so a panel that just opened becomes fully visible.
+  const reconstrain = (position: { x: number; y: number }): { x: number; y: number } =>
+    constrainPetContent(position, content(), displayNearestContent(position).workArea)
+
   const initialPosition = (): { x: number; y: number } => {
     const area = screen.getPrimaryDisplay().workArea
     let desired = { x: area.x + area.width - PET_WINDOW_WIDTH - 16, y: area.y + area.height - PET_WINDOW_HEIGHT - 16 }
@@ -118,7 +131,7 @@ export function installPetWindow(options: PetWindowOptions): () => void {
     } catch (_error: unknown) {
       // A first launch or an unreadable position file starts at the bottom-right corner.
     }
-    return constrainPetBounds(desired, screen.getDisplayNearestPoint(desired).workArea)
+    return reconstrain(desired)
   }
   const persistPosition = (): void => {
     if (saveTimer !== undefined) clearTimeout(saveTimer)
@@ -136,8 +149,8 @@ export function installPetWindow(options: PetWindowOptions): () => void {
   const clamp = (): void => {
     if (window === undefined || window.isDestroyed()) return
     const old = window.getBounds()
-    const next = constrainPetBounds(old, screen.getDisplayNearestPoint(old).workArea)
-    window.setPosition(next.x, next.y)
+    const next = reconstrain(old)
+    if (next.x !== old.x || next.y !== old.y) window.setPosition(next.x, next.y)
   }
 
   const open = async (): Promise<void> => {
@@ -228,6 +241,20 @@ export function installPetWindow(options: PetWindowOptions): () => void {
       else pending.resolve()
     }],
     [PET_IPC.ready, (event) => { if (isPet(event)) send() }],
+    [PET_IPC.layout, (event, rect) => {
+      if (!isPet(event) || !validPetContentRect(rect)) return
+      const changed = contentRect === undefined
+        || rect.x !== contentRect.x || rect.y !== contentRect.y
+        || rect.width !== contentRect.width || rect.height !== contentRect.height
+      contentRect = rect
+      if (!changed || window === undefined || window.isDestroyed()) return
+      const old = window.getBounds()
+      const next = reconstrain(old)
+      if (next.x !== old.x || next.y !== old.y) {
+        window.setPosition(next.x, next.y)
+        persistPosition()
+      }
+    }],
     [PET_IPC.pointer, (event, interactive) => {
       if (isPet(event) && typeof interactive === 'boolean') window?.setIgnoreMouseEvents(!interactive, { forward: true })
     }],
@@ -236,8 +263,10 @@ export function installPetWindow(options: PetWindowOptions): () => void {
       if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) > 512 || Math.abs(dy) > 512) return
       const old = window.getBounds()
       const target = { x: old.x + dx, y: old.y + dy }
-      const center = { x: target.x + PET_WINDOW_WIDTH / 2, y: target.y + PET_WINDOW_HEIGHT / 2 }
-      const next = constrainPetBounds(target, screen.getDisplayNearestPoint(center).workArea)
+      // The display under the cursor, not the one the window center is nearest to: the window gets
+      // clamped back to its own display at the edge, so its center never crosses — the cursor does.
+      const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+      const next = constrainPetContent(target, content(), area)
       window.setPosition(next.x, next.y)
       // Windows reports `moved` only for moves the person makes through the window frame, which this window lacks.
       persistPosition()

@@ -13,8 +13,11 @@ export const PET_IPC = {
   ready: 'dsh-pet:ready',
   pointer: 'dsh-pet:pointer',
   move: 'dsh-pet:move',
+  layout: 'dsh-pet:layout',
   action: 'dsh-pet:action',
 } as const
+
+import { PET_SPRITE_BOTTOM, PET_SPRITE_RIGHT } from './pet-gaze.ts'
 
 export const PET_WINDOW_WIDTH = 320
 export const PET_WINDOW_HEIGHT = 560
@@ -24,12 +27,16 @@ export const PET_WINDOW_HEIGHT = 560
  * leaving the process type alone keeps the Dock icon while the window shows on every Space.
  */
 export function petWindowPlatformOptions(platform: NodeJS.Platform): {
-  window: { type?: 'panel' }
+  window: { type?: 'panel'; enableLargerThanScreen: true }
   workspaces: { visibleOnFullScreen: true; skipTransformProcessType?: true }
 } {
+  // enableLargerThanScreen lifts the macOS frame constraint that otherwise pins a visible window's top
+  // to the menu bar: without it setPosition above the work area reads back clamped (measured on macOS
+  // 15, Electron 44), and the pet's transparent padding could never leave the screen. It is a no-op on
+  // the other platforms, which never constrained the frame in the first place.
   return platform === 'darwin'
-    ? { window: { type: 'panel' }, workspaces: { visibleOnFullScreen: true, skipTransformProcessType: true } }
-    : { window: {}, workspaces: { visibleOnFullScreen: true } }
+    ? { window: { type: 'panel', enableLargerThanScreen: true }, workspaces: { visibleOnFullScreen: true, skipTransformProcessType: true } }
+    : { window: { enableLargerThanScreen: true }, workspaces: { visibleOnFullScreen: true } }
 }
 
 export interface PetNotifications {
@@ -160,26 +167,66 @@ export function parsePetWindowState(value: unknown): PetWindowState | null {
     },
   }
 }
-export function constrainPetBounds(
-  bounds: { x: number; y: number },
-  area: { x: number; y: number; width: number; height: number },
-  width = PET_WINDOW_WIDTH,
-  height = PET_WINDOW_HEIGHT,
-): { x: number; y: number } {
+/** The rectangle of the window that carries visible pixels, in window CSS pixels. */
+export interface PetContentRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * The sprite's own rect before the renderer reports a measured one: it sits at the bottom-right of the
+ * window, `PET_SPRITE_RIGHT`/`PET_SPRITE_BOTTOM` away from the edges, `size` wide and `size * 208 / 192` tall.
+ */
+export function petSpriteContentRect(size: number): PetContentRect {
+  const height = size * 208 / 192
   return {
-    x: Math.round(
-      Math.max(
-        area.x,
-        Math.min(area.x + Math.max(0, area.width - width), bounds.x),
-      ),
-    ),
-    y: Math.round(
-      Math.max(
-        area.y,
-        Math.min(area.y + Math.max(0, area.height - height), bounds.y),
-      ),
-    ),
+    x: PET_WINDOW_WIDTH - PET_SPRITE_RIGHT - size,
+    y: PET_WINDOW_HEIGHT - PET_SPRITE_BOTTOM - height,
+    width: size,
+    height,
   }
+}
+
+/** Whether a layout report from the renderer is believable: finite, positive, and inside the window. */
+export function validPetContentRect(value: unknown): value is PetContentRect {
+  if (!value || typeof value !== 'object') return false
+  const { x, y, width, height } = value as Partial<PetContentRect>
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof width !== 'number' || typeof height !== 'number') return false
+  if (![x, y, width, height].every(Number.isFinite)) return false
+  if (width <= 0 || height <= 0) return false
+  if (width > PET_WINDOW_WIDTH || height > PET_WINDOW_HEIGHT) return false
+  return x >= 0 && y >= 0 && x + width <= PET_WINDOW_WIDTH && y + height <= PET_WINDOW_HEIGHT
+}
+
+/**
+ * Window position such that the visible content rect lies inside the work area. The window is larger
+ * than the pet because the transparent padding around the sprite is where the panel grows into, so the
+ * window itself may extend past the screen edges — only the content must stay reachable. Content larger
+ * than the area aligns its top-left with the area's.
+ */
+export function constrainPetContent(
+  position: { x: number; y: number },
+  content: PetContentRect,
+  area: { x: number; y: number; width: number; height: number },
+): { x: number; y: number } {
+  const axis = (contentStart: number, contentSize: number, areaStart: number, areaSize: number, wanted: number): number => {
+    if (contentSize >= areaSize) return Math.round(areaStart - contentStart)
+    return Math.round(Math.max(areaStart - contentStart, Math.min(areaStart + areaSize - contentStart - contentSize, wanted)))
+  }
+  return {
+    x: axis(content.x, content.width, area.x, area.width, position.x),
+    y: axis(content.y, content.height, area.y, area.height, position.y),
+  }
+}
+
+/** Center of the visible content in screen coordinates, for picking the display the pet is really on. */
+export function petContentCenter(
+  position: { x: number; y: number },
+  content: PetContentRect,
+): { x: number; y: number } {
+  return { x: position.x + content.x + content.width / 2, y: position.y + content.y + content.height / 2 }
 }
 
 /** Whether a value that arrived over IPC is there at all, whatever its declared type says. */

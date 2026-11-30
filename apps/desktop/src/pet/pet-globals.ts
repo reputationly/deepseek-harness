@@ -28,6 +28,7 @@ export interface PetWindowBridge {
   ready: () => void
   pointer: (interactive: boolean) => void
   move: (dx: number, dy: number) => void
+  layout: (rect: { x: number; y: number; width: number; height: number }) => void
   command: (value: unknown) => Promise<void>
   action: (action: string) => void
 }

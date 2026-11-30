@@ -15,5 +15,6 @@ contextBridge.exposeInMainWorld('petWindow', {
   ready: () => { ipcRenderer.send(PET_IPC.ready) },
   pointer: (interactive: boolean) => { ipcRenderer.send(PET_IPC.pointer, interactive) },
   move: (dx: number, dy: number) => { ipcRenderer.send(PET_IPC.move, dx, dy) },
+  layout: (rect: { x: number; y: number; width: number; height: number }) => { ipcRenderer.send(PET_IPC.layout, rect) },
   action: (action: string) => { ipcRenderer.send(PET_IPC.action, action) },
 })
