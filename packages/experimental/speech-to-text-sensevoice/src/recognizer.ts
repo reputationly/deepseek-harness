@@ -13,6 +13,10 @@ import { inspectRuntime, prepareRuntime, type RuntimePaths } from './runtime.ts'
 
 const transcriptSchema = z.object({
   text: z.string(), audioSeconds: z.number().nonnegative(), inferenceSeconds: z.number().nonnegative(),
+  segments: z.array(z.object({
+    start: z.number().nonnegative(), end: z.number().nonnegative(), text: z.string(),
+    tokens: z.array(z.object({ t: z.number().nonnegative(), token: z.string() }).strict()).readonly(),
+  }).strict()).readonly().optional(),
 }).strict()
 
 interface Worker {
@@ -288,7 +292,7 @@ export class SenseVoiceWorker {
     try {
       const worker = await this.start(signal)
       using call = deadline(signal, this.config.inferenceTimeoutMs, 'SPEECH_INFERENCE_TIMEOUT')
-      const response = await fetch(`${worker.url}/transcribe?language=${encodeURIComponent(input.language)}`, {
+      const response = await fetch(`${worker.url}/transcribe?language=${encodeURIComponent(input.language)}${input.timestamps === true ? '&timestamps=1' : ''}`, {
         method: 'POST', headers: { authorization: `Bearer ${worker.token}`, 'content-type': 'audio/wav' },
         body: Buffer.from(input.audio), signal: call.signal,
       })

@@ -12,7 +12,7 @@ import { SpeechInputError } from './input.ts'
  * @returns the listening server and its dynamically assigned port.
  */
 export async function startRecognitionServer(token: string, maxAudioBytes: number,
-  transcribe: (audio: Uint8Array, language: string) => Transcript): Promise<{ server: Server; port: number }> {
+  transcribe: (audio: Uint8Array, language: string, timestamps?: boolean) => Transcript): Promise<{ server: Server; port: number }> {
   const expected = Buffer.from(`Bearer ${token}`)
   const server = createServer((request, response) => {
     const reply = (status: number, value: object): void => {
@@ -37,7 +37,7 @@ export async function startRecognitionServer(token: string, maxAudioBytes: numbe
           const bytes = chunk as Buffer
           chunks.push(bytes)
         }
-        reply(200, transcribe(Buffer.concat(chunks), url.searchParams.get('language') ?? 'auto'))
+        reply(200, transcribe(Buffer.concat(chunks), url.searchParams.get('language') ?? 'auto', url.searchParams.get('timestamps') === '1'))
       } catch (error) {
         reply(error instanceof SpeechInputError ? 400 : 500, {
           error: error instanceof Error ? error.message : String(error),
