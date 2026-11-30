@@ -3,7 +3,10 @@ import { gazeDelta, gazePayload, lookCell, spritePixel } from '../src/pet/pet-ga
 import { createPetHostBridge } from '../src/pet/pet-host-bridge.ts'
 import {
   PET_IPC,
-  constrainPetBounds,
+  constrainPetContent,
+  petContentCenter,
+  petSpriteContentRect,
+  validPetContentRect,
   parsePetWindowState,
   petWindowPlatformOptions,
   validPetCommand,
@@ -97,20 +100,92 @@ describe('validPetCommand', () => {
   })
 })
 
-describe('constrainPetBounds', () => {
-  const area = { x: 0, y: 0, width: 1920, height: 1040 }
+describe('constrainPetContent', () => {
+  const area = { x: 0, y: 25, width: 1920, height: 1040 }
+  // Sprite-only content of the default size 120: 120 wide, 130 tall, anchored at the window's bottom-right.
+  const spriteContent = petSpriteContentRect(120)
 
-  it('keeps a position inside the work area', () => {
-    expect(constrainPetBounds({ x: 100, y: 200 }, area)).toEqual({ x: 100, y: 200 })
+  it('keeps a position whose content is inside the work area', () => {
+    expect(constrainPetContent({ x: 100, y: 200 }, spriteContent, area)).toEqual({ x: 100, y: 200 })
   })
 
-  it('pulls a position back from every edge', () => {
-    expect(constrainPetBounds({ x: -50, y: -50 }, area)).toEqual({ x: 0, y: 0 })
-    expect(constrainPetBounds({ x: 5000, y: 5000 }, area)).toEqual({ x: 1600, y: 480 })
+  it('lets the transparent top of the window leave the work area while the sprite stays in', () => {
+    // The window is 560 tall; the sprite box starts 400px down. A window top 300px above the area top
+    // still has the sprite fully inside, so nothing pulls it back down.
+    const result = constrainPetContent({ x: 100, y: area.y - 300 }, spriteContent, area)
+    expect(result.y).toBe(area.y - 300)
   })
 
-  it('uses the origin of a display on the left of the primary one', () => {
-    expect(constrainPetBounds({ x: -3000, y: 0 }, { x: -1280, y: 0, width: 1280, height: 720 })).toEqual({ x: -1280, y: 0 })
+  it('pulls the window down only when the sprite itself crosses the top edge', () => {
+    const tooHigh = area.y - spriteContent.y - 1
+    const result = constrainPetContent({ x: 100, y: tooHigh - 10 }, spriteContent, area)
+    expect(result.y).toBe(Math.round(area.y - spriteContent.y))
+  })
+
+  it('keeps the content inside the left, right, and bottom edges', () => {
+    const left = constrainPetContent({ x: -5000, y: 200 }, spriteContent, area)
+    expect(left.x + spriteContent.x).toBeGreaterThanOrEqual(area.x)
+    const right = constrainPetContent({ x: 5000, y: 200 }, spriteContent, area)
+    expect(right.x + spriteContent.x + spriteContent.width).toBeLessThanOrEqual(area.x + area.width)
+    const bottom = constrainPetContent({ x: 100, y: 5000 }, spriteContent, area)
+    expect(bottom.y + spriteContent.y + spriteContent.height).toBeLessThanOrEqual(area.y + area.height)
+  })
+
+  it('constrains the union of the sprite and an open panel, which reaches the window top', () => {
+    const union = { x: 84, y: 8, width: 224, height: 522 }
+    // The panel top is 8px into the window, so the window may rise at most 8px above the area top.
+    const result = constrainPetContent({ x: 100, y: area.y - 100 }, union, area)
+    expect(result.y).toBe(Math.round(area.y - union.y))
+  })
+
+  it('aligns the top-left of content larger than the area', () => {
+    const huge = { x: 10, y: 10, width: 300, height: 5000 }
+    expect(constrainPetContent({ x: 100, y: 100 }, huge, area).y).toBe(area.y - 10)
+    const wide = { x: 10, y: 10, width: 5000, height: 100 }
+    expect(constrainPetContent({ x: 100, y: 100 }, wide, area).x).toBe(area.x - 10)
+  })
+
+  it('uses the negative origin of a display left of or above the primary one', () => {
+    const leftDisplay = { x: -1280, y: -500, width: 1280, height: 720 }
+    const result = constrainPetContent({ x: -3000, y: -900 }, spriteContent, leftDisplay)
+    expect(result.x + spriteContent.x).toBeGreaterThanOrEqual(-1280)
+    expect(result.y + spriteContent.y).toBeGreaterThanOrEqual(-500)
+    // A valid position inside that display stays untouched.
+    const inside = constrainPetContent({ x: -1000, y: -400 }, spriteContent, leftDisplay)
+    expect(inside).toEqual({ x: -1000, y: -400 })
+  })
+})
+
+describe('petSpriteContentRect', () => {
+  it('anchors the sprite at the bottom-right padding the renderer stylesheet uses', () => {
+    const rect = petSpriteContentRect(120)
+    expect(rect.width).toBe(120)
+    expect(rect.height).toBeCloseTo(120 * 208 / 192)
+    expect(rect.x + rect.width).toBe(320 - 12)
+    expect(rect.y + rect.height).toBe(560 - 30)
+  })
+})
+
+describe('validPetContentRect', () => {
+  const good = { x: 84, y: 8, width: 224, height: 522 }
+  it.each([
+    ['a measured union rect', good, true],
+    ['the sprite-only fallback rect', petSpriteContentRect(96), true],
+    ['a non-object', 'x', false],
+    ['a zero-width rect', { ...good, width: 0 }, false],
+    ['a negative origin', { ...good, x: -1 }, false],
+    ['a rect wider than the window', { ...good, width: 321 }, false],
+    ['a rect escaping the window', { x: 200, y: 8, width: 121, height: 100 }, false],
+    ['a non-finite edge', { ...good, y: Number.NaN }, false],
+  ])('%s', (_label, value, expected) => {
+    expect(validPetContentRect(value)).toBe(expected)
+  })
+})
+
+describe('petContentCenter', () => {
+  it('translates the content rect into screen coordinates', () => {
+    const center = petContentCenter({ x: 100, y: 200 }, { x: 10, y: 20, width: 100, height: 100 })
+    expect(center).toEqual({ x: 160, y: 270 })
   })
 })
 
@@ -203,14 +278,14 @@ describe('sprite pixel', () => {
 describe('pet window platform options', () => {
   it('opens a panel that keeps the process type on macOS, so the pet joins full-screen Spaces', () => {
     expect(petWindowPlatformOptions('darwin')).toEqual({
-      window: { type: 'panel' },
+      window: { type: 'panel', enableLargerThanScreen: true },
       workspaces: { visibleOnFullScreen: true, skipTransformProcessType: true },
     })
   })
 
   it('keeps an ordinary window elsewhere', () => {
-    expect(petWindowPlatformOptions('win32')).toEqual({ window: {}, workspaces: { visibleOnFullScreen: true } })
-    expect(petWindowPlatformOptions('linux')).toEqual({ window: {}, workspaces: { visibleOnFullScreen: true } })
+    expect(petWindowPlatformOptions('win32')).toEqual({ window: { enableLargerThanScreen: true }, workspaces: { visibleOnFullScreen: true } })
+    expect(petWindowPlatformOptions('linux')).toEqual({ window: { enableLargerThanScreen: true }, workspaces: { visibleOnFullScreen: true } })
   })
 
   it('accepts the smallest and rejects a smaller pet size', () => {

@@ -19,6 +19,7 @@ export function renderPetWindow(): void {
   // Pixels of the spritesheet; until they load, the whole sprite rectangle takes the mouse.
   let sheet: CanvasRenderingContext2D | null = null, sheetUrl = ''
   let cell = { row: 0, col: 0 }, hover: { x: number; y: number } | undefined
+  let layoutKey = ''
   const idleAnimation: [number, number[]] = [0, [280, 110, 110, 140, 140, 320]]
   const anim: Record<string, [number, number[]]> = {
     idle: [0, [280, 110, 110, 140, 140, 320]], 'running-right': [1, [120,120,120,120,120,120,120,220]], 'running-left': [2, [120,120,120,120,120,120,120,220]],
@@ -129,6 +130,18 @@ export function renderPetWindow(): void {
     }
     if(error){const alert=element('p','error',error);alert.setAttribute('role','alert');panel.append(alert)}
     panel.hidden=panel.childElementCount===0
+    // The shell constrains visible pixels, not the window: report the union of the sprite and the open panel.
+    {
+      const spriteBox=sprite.getBoundingClientRect()
+      let left=spriteBox.left,top=spriteBox.top,right=spriteBox.right,bottom=spriteBox.bottom
+      if(!panel.hidden){
+        const panelBox=panel.getBoundingClientRect()
+        left=Math.min(left,panelBox.left);top=Math.min(top,panelBox.top)
+        right=Math.max(right,panelBox.right);bottom=Math.max(bottom,panelBox.bottom)
+      }
+      const key=`${left},${top},${right},${bottom}`
+      if(key!==layoutKey){layoutKey=key;bridge.layout({ x:left,y:top,width:right-left,height:bottom-top })}
+    }
   }
   sprite.oncontextmenu=(event)=>{event.preventDefault();menu=!menu;render()}
   sprite.onpointerdown=(event)=>{
