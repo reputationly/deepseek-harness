@@ -102,6 +102,16 @@ export interface SpeechPreparation {
 export interface SpeechInput {
   readonly audio: Uint8Array
   readonly language: string
+  /** Request token-level timing segments; providers without timing support omit them. */
+  readonly timestamps?: boolean | undefined
+}
+
+/** One recognized segment with token timings in absolute seconds within the submitted audio. */
+export interface TranscriptSegment {
+  readonly start: number
+  readonly end: number
+  readonly text: string
+  readonly tokens: readonly { readonly t: number; readonly token: string }[]
 }
 
 /** Final transcription; an empty string means no speech was recognized. */
@@ -109,6 +119,8 @@ export interface Transcript {
   readonly text: string
   readonly audioSeconds: number
   readonly inferenceSeconds: number
+  /** Timed segments, present only when the input opted in and the provider measures them. */
+  readonly segments?: readonly TranscriptSegment[] | undefined
 }
 
 /** One replaceable recognizer. It owns preparation, execution, and cancellation. */
@@ -129,6 +141,8 @@ export interface SpeechRequest {
   readonly audio: Uint8Array
   readonly providerId?: SpeechProviderId
   readonly language?: string
+  /** Request token-level timing segments; providers without timing support omit them. */
+  readonly timestamps?: boolean | undefined
 }
 
 /** Resolved selection pins the exact registered provider, including its lifetime. */

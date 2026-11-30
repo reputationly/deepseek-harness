@@ -1,6 +1,6 @@
 /** CPU SenseVoice inference and Silero segmentation, confined to the recognition process. */
 import { createRequire } from 'node:module'
-import type { Transcript } from '@deepseek-ai/dsh-experimental-speech-to-text/types'
+import type { Transcript, TranscriptSegment } from '@deepseek-ai/dsh-experimental-speech-to-text/types'
 import type { Config } from './config.ts'
 import { validateInput } from './input.ts'
 
@@ -36,7 +36,7 @@ interface Sherpa {
  * @param config - verified ONNX paths and explicit CPU/VAD limits.
  * @returns synchronous inference confined to its dedicated process.
  */
-export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, language: string) => Transcript {
+export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, language: string, timestamps?: boolean) => Transcript {
   // sherpa-onnx-node publishes a CommonJS Node-API binding with JSDoc but no declarations.
   const sherpa = createRequire(import.meta.url)('sherpa-onnx-node') as Sherpa
   const nativeConfig = {
@@ -50,14 +50,14 @@ export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, 
       minSpeechDuration: config.minSpeechSeconds, maxSpeechDuration: config.segmentSeconds, windowSize: 512 },
     sampleRate: 16000, numThreads: config.threads, provider: 'cpu', debug: 0,
   }, config.segmentSeconds + config.minSilenceSeconds + 1)
-  return (audio, language) => {
+  return (audio, language, timestamps = false) => {
     const audioSeconds = validateInput(audio, language, config.maxAudioBytes)
     const pcm = new DataView(audio.buffer, audio.byteOffset + 44, audio.byteLength - 44)
     const samples = Float32Array.from({ length: pcm.byteLength / 2 }, (_, i) => pcm.getInt16(i * 2, true) / 32768)
     nativeConfig.modelConfig.senseVoice.language = language
     recognizer.setConfig(nativeConfig)
     detector.reset()
-    const started = performance.now(), texts: string[] = []
+    const started = performance.now(), texts: string[] = [], segments: TranscriptSegment[] = []
     // Silero cannot back-date the first segment of a cold detector, so it reports a start index
     // several frames after speech actually began; restore that dropped onset from the recording.
     const onsetPadding = Math.round(config.vadOnsetPaddingSeconds * 16000)
@@ -67,6 +67,7 @@ export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, 
         // Electron's V8 memory cage requires copied native buffers, including VAD output.
         const segment = detector.front(false)
         let speech = segment.samples
+        let startSample = segment.start
         if (isFirstSegment) {
           isFirstSegment = false
           const from = Math.max(0, segment.start - onsetPadding)
@@ -75,12 +76,20 @@ export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, 
             restored.set(samples.subarray(from, segment.start))
             restored.set(speech, segment.start - from)
             speech = restored
+            startSample = from
           }
         }
         const stream = recognizer.createStream()
         stream.acceptWaveform({ sampleRate: 16000, samples: speech })
         recognizer.decode(stream)
-        texts.push(recognizer.getResult(stream).text.trim())
+        const result = recognizer.getResult(stream) as { text: string; tokens?: string[]; timestamps?: number[] }
+        texts.push(result.text.trim())
+        if (timestamps) {
+          const start = startSample / 16000
+          const words = result.tokens ?? []
+          segments.push({ start, end: start + speech.length / 16000, text: result.text.trim(),
+            tokens: words.map((token, index) => ({ t: start + (result.timestamps?.[index] ?? 0), token })) })
+        }
         detector.pop()
       }
     }
@@ -89,6 +98,7 @@ export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, 
       drain()
     }
     detector.flush(); drain()
-    return { text: texts.filter(Boolean).join(' ').trim(), audioSeconds, inferenceSeconds: (performance.now() - started) / 1000 }
+    return { text: texts.filter(Boolean).join(' ').trim(), audioSeconds, inferenceSeconds: (performance.now() - started) / 1000,
+      ...timestamps ? { segments } : {} }
   }
 }

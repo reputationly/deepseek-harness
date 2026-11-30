@@ -32,7 +32,11 @@ export function apply(ctx: Context, config: Config): void {
       preparation: worker,
       transcribe: async (input, signal) => await worker.transcribe(input, signal),
     })
-    worker.inspect()
+    // Startup preparation replaces the standby inspection: preparation runs its
+    // own cache check first, downloads whatever is missing in the background, and
+    // never blocks activation; failures stay in preparation state as usual.
+    if (config.prepareOnStart) worker.prepare()
+    else worker.inspect()
     return async () => {
       const removing = unregister()
       await worker.dispose()
