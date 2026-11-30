@@ -125,7 +125,7 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@michengai/dsh-im-connect": "1.0.46",
     "@michengai/dsh-codex-pet": "https://raw.githubusercontent.com/reputationly/dsh-codex-pet/dd3cca954ac5d0a6ab70f6d70e365b789c7592d8/michengai-dsh-codex-pet-1.1.1-suanli.3.tgz",
-    "@q253595422/dsh-imagegen-video": "https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/23f9a06163013fcdfc7c130fd0eb91856a317004/q253595422-dsh-imagegen-video-1.35.0-suanli.3.tgz"
+    "@q253595422/dsh-imagegen-video": "https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/a533f3b9f0f3c3603ab18af844f7227fed63c455/q253595422-dsh-imagegen-video-1.35.0-suanli.3.1.tgz"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-skill-badge": "workspace:*",
