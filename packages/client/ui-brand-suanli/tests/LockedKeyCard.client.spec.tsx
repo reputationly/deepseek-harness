@@ -13,10 +13,21 @@ const t: TranslateNS<'gatewayStatus'> = (key, params) => {
   return template.replace(/\{(\w+)\}/gu, (_match, name: string) => String(params?.[name] ?? ''))
 }
 
-function mount(options: { keyConfigured?: boolean; test?: () => Promise<{ ok: boolean; reason?: 'unauthorized' }>; save?: () => Promise<{ ok: boolean; saved?: boolean }> } = {}) {
+function mount(options: {
+  keyConfigured?: boolean
+  test?: () => Promise<{ ok: boolean; reason?: 'unauthorized' }>
+  save?: () => Promise<{ ok: boolean; saved?: boolean }>
+  loadKeyPortal?: () => Promise<string | undefined>
+} = {}) {
   const test = vi.fn(options.test ?? (async () => ({ ok: true })))
   const save = vi.fn(options.save ?? (async () => ({ ok: true, saved: true })))
-  render(<LockedKeyCard keyConfigured={options.keyConfigured ?? false} test={test} save={save} t={t} />)
+  render(<LockedKeyCard
+    keyConfigured={options.keyConfigured ?? false}
+    test={test}
+    save={save}
+    {...options.loadKeyPortal === undefined ? {} : { loadKeyPortal: options.loadKeyPortal }}
+    t={t}
+  />)
   return { test, save }
 }
 
@@ -45,6 +56,14 @@ it('uses the already saved key when the draft is empty and names rejection', asy
   mount({ keyConfigured: true, test: async () => ({ ok: false, reason: 'unauthorized' }) })
   fireEvent.click(screen.getByRole('button', { name: en['locked.test'] }))
   await screen.findByText(en['locked.unauthorized'])
+})
+
+it('links the gateway token console without embedding a setup screenshot', async () => {
+  mount({ loadKeyPortal: async () => 'https://maas.ovaijisuan.com/console/token' })
+  const link = await screen.findByRole('link', { name: en['locked.open-portal'] })
+  expect(link.getAttribute('href')).toBe('https://maas.ovaijisuan.com/console/token')
+  expect(screen.getByText(/maas\.ovaijisuan\.com/u)).toBeTruthy()
+  expect(document.querySelector('img')).toBeNull()
 })
 
 it('does not offer a custom model or configuration editor', () => {

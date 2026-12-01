@@ -1,7 +1,10 @@
 .card { display:flex; flex-direction:column; gap:10px; padding:12px 0; }
 .copy,.field { display:flex; flex-direction:column; gap:4px; }
 .title { margin:0; color:var(--dsw-alias-label-primary); font-size:14px; line-height:20px; }
-.detail,.label { margin:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; }
+.detail,.label,.guide { margin:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; }
+.guide { display:flex; flex-wrap:wrap; gap:2px 8px; align-items:center; }
+.guide a { color:var(--dsw-alias-link); text-decoration:none; }
+.guide a:hover { text-decoration:underline; }
 .input { height:32px; padding:0 10px; border:0.5px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); background:transparent; color:var(--dsw-alias-label-primary); font:inherit; }
 .actions { display:flex; justify-content:flex-end; gap:8px; }
 .secondary,.primary { height:30px; padding:0 12px; border-radius:var(--dsw-radius-sm); border:0.5px solid var(--dsw-alias-border-l2); font:inherit; font-size:13px; }

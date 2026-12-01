@@ -14,6 +14,8 @@ export interface LockedKeyCardInjected {
   readonly keyConfigured: boolean
   readonly test: (key: string) => Promise<CheckResult>
   readonly save: (key: string) => Promise<CheckResult>
+  /** Token console URL of the configured gateway, when the deployment has one. */
+  readonly loadKeyPortal?: () => Promise<string | undefined>
 }
 
 type Status =
@@ -37,10 +39,18 @@ function errorKey(reason: NonNullable<CheckResult['reason']>): GatewayStatusKey 
 
 export function LockedKeyCard(props: LockedKeyCardInjected & { t: TranslateNS<'gatewayStatus'> }): ReactNode {
   const [key, setKey] = useState('')
+  const [keyPortal, setKeyPortal] = useState<string | undefined>(undefined)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const busy = status.kind === 'testing' || status.kind === 'saving'
   const usable = key.trim() !== '' || props.keyConfigured
   const dirty = key.trim() !== ''
+  useEffect(() => {
+    if (props.loadKeyPortal === undefined) return undefined
+    let alive = true
+    props.loadKeyPortal().then((url) => { if (alive) setKeyPortal(url) }, () => {})
+    return () => { alive = false }
+  }, [props.loadKeyPortal])
+
   useEffect(() => {
     if (!dirty) return undefined
     const hold = (event: Event): void => { event.preventDefault() }
@@ -67,6 +77,12 @@ export function LockedKeyCard(props: LockedKeyCardInjected & { t: TranslateNS<'g
       <div className={css.copy}>
         <p className={css.title}>{props.t('locked.title')}</p>
         <p className={css.detail}>{props.t('locked.description')}</p>
+        {keyPortal === undefined ? null : (
+          <p className={css.guide}>
+            <span>{props.t('locked.guide', { host: new URL(keyPortal).host })}</span>
+            <a href={keyPortal} target="_blank" rel="noopener noreferrer">{props.t('locked.open-portal')}</a>
+          </p>
+        )}
       </div>
       <label className={css.field}>
         <span className={css.label}>{props.t('locked.key')}</span>
