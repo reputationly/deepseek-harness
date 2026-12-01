@@ -47,7 +47,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          # Pin the release image so published artifacts do not change when `macos-latest` migrates.
+          - os: macos-15
             script: package:mac:arm64:unsigned
             target: mac-arm64
             artifact: mac-arm64
