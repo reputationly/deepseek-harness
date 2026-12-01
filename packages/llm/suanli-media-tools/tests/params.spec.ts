@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ASPECT, RESOLUTION, canvasOf, check, normalizeAspect, normalizeResolution } from '../src/params.ts'
+import { questionOf } from '../src/questions.ts'
 
 describe('parameter wording', () => {
   it('renames what users say without changing the value', () => {
@@ -17,6 +18,16 @@ describe('parameter wording', () => {
     expect(check(spec, RESOLUTION, '超清4K')).toEqual({ kind: 'unsupported', requested: '超清4K' })
     expect(check(spec, RESOLUTION, undefined)).toEqual({ kind: 'missing' })
     expect(check({ ...spec, key: 'aspect_ratio', options: ['adaptive', '9:16'] }, ASPECT, '竖屏')).toEqual({ kind: 'ok', value: '9:16' })
+  })
+
+  it('keeps long aspect-ratio lists compact and leaves rare values to free text', () => {
+    const spec = {
+      key: 'aspect_ratio', label: '宽高比', default: 'adaptive',
+      options: ['adaptive', '1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '21:9', '1:2', '2:1'],
+    }
+    const question = questionOf({ spec, kind: ASPECT, check: { kind: 'missing' } })
+    expect(question.options?.map(option => option.label)).toEqual(['自适应', '1:1', '3:4', '4:3', '9:16', '16:9'])
+    expect(question.detail).toBe('更多可输入：2:3、3:2、21:9、1:2、2:1')
   })
 
   it('computes the canvas the image route reads from ratio and resolution', () => {

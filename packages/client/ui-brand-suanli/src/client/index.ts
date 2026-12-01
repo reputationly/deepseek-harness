@@ -66,6 +66,10 @@ export function apply(ctx: ClientContext): void {
     inject: () => ({
       test: async (key: string) => valueOf(await catalogService(ctx).testLockedConfig({ key })),
       save: async (key: string) => valueOf(await catalogService(ctx).saveLockedConfig({ key })),
+      loadKeyPortal: async () => {
+        const endpoint = valueOf(await catalogService(ctx).endpoint())
+        return new URL('/console/token', endpoint.baseURL).toString()
+      },
     }),
   }, LockedKeyCard))
   // Images generated from chat render inline, with download, prompt copy, and regenerate.

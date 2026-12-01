@@ -14,6 +14,9 @@ const MAX_OPTIONS = 6
 
 const OPTION_LABELS: Readonly<Record<string, string>> = { adaptive: '自适应' }
 
+/** Aspect ratios users pick most often, before rare or cinematic formats. */
+const ASPECT_CARD_ORDER = ['adaptive', '1:1', '3:4', '4:3', '9:16', '16:9', '2:3', '3:2', '21:9']
+
 /** One parameter the card asks about. */
 export interface OpenParameter {
   /** Parameter the entry declares. */
@@ -35,19 +38,43 @@ function labelOf(kind: ParameterKind, value: string): string {
 }
 
 /**
+ * Order catalog values for the card, keeping common aspect ratios ahead of rare ones.
+ * @param open - the parameter.
+ * @param values - catalog values without the default.
+ * @returns the values in card order.
+ */
+function orderedOptions(open: OpenParameter, values: readonly string[]): string[] {
+  if (!open.kind.keys.includes('aspect_ratio')) return [...values]
+  const rank = (value: string): number => {
+    const index = ASPECT_CARD_ORDER.indexOf(value)
+    return index === -1 ? ASPECT_CARD_ORDER.length : index
+  }
+  return [...values].sort((left, right) => rank(left) - rank(right))
+}
+
+/**
  * Options of one question, the catalog default first, at most `MAX_OPTIONS` of them.
  * @param open - the parameter.
  * @returns the card options.
  */
 function optionsOf(open: OpenParameter): NonNullable<AskUserQuestionItem['options']> {
   const { spec, kind } = open
-  const rest = spec.options.filter(option => option !== spec.default)
+  const rest = orderedOptions(open, spec.options.filter(option => option !== spec.default))
   const room = MAX_OPTIONS - (spec.default === undefined ? 0 : 1)
   const shown = rest.length <= room
     ? rest
-    : Array.from({ length: room }, (_, index) => rest[Math.round(index * (rest.length - 1) / (room - 1))] ?? '')
+    : kind.keys.includes('aspect_ratio')
+      ? rest.slice(0, room)
+      : Array.from({ length: room }, (_, index) => rest[Math.round(index * (rest.length - 1) / (room - 1))] ?? '')
   const ordered = spec.default === undefined ? shown : [spec.default, ...shown]
   return ordered.map(value => ({ label: labelOf(kind, value), ...value === spec.default ? { description: '默认' } : {} }))
+}
+
+/** Values left off the card buttons; the free-text answer still accepts them. */
+function hiddenOptionsOf(open: OpenParameter): string[] {
+  if (!open.kind.keys.includes('aspect_ratio')) return []
+  const shown = new Set(optionsOf(open).map(option => option.label))
+  return orderedOptions(open, open.spec.options).filter(value => !shown.has(labelOf(open.kind, value)))
 }
 
 /**
@@ -76,7 +103,11 @@ export function questionOf(open: OpenParameter): AskUserQuestionItem {
     question: open.check.kind === 'unsupported'
       ? `当前不支持「${open.check.requested}」，请选择${open.spec.label}`
       : `请选择${open.spec.label}`,
-    ...open.check.kind === 'unsupported' ? { detail: `支持：${supported}` } : {},
+    ...open.check.kind === 'unsupported'
+      ? { detail: `支持：${supported}` }
+      : hiddenOptionsOf(open).length > 0
+        ? { detail: `更多可输入：${hiddenOptionsOf(open).map(value => labelOf(open.kind, value)).join('、')}` }
+        : {},
     options: optionsOf(open),
   }
 }

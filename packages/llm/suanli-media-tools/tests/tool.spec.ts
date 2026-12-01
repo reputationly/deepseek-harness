@@ -37,12 +37,18 @@ afterEach(async () => {
 })
 
 /** Boot the tool over stubbed catalog, task, question, and workspace services. */
-async function boot(options: { answer?: (request: AskUserQuestionRequest) => AskUserQuestionAnswer; candidates?: boolean } = {}) {
+async function boot(options: {
+  answer?: (request: AskUserQuestionRequest) => AskUserQuestionAnswer | Promise<AskUserQuestionAnswer>
+  candidates?: boolean
+  entry?: typeof ENTRY
+} = {}) {
   const cwd = await mkdtemp(join(tmpdir(), 'suanli-media-tools-'))
   dirs.push(cwd)
   let candidates = options.candidates ?? true
   const ask = vi.fn(async (request: AskUserQuestionRequest) => options.answer?.(request) ?? { answers: [] })
-  const submit = vi.fn(async () => ({ ok: true as const, taskId: 't1', transport: 'images' as const, state: 'succeeded' as const, url: 'https://cdn.example/a' }))
+  const submit = vi.fn(async (_request: { params?: Record<string, string> }) => ({
+    ok: true as const, taskId: 't1', transport: 'images' as const, state: 'succeeded' as const, url: 'https://cdn.example/a',
+  }))
   const ctx = new Context()
   contexts.push(ctx)
   ctx.provide('suanliModels', {
@@ -53,7 +59,7 @@ async function boot(options: { answer?: (request: AskUserQuestionRequest) => Ask
       selected: null,
       fallback: candidates ? 'minimax-h3-image' : null,
     }],
-    media: () => ({ status: 'ready', version: '1', fetchedAt: 1, entries: candidates ? [ENTRY] : [] }),
+    media: () => ({ status: 'ready', version: '1', fetchedAt: 1, entries: candidates ? [options.entry ?? ENTRY] : [] }),
   } as never)
   ctx.provide('suanliMedia', {
     submit,
@@ -139,6 +145,62 @@ describe('generate_image', () => {
     const { ask, run } = await boot({ answer: () => ({ answers: [{ id: 'aspect_ratio', selected: ['自适应'] }] }) })
     await run({ prompt: '小猫玩耍', resolution: '2K' })
     expect(ask.mock.calls[0]?.[0].questions.map(question => question.id)).toEqual(['aspect_ratio'])
+  })
+
+  it('reuses explicitly supplied parameters on later generations without asking again', async () => {
+    const { ask, submit, run } = await boot()
+    await run({ prompt: '第一张', aspect_ratio: '竖屏', resolution: '2k' })
+    await run({ prompt: '第二张' })
+    expect(ask).not.toHaveBeenCalled()
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '9:16', resolution: '2K' } }))
+  })
+
+  it('reuses answered parameters on later generations without asking again', async () => {
+    const { ask, submit, run } = await boot({
+      answer: () => ({ answers: [{ id: 'aspect_ratio', selected: ['16:9'] }, { id: 'resolution', selected: ['1K'] }] }),
+    })
+    await run({ prompt: '第一张' })
+    await run({ prompt: '第二张' })
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '16:9', resolution: '1K' } }))
+  })
+
+  it('lets an explicit later choice replace the remembered parameters', async () => {
+    const { ask, submit, run } = await boot()
+    await run({ prompt: '第一张', aspect_ratio: '竖屏', resolution: '2k' })
+    await run({ prompt: '第二张', aspect_ratio: '方图', resolution: '1K' })
+    await run({ prompt: '第三张' })
+    expect(ask).not.toHaveBeenCalled()
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '1:1', resolution: '1K' } }))
+  })
+
+  it('does not let a slow earlier request overwrite a newer parameter choice', async () => {
+    let answerFirst: (answer: AskUserQuestionAnswer) => void = () => {}
+    const firstAnswer = new Promise<AskUserQuestionAnswer>((resolve) => { answerFirst = resolve })
+    const { ask, submit, run } = await boot({ answer: () => firstAnswer })
+    const first = run({ prompt: '第一张', aspect_ratio: '竖屏' })
+    await vi.waitFor(() => { expect(ask).toHaveBeenCalledTimes(1) })
+    await run({ prompt: '第二张', aspect_ratio: '横屏', resolution: '1K' })
+    answerFirst({ answers: [{ id: 'resolution', selected: ['2K'] }] })
+    await first
+    await run({ prompt: '第三张' })
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '16:9', resolution: '2K' } }))
+  })
+
+  it('does not submit a remembered value the current model no longer supports', async () => {
+    const entry = structuredClone(ENTRY)
+    entry.paramSchema.properties.resolution.enum = ['1K', '2K', '4K']
+    const { ask, submit, run } = await boot({
+      entry,
+      answer: () => ({ answers: [{ id: 'resolution', selected: ['1K'] }] }),
+    })
+    await run({ prompt: '第一张', aspect_ratio: '竖屏', resolution: '4K' })
+    entry.paramSchema.properties.resolution.enum = ['1K', '2K']
+    await run({ prompt: '第二张' })
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(ask.mock.calls[0]?.[0].questions.map(question => question.id)).toEqual(['resolution'])
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '9:16', resolution: '1K' } }))
+    expect(submit.mock.calls[1]?.[0].params?.resolution).not.toBe('4K')
   })
 
   it('puts an unsupported value before missing parameters on the question card', async () => {

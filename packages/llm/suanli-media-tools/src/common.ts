@@ -14,6 +14,7 @@ import type {} from '@deepseek-ai/dsh-user-questions'
 import type {} from '@deepseek-ai/dsh-working-directory'
 import { check, specOf, type ParameterKind } from './params.ts'
 import { questionOf, readAnswer, type OpenParameter } from './questions.ts'
+import type { ParameterPreferences } from './parameter-preferences.ts'
 
 /** Model-readable wording of each task failure. */
 const FAILURES: Readonly<Record<MediaFailureReason, string>> = {
@@ -40,15 +41,21 @@ export function failure(what: string, reason: MediaFailureReason, detail: string
 
 /**
  * Settle every closed-set parameter, asking the user once for what is missing or unsupported.
+ * A missing parameter first reuses the last value chosen for this operation; only a parameter with
+ * no memory opens the card. Explicit values are remembered when validated and answers when chosen,
+ * so a slow earlier request cannot overwrite a newer choice when it finishes.
  * @param ctx - plugin context.
  * @param entry - catalog entry of the chosen model.
  * @param requested - each parameter with the value the call carries.
  * @param exec - the execution.
+ * @param preferences - last-choice store, when this operation reuses parameters.
+ * @param preferenceScope - operation scope of the stored choices.
  * @returns parameters by catalog key, or `undefined` when the user cancelled.
  * @throws When the user answered twice with values the model does not accept.
  */
 export async function resolveParameters(
   ctx: Context, entry: CapabilityEntry, requested: readonly (readonly [ParameterKind, string | undefined])[], exec: ToolExecution,
+  preferences?: ParameterPreferences, preferenceScope = 'generate_image',
 ): Promise<Record<string, string> | undefined> {
   const settled: Record<string, string> = {}
   let open: OpenParameter[] = []
@@ -56,8 +63,22 @@ export async function resolveParameters(
     const spec = specOf(entry, kind)
     if (spec === undefined) continue
     const result = check(spec, kind, value)
-    if (result.kind === 'ok') settled[spec.key] = result.value
-    else open.push({ spec, kind, check: result })
+    if (result.kind === 'ok') {
+      settled[spec.key] = result.value
+      if (preferences !== undefined) await preferences.remember(preferenceScope, spec.key, result.value)
+      continue
+    }
+    if ((value === undefined || value.trim() === '') && preferences !== undefined) {
+      const remembered = await preferences.read(preferenceScope, spec.key)
+      if (remembered !== undefined) {
+        const reused = check(spec, kind, remembered)
+        if (reused.kind === 'ok') {
+          settled[spec.key] = reused.value
+          continue
+        }
+      }
+    }
+    open.push({ spec, kind, check: result })
   }
   open = open.sort((left, right) => Number(right.check.kind === 'unsupported') - Number(left.check.kind === 'unsupported'))
   for (let round = 0; open.length > 0; round++) {
@@ -67,8 +88,10 @@ export async function resolveParameters(
     for (const item of open) {
       const result = readAnswer(item, answer.find(entry => entry.id === item.spec.key))
       if (result === 'skipped') return undefined
-      if (result.kind === 'ok') settled[item.spec.key] = result.value
-      else again.push({ ...item, check: result })
+      if (result.kind === 'ok') {
+        settled[item.spec.key] = result.value
+        if (preferences !== undefined) await preferences.remember(preferenceScope, item.spec.key, result.value)
+      } else again.push({ ...item, check: result })
     }
     if (again.length > 0 && round > 0) {
       throw new Error(`The answers are still not supported: ${again.map(item => item.spec.label).join(', ')}.`)

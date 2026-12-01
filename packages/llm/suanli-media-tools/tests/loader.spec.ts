@@ -26,10 +26,11 @@ interface Report {
     asked: number
     meta: { status: string; model: string; parameters: Record<string, string>; media: { path: string; mediaType: string }[] }
   }
+  secondImage: { isError: boolean; asked: number; meta: { status: string; parameters: Record<string, string> } }
 }
 
 describe('suanli-media-tools through a real Loader composition', () => {
-  it('asks for the catalog parameter, generates an image and a video, resumes a video across a restart, and saves into generated/', async () => {
+  it('asks for the catalog parameter once, reuses it after a restart, generates an image and a video, and saves into generated/', async () => {
     let report: Report | undefined
     const { stderr } = await runLoaderSmoke({
       label: 'suanli-media-tools loader smoke',
@@ -47,7 +48,8 @@ describe('suanli-media-tools through a real Loader composition', () => {
     expect(report?.isError).toBe(false)
     expect(report?.asked).toEqual([[{ id: 'size', options: ['1024x1024'] }]])
     expect(report?.meta).toMatchObject({ status: 'generated', model: 'fake-image', parameters: { size: '1024x1024' } })
-    expect(report?.generated.filter(name => name.endsWith('.png'))).toHaveLength(1)
+    expect(report?.secondImage).toMatchObject({ isError: false, asked: 0, meta: { status: 'generated', parameters: { size: '1024x1024' } } })
+    expect(report?.generated.filter(name => name.endsWith('.png'))).toHaveLength(2)
     expect(JSON.parse(report?.text ?? '{}')).toMatchObject({ status: 'generated', model: 'fake-image' })
     expect(report?.video).toMatchObject({
       isError: false, asked: 0,

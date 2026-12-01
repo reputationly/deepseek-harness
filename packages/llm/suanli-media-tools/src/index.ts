@@ -27,6 +27,7 @@ import { failure, outputDirectory, resolveParameters, saveArtifact, workspaceOf 
 import { musicTool, videoTool, type UserTextHashOf } from './media.ts'
 import { pendingTasks } from './pending.ts'
 import { ASPECT, RESOLUTION, canvasOf } from './params.ts'
+import { parameterPreferences, type ParameterPreferences } from './parameter-preferences.ts'
 import type { GeneratedImage, ImageResultMeta } from './types.ts'
 
 export type * from './types.ts'
@@ -113,10 +114,11 @@ export async function apply(ctx: Context): Promise<void> {
     text: generationGuidance,
   }), 'suanli-media-tools.section()')
   const pending = pendingTasks(ctx)
+  const imageParameterPreferences = parameterPreferences(ctx)
   const latestDirectUser = await ctx.sessionProjections.register(latestDirectUserProjection)
   const userTextHashOf: UserTextHashOf = session => latestDirectUser.stateOf(session).textHash ?? undefined
   const tools = [
-    { role: 'image', build: imageTool },
+    { role: 'image', build: (c: Context) => imageTool(c, imageParameterPreferences) },
     { role: 'video', build: (c: Context) => videoTool(c, pending, userTextHashOf) },
     { role: 'music', build: (c: Context) => musicTool(c, pending, userTextHashOf) },
     { role: 'speech', build: speechTool },
@@ -144,7 +146,7 @@ export async function apply(ctx: Context): Promise<void> {
  * @param ctx - plugin context.
  * @returns the tool.
  */
-function imageTool(ctx: Context) {
+function imageTool(ctx: Context, preferences: ParameterPreferences) {
   return defineTool({
     name: 'generate_image',
     description,
@@ -221,7 +223,7 @@ function imageTool(ctx: Context) {
     },
     timeoutMs: IMAGE_WAIT_MS * MAX_COUNT + 600_000,
     async execute(args, exec) {
-      return await generateImage(ctx, args, exec)
+      return await generateImage(ctx, args, exec, preferences)
     },
   })
 }
@@ -234,7 +236,7 @@ function imageTool(ctx: Context) {
  * @returns the canonical result.
  * @throws When no image model is offered or the gateway produced nothing.
  */
-async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution) {
+async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution, preferences: ParameterPreferences) {
   const state = ctx.suanliModels.roles().find(role => role.role === 'image')
   const model = state?.selected ?? state?.fallback ?? null
   const entry = model === null
@@ -246,7 +248,7 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution)
   const cwd = await workspaceOf(ctx, exec)
   const references = await referencesOf(ctx, entry, args.reference_images ?? [], cwd, exec.signal)
 
-  const parameters = await resolveParameters(ctx, entry, [[ASPECT, args.aspect_ratio], [RESOLUTION, args.resolution]], exec)
+  const parameters = await resolveParameters(ctx, entry, [[ASPECT, args.aspect_ratio], [RESOLUTION, args.resolution]], exec, preferences, 'generate_image')
   const base = { prompt: args.prompt, model, modelLabel }
   if (parameters === undefined) return { ...base, status: 'cancelled' as const, parameters: [], images: [] }
 

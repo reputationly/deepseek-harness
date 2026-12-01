@@ -10,7 +10,7 @@ export type GatewayStatusKey =
   | 'catalog.unauthorized' | 'catalog.unreachable' | 'catalog.empty'
   | 'catalog.failed' | 'catalog.count'
   | 'class.chat' | 'class.vision-image' | 'class.vision-video' | 'class.image-generate' | 'class.image-edit' | 'class.video-generate' | 'class.video-first-last-frame' | 'class.video-reference' | 'class.music-generate' | 'class.speech-generate' | 'class.other' | 'catalog.capability-title' | 'catalog.capability-missing'
-  | 'locked.title' | 'locked.description' | 'locked.key' | 'locked.saved-placeholder' | 'locked.test' | 'locked.testing' | 'locked.save' | 'locked.saving' | 'locked.tested' | 'locked.saved' | 'locked.unsaved' | 'locked.missing-key' | 'locked.unauthorized' | 'locked.unreachable' | 'locked.invalid-catalog' | 'locked.empty-catalog' | 'locked.write-failed' | 'roles.thinking'
+  | 'locked.title' | 'locked.description' | 'locked.guide' | 'locked.open-portal' | 'locked.key' | 'locked.saved-placeholder' | 'locked.test' | 'locked.testing' | 'locked.save' | 'locked.saving' | 'locked.tested' | 'locked.saved' | 'locked.unsaved' | 'locked.missing-key' | 'locked.unauthorized' | 'locked.unreachable' | 'locked.invalid-catalog' | 'locked.empty-catalog' | 'locked.write-failed' | 'roles.thinking'
   | 'roles.title' | 'roles.description' | 'roles.loading' | 'roles.failed' | 'roles.chat' | 'roles.vision' | 'roles.image' | 'roles.video' | 'roles.music' | 'roles.speech' | 'roles.chat-hint' | 'roles.default' | 'roles.unavailable' | 'roles.review' | 'roles.review-description'
   | 'image.generating' | 'image.generated' | 'image.cancelled' | 'image.failed' | 'image.download' | 'image.copy-prompt' | 'image.copied' | 'image.regenerate' | 'image.regenerate-request' | 'image.refine' | 'image.creative-unavailable'
   | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'music.instrumental' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'media.download-failed' | 'review.match' | 'review.partial' | 'review.mismatch'
@@ -67,6 +67,8 @@ export const en: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'A multimodal model checks generated images and videos against the request.',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': 'Need an API key? Open Token management at {host} and create a token.',
+  'locked.open-portal': 'Open Token page',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
@@ -170,6 +172,8 @@ export const zh: Record<GatewayStatusKey, string> = {
   'roles.review-description': '由多模态识别模型检查生成的图片和视频是否符合要求。',
   'locked.title': '网关 API Key',
   'locked.description': '模型和配置由网关下发，这里不能自定义修改。',
+  'locked.guide': '没有 API Key？前往 {host} 打开令牌管理并创建令牌。',
+  'locked.open-portal': '打开令牌页',
   'locked.key': 'API 密钥',
   'locked.saved-placeholder': '使用已保存的 API key',
   'locked.test': '测试并获取模型配置',
@@ -273,6 +277,8 @@ export const ja: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'マルチモーダルモデルが生成された画像と動画を依頼内容と照合します。',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': 'API キーが必要ですか？{host} のトークン管理でトークンを作成してください。',
+  'locked.open-portal': 'トークンページを開く',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
@@ -376,6 +382,8 @@ export const es: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'Un modelo multimodal comprueba que las imágenes y vídeos generados cumplen la petición.',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': '¿Necesitas una clave API? Abre la gestión de tokens en {host} y crea un token.',
+  'locked.open-portal': 'Abrir página de tokens',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
@@ -479,6 +487,8 @@ export const fr: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'Un modèle multimodal vérifie que les images et vidéos générées répondent à la demande.',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': 'Besoin d’une clé API ? Ouvrez la gestion des jetons sur {host} et créez un jeton.',
+  'locked.open-portal': 'Ouvrir la page des jetons',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
@@ -582,6 +592,8 @@ export const de: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'Ein multimodales Modell prüft generierte Bilder und Videos anhand der Anfrage.',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': 'Benötigen Sie einen API-Schlüssel? Öffnen Sie die Token-Verwaltung auf {host} und erstellen Sie ein Token.',
+  'locked.open-portal': 'Token-Seite öffnen',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
@@ -685,6 +697,8 @@ export const ru: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'Мультимодальная модель проверяет, соответствуют ли изображения и видео запросу.',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': 'Нужен API-ключ? Откройте управление токенами на {host} и создайте токен.',
+  'locked.open-portal': 'Открыть страницу токенов',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
@@ -788,6 +802,8 @@ export const pt: Record<GatewayStatusKey, string> = {
   'roles.review-description': 'Um modelo multimodal verifica se as imagens e vídeos gerados atendem ao pedido.',
   'locked.title': 'Gateway API key',
   'locked.description': 'Models and configuration are fetched from the gateway. They cannot be customized here.',
+  'locked.guide': 'Precisa de uma chave de API? Abra a gestão de tokens em {host} e crie um token.',
+  'locked.open-portal': 'Abrir página de tokens',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
   'locked.test': 'Test and fetch model configuration',
