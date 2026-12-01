@@ -38,7 +38,7 @@ afterEach(async () => {
 
 /** Boot the tool over stubbed catalog, task, question, and workspace services. */
 async function boot(options: {
-  answer?: (request: AskUserQuestionRequest) => AskUserQuestionAnswer
+  answer?: (request: AskUserQuestionRequest) => AskUserQuestionAnswer | Promise<AskUserQuestionAnswer>
   candidates?: boolean
   entry?: typeof ENTRY
 } = {}) {
@@ -172,6 +172,19 @@ describe('generate_image', () => {
     await run({ prompt: '第三张' })
     expect(ask).not.toHaveBeenCalled()
     expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '1:1', resolution: '1K' } }))
+  })
+
+  it('does not let a slow earlier request overwrite a newer parameter choice', async () => {
+    let answerFirst: (answer: AskUserQuestionAnswer) => void = () => {}
+    const firstAnswer = new Promise<AskUserQuestionAnswer>((resolve) => { answerFirst = resolve })
+    const { ask, submit, run } = await boot({ answer: () => firstAnswer })
+    const first = run({ prompt: '第一张', aspect_ratio: '竖屏' })
+    await vi.waitFor(() => { expect(ask).toHaveBeenCalledTimes(1) })
+    await run({ prompt: '第二张', aspect_ratio: '横屏', resolution: '1K' })
+    answerFirst({ answers: [{ id: 'resolution', selected: ['2K'] }] })
+    await first
+    await run({ prompt: '第三张' })
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ params: { aspect_ratio: '16:9', resolution: '2K' } }))
   })
 
   it('does not submit a remembered value the current model no longer supports', async () => {

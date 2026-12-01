@@ -41,8 +41,9 @@ export function failure(what: string, reason: MediaFailureReason, detail: string
 
 /**
  * Settle every closed-set parameter, asking the user once for what is missing or unsupported.
- * A missing parameter first reuses the last value this operation successfully settled; only a
- * parameter with no memory opens the card. Explicit and answered values become the next memory.
+ * A missing parameter first reuses the last value chosen for this operation; only a parameter with
+ * no memory opens the card. Explicit values are remembered when validated and answers when chosen,
+ * so a slow earlier request cannot overwrite a newer choice when it finishes.
  * @param ctx - plugin context.
  * @param entry - catalog entry of the chosen model.
  * @param requested - each parameter with the value the call carries.
@@ -64,6 +65,7 @@ export async function resolveParameters(
     const result = check(spec, kind, value)
     if (result.kind === 'ok') {
       settled[spec.key] = result.value
+      if (preferences !== undefined) await preferences.remember(preferenceScope, spec.key, result.value)
       continue
     }
     if ((value === undefined || value.trim() === '') && preferences !== undefined) {
@@ -86,16 +88,15 @@ export async function resolveParameters(
     for (const item of open) {
       const result = readAnswer(item, answer.find(entry => entry.id === item.spec.key))
       if (result === 'skipped') return undefined
-      if (result.kind === 'ok') settled[item.spec.key] = result.value
-      else again.push({ ...item, check: result })
+      if (result.kind === 'ok') {
+        settled[item.spec.key] = result.value
+        if (preferences !== undefined) await preferences.remember(preferenceScope, item.spec.key, result.value)
+      } else again.push({ ...item, check: result })
     }
     if (again.length > 0 && round > 0) {
       throw new Error(`The answers are still not supported: ${again.map(item => item.spec.label).join(', ')}.`)
     }
     open = again
-  }
-  if (preferences !== undefined) {
-    for (const [key, value] of Object.entries(settled)) await preferences.remember(preferenceScope, key, value)
   }
   return settled
 }
