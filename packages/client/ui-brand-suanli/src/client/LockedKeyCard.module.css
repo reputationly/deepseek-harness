@@ -6,7 +6,7 @@
 .actions { display:flex; justify-content:flex-end; gap:8px; }
 .secondary,.primary { height:30px; padding:0 12px; border-radius:var(--dsw-radius-sm); border:0.5px solid var(--dsw-alias-border-l2); font:inherit; font-size:13px; }
 .secondary { background:transparent; color:var(--dsw-alias-label-primary); }
-.primary { background:var(--dsw-alias-label-primary); color:var(--dsw-alias-bg-primary); }
+.primary { background:var(--dsw-alias-button-primary-fill); color:var(--dsw-alias-label-primary-foreground); }
 .secondary:disabled,.primary:disabled { opacity:.55; }
 .unsaved,.success,.error { margin:0; font-size:13px; line-height:18px; }
 .unsaved { color:var(--dsw-alias-warning-text, #9a6700); }

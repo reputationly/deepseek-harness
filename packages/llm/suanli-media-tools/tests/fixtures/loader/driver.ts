@@ -105,6 +105,13 @@ try {
     name: 'generate_video',
     arguments: restartArgs,
   })
+  const askedBeforeSecondImage = asked.length
+  const secondImage = await executeToolFixture(ctx, {
+    signal: new AbortController().signal,
+    callId: ToolCallId('loader-image-after-restart'),
+    name: 'generate_image',
+    arguments: { prompt: 'a kitten sleeping' },
+  })
   await writeFile('./media-tools-report.json', JSON.stringify({
     restart: {
       submittedBeforeRestart,
@@ -112,7 +119,8 @@ try {
       isError: resumed.isError,
       meta: resumed.meta,
     },
-    video: { isError: video.isError, meta: video.meta, asked: asked.length - askedBeforeVideo },
+    video: { isError: video.isError, meta: video.meta, asked: askedBeforeSecondImage - askedBeforeVideo },
+    secondImage: { isError: secondImage.isError, meta: secondImage.meta, asked: asked.length - askedBeforeSecondImage },
     schemaProperties: Object.keys(schema?.parameters.properties ?? {}),
     isError: result.isError,
     text: result.content.filter(block => block.type === 'text').map(block => block.text).join(''),
