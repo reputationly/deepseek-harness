@@ -222,8 +222,8 @@ export function createElectronBuilderConfig(
         LSHasLocalizedDisplayName: true,
         NSMicrophoneUsageDescription: `${PRODUCT_NAME} uses your microphone to transcribe speech into message drafts.`,
       },
-      // One InfoPlist.strings per locale; electron-builder merges file-wise, so
-      // the locale.pak it places in the same directories is never clobbered.
+      // One InfoPlist.strings per locale; electron-builder merges file-wise into
+      // its own <lang>.lproj directories (locale.pak lives in the framework).
       extraResources: writeMacOSLocalizedNames(join(buildPaths.root, 'mac-locales'), macLocalizations)
         .map(file => ({ from: file, to: relative(join(buildPaths.root, 'mac-locales'), file) })),
       // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
