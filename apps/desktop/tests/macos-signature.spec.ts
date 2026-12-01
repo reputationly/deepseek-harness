@@ -1,5 +1,5 @@
 import { SHIPPED_LOCALE_IDS } from '../../../scripts/shipped-locales.ts'
-import { PACKAGE_NAME, PRODUCT_NAME, URL_SCHEME } from '../scripts/desktop-brand.mjs'
+import { EXECUTABLE_NAME, PACKAGE_NAME, PRODUCT_NAME, URL_SCHEME } from '../scripts/desktop-brand.mjs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -55,6 +55,17 @@ describe('desktop macOS release signature', () => {
     expect(portablePath(config.directories.output)).toContain('/.desktop-build/targets/mac-arm64/artifacts')
     expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toContain('microphone')
     expect(config.mac.extendInfo.CFBundleLocalizations).toEqual(SHIPPED_LOCALE_IDS.map(id => id === 'zh' ? 'zh_CN' : id))
+    // Finder shows the localized product name while the bundle file keeps the ASCII executable name.
+    expect(config.mac.extendInfo.CFBundleDisplayName).toBe(EXECUTABLE_NAME)
+    expect(config.mac.extendInfo.LSHasLocalizedDisplayName).toBe(true)
+    const locales = config.mac.extendInfo.CFBundleLocalizations as string[]
+    const resources = config.mac.extraResources as { from: string; to: string }[]
+    expect(resources.map(entry => entry.to)).toEqual([...locales, 'Base'].map(locale => `${locale}.lproj/InfoPlist.strings`))
+    for (const entry of resources) {
+      const table = readFileSync(entry.from, 'utf8')
+      expect(table).toContain(`"CFBundleDisplayName" = "${PRODUCT_NAME}";`)
+      expect(table).toContain(`"CFBundleName" = "${PRODUCT_NAME}";`)
+    }
     expect(config.mac.entitlementsInherit).toBe(config.mac.entitlements)
     const entitlements = readFileSync(config.mac.entitlements, 'utf8')
     for (const key of ['com.apple.security.cs.allow-jit', 'com.apple.security.cs.allow-unsigned-executable-memory',
