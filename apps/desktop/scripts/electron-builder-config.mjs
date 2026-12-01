@@ -36,7 +36,35 @@ import {
   verifyMacOSAppUpdateConfig,
   writeMacOSAppUpdateConfig,
 } from './macos-app-update-config.mjs'
-import { ARTIFACT_BASENAME, PACKAGE_NAME, PRODUCT_NAME, URL_SCHEME } from './desktop-brand.mjs'
+import { ARTIFACT_BASENAME, EXECUTABLE_NAME, PACKAGE_NAME, PRODUCT_NAME, URL_SCHEME } from './desktop-brand.mjs'
+
+
+/** Escape one value for a UTF-8 .strings table. */
+function stringsValue(text) {
+  return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
+/**
+ * macOS localized display names: Finder, Spotlight and Launchpad read the
+ * application name from <lang>.lproj/InfoPlist.strings when the bundle marks
+ * itself localized, while the ASCII bundle filename stays for the updater and
+ * every path that depends on it. One file per shipped locale plus Base.
+ * @param {string} directory - Build working directory the files are written into.
+ * @param {readonly string[]} locales - CFBundleLocalizations entries.
+ * @returns {string[]} Written file paths.
+ */
+export function writeMacOSLocalizedNames(directory, locales) {
+  const written = []
+  for (const locale of [...locales, 'Base']) {
+    const lproj = join(directory, `${locale}.lproj`)
+    mkdirSync(lproj, { recursive: true })
+    const table = `"CFBundleDisplayName" = "${stringsValue(PRODUCT_NAME)}";\n"CFBundleName" = "${stringsValue(PRODUCT_NAME)}";\n`
+    const file = join(lproj, 'InfoPlist.strings')
+    writeFileSync(file, table, 'utf8')
+    written.push(file)
+  }
+  return written
+}
 
 /**
  * Create electron-builder configuration from one release environment.
@@ -113,6 +141,7 @@ export function createElectronBuilderConfig(
   const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
   const buildVersion = resolveDesktopBuildVersion(env, productVersion)
   const packaged = resolveDesktopBuildCommit(env)
+  const macLocalizations = ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt']
   return {
     appId,
     protocols: [{ name: PRODUCT_NAME, schemes: [URL_SCHEME] }],
@@ -186,9 +215,17 @@ export function createElectronBuilderConfig(
       category: 'public.app-category.developer-tools',
       // macOS matches the application locale against this bundle, not Electron Framework resources.
       extendInfo: {
-        CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
+        CFBundleLocalizations: macLocalizations,
+        // The display name must equal the ASCII bundle filename; the localized
+        // product name reaches Finder through the lproj tables instead.
+        CFBundleDisplayName: EXECUTABLE_NAME,
+        LSHasLocalizedDisplayName: true,
         NSMicrophoneUsageDescription: `${PRODUCT_NAME} uses your microphone to transcribe speech into message drafts.`,
       },
+      // One InfoPlist.strings per locale; electron-builder merges file-wise into
+      // its own <lang>.lproj directories (locale.pak lives in the framework).
+      extraResources: writeMacOSLocalizedNames(join(buildPaths.root, 'mac-locales'), macLocalizations)
+        .map(file => ({ from: file, to: relative(join(buildPaths.root, 'mac-locales'), file) })),
       // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
       identity: unsigned ? '-' : macOSSigning?.signingIdentity,
       forceCodeSigning: !unsigned,
