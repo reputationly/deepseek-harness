@@ -31,10 +31,23 @@ describe('parameter preferences', () => {
       get: (key: string) => records.get(key),
       put: async (key: string, value: { value: string }) => { records.set(key, value) },
     }
-    const preferences = parameterPreferences(context({ open: async () => ({ table: () => table }) }))
+    const preferences = parameterPreferences(context({ open: async () => ({ table: () => table, close: async () => {} }) }))
     expect(await preferences.read('generate_image', 'aspect_ratio')).toBe('3:4')
     await preferences.remember('generate_image', 'resolution', '2K')
     expect(records.get('generate_image:resolution')).toEqual({ value: '2K' })
+  })
+
+  it('closes an opened durable domain with the plugin scope', async () => {
+    const close = vi.fn(async () => {})
+    const table = {
+      get: () => undefined,
+      put: async () => {},
+    }
+    const ctx = context({ open: async () => ({ table: () => table, close }) })
+    const preferences = parameterPreferences(ctx)
+    await preferences.remember('generate_image', 'aspect_ratio', '1:1')
+    await ctx.fiber.dispose()
+    expect(close).toHaveBeenCalledTimes(1)
   })
 
   it('treats an empty durable value as absent', async () => {
@@ -42,7 +55,7 @@ describe('parameter preferences', () => {
       get: () => ({ value: '' }),
       put: async () => {},
     }
-    const preferences = parameterPreferences(context({ open: async () => ({ table: () => table }) }))
+    const preferences = parameterPreferences(context({ open: async () => ({ table: () => table, close: async () => {} }) }))
     expect(await preferences.read('generate_image', 'aspect_ratio')).toBeUndefined()
   })
 

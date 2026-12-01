@@ -58,6 +58,12 @@ export function parameterPreferences(ctx: Context): ParameterPreferences {
     if (facility === undefined) return undefined
     try {
       const domain = await facility.open(parameterPreferencesDomain)
+      try {
+        ctx.effect(() => () => domain.close(), 'suanliMediaTools.parameterPreferencesClose')
+      } catch (error) {
+        await domain.close()
+        throw error
+      }
       return { values: domain.table('values') }
     } catch (error) {
       ctx.logger.warn('suanli media tools: parameter preferences are unavailable (%s); keeping them in memory', String(error))
