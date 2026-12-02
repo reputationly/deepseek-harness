@@ -106,6 +106,20 @@ it('separates overlapping downloads with the same file name', async () => {
   await expect(second).resolves.toMatchObject({ status: 'saved' })
 })
 
+it('separates case variants on case-insensitive download volumes', async () => {
+  const root = await directory(), f = harness(root)
+  const first = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'Photo.png', mode: 'download' })
+  const firstItem = f.item('image/png')
+  const second = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'photo.png', mode: 'download' })
+  const secondItem = f.item('image/png')
+  expect(firstItem.setSavePath).toHaveBeenCalledWith(join(root, 'Photo.png'))
+  expect(secondItem.setSavePath).toHaveBeenCalledWith(join(root, 'photo (1).png'))
+  firstItem.emit('done', {}, 'cancelled')
+  secondItem.emit('done', {}, 'cancelled')
+  await expect(first).resolves.toEqual({ status: 'cancelled' })
+  await expect(second).resolves.toEqual({ status: 'cancelled' })
+})
+
 it.each(['cancelled', 'interrupted'] as const)('reports native %s without a completed path', async (state) => {
   const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'wrong.png', mode: 'download' })

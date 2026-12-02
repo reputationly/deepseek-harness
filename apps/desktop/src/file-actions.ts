@@ -66,14 +66,14 @@ export function installFileActions(
         const stem = destination.slice(0, destination.length - extension.length)
         for (let index = 0; ; index++) {
           destination = index === 0 ? `${stem}${extension}` : `${stem} (${index})${extension}`
-          if (!existsSync(destination) && !reservedPaths.has(destination)) break
+          if (!existsSync(destination) && !reservedPaths.has(destination.toLowerCase())) break
         }
-        reservedPaths.add(destination)
+        reservedPaths.add(destination.toLowerCase())
         reserved = destination
         item.setSavePath(destination)
       }
       item.once('done', (_event, state) => {
-        if (reserved !== undefined) reservedPaths.delete(reserved)
+        if (reserved !== undefined) reservedPaths.delete(reserved.toLowerCase())
         try {
           if (state !== 'completed') {
             entry.finish(state === 'cancelled' ? { status: 'cancelled' } : new Error('File download interrupted'))
@@ -86,7 +86,7 @@ export function installFileActions(
       })
     } catch (error) {
       item.cancel()
-      if (reserved !== undefined) reservedPaths.delete(reserved)
+      if (reserved !== undefined) reservedPaths.delete(reserved.toLowerCase())
       entry.finish(error instanceof Error ? error : new Error('File download unavailable'))
     }
   })
