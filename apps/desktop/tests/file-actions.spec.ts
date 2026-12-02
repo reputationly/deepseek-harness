@@ -117,6 +117,16 @@ it.each(['cancelled', 'interrupted'] as const)('reports native %s without a comp
   expect(await readdir(root)).toEqual([])
 })
 
+it('does not delete another file that claimed an unfinished destination', async () => {
+  const root = await directory(), f = harness(root)
+  const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
+  const download = f.item()
+  await writeFile(join(root, 'image.gif'), 'save-as result')
+  download.emit('done', {}, 'cancelled')
+  await expect(pending).resolves.toEqual({ status: 'cancelled' })
+  expect(await readFile(join(root, 'image.gif'), 'utf8')).toBe('save-as result')
+})
+
 it('uses the native save dialog and waits for completion before reporting success', async () => {
   const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'photo.png', mode: 'saveAs' })
