@@ -79,6 +79,33 @@ it('retains original downloads and reserves distinct paths until Chromium finish
   expect(await readFile(join(root, 'image (1).gif'))).toEqual(Buffer.from([0, 128, 255]))
 })
 
+it('leaves the download destination absent for Chromium’s final move', async () => {
+  const root = await directory(), f = harness(root)
+  const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/original.gif', name: 'image.gif', mode: 'download' })
+  const download = f.item()
+  expect(download.setSavePath).toHaveBeenCalledWith(join(root, 'image.gif'))
+  expect(await readdir(root)).toEqual([])
+  await writeFile(download.getSavePath(), new Uint8Array([0, 128, 255]))
+  download.emit('done', {}, 'completed')
+  await expect(pending).resolves.toEqual({ status: 'saved', path: join(root, 'image.gif') })
+})
+
+it('separates overlapping downloads with the same file name', async () => {
+  const root = await directory(), f = harness(root)
+  const first = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
+  const firstItem = f.item()
+  const second = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
+  const secondItem = f.item()
+  expect(firstItem.setSavePath).toHaveBeenCalledWith(join(root, 'image.gif'))
+  expect(secondItem.setSavePath).toHaveBeenCalledWith(join(root, 'image (1).gif'))
+  await writeFile(firstItem.getSavePath(), 'first')
+  await writeFile(secondItem.getSavePath(), 'second')
+  firstItem.emit('done', {}, 'completed')
+  secondItem.emit('done', {}, 'completed')
+  await expect(first).resolves.toMatchObject({ status: 'saved' })
+  await expect(second).resolves.toMatchObject({ status: 'saved' })
+})
+
 it.each(['cancelled', 'interrupted'] as const)('reports native %s without a completed path', async (state) => {
   const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'wrong.png', mode: 'download' })

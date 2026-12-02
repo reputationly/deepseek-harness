@@ -1,7 +1,7 @@
 /** Trusted-window Chromium downloads and clipboard fallback reads. */
 import { app, ipcMain, session } from 'electron'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
-import { closeSync, openSync, rmSync } from 'node:fs'
+import { existsSync, rmSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { resolveDragFileName } from '@deepseek-ai/dsh-util-file-drag'
 import { randomUUID } from 'node:crypto'
@@ -43,6 +43,7 @@ export function installFileActions(
     started: () => void
     item?: Electron.DownloadItem
   }>()
+  const reservedPaths = new Set<string>()
   session.defaultSession.on('will-download', (_event, item, contents) => {
     const url = item.getURLChain()[0]
     if (url === undefined || !new URL(url).hash.startsWith('#dsh-download=')) return
@@ -65,16 +66,14 @@ export function installFileActions(
         const stem = destination.slice(0, destination.length - extension.length)
         for (let index = 0; ; index++) {
           destination = index === 0 ? `${stem}${extension}` : `${stem} (${index})${extension}`
-          try { closeSync(openSync(destination, 'wx')); break }
-          catch (error) {
-            if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST') continue
-            throw error
-          }
+          if (!existsSync(destination) && !reservedPaths.has(destination)) break
         }
+        reservedPaths.add(destination)
         reserved = destination
         item.setSavePath(destination)
       }
       item.once('done', (_event, state) => {
+        if (reserved !== undefined) reservedPaths.delete(reserved)
         try {
           if (state !== 'completed') {
             if (reserved !== undefined) rmSync(reserved, { force: true })
@@ -88,6 +87,7 @@ export function installFileActions(
       })
     } catch (error) {
       item.cancel()
+      if (reserved !== undefined) reservedPaths.delete(reserved)
       try { if (reserved !== undefined) rmSync(reserved, { force: true }) }
       catch (cleanupError) {
         entry.finish(new AggregateError([error, cleanupError], 'File download failed and its partial file could not be removed'))
