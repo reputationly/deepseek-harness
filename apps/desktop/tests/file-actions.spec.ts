@@ -12,6 +12,12 @@ const electron = vi.hoisted(() => ({
   app: { getPath: vi.fn() }, ipcMain: { handle: vi.fn() }, session: { defaultSession: { on: vi.fn() } },
 }))
 vi.mock('electron', () => electron)
+const nodeFs = vi.hoisted(() => ({ linkSync: vi.fn() }))
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>()
+  nodeFs.linkSync.mockImplementation((source: string, destination: string) => actual.linkSync(source, destination))
+  return { ...actual, linkSync: nodeFs.linkSync }
+})
 const roots: string[] = []
 const owners: EventEmitter[] = []
 afterEach(async () => {
@@ -67,6 +73,16 @@ it('returns the completed destination and releases download listeners', async ()
   expect(await stagedEntries(root)).toEqual([])
   expect(f.owner.listenerCount('closed')).toBe(0)
   expect(f.owner.webContents.listenerCount('did-start-navigation')).toBe(0)
+})
+
+it('falls back to an exclusive copy when the volume cannot create hard links', async () => {
+  nodeFs.linkSync.mockImplementationOnce(() => {
+    throw Object.assign(new Error('hard links unavailable'), { code: 'EPERM' })
+  })
+  const root = await directory(), f = harness(root)
+  await expect(f.save()).resolves.toEqual({ status: 'saved', path: join(root, 'image.gif') })
+  expect(await readFile(join(root, 'image.gif'))).toEqual(Buffer.from([0, 128, 255]))
+  expect(await stagedEntries(root)).toEqual([])
 })
 
 it.each(['file:///private/data', 'dsh-app://app/api/private', 'javascript:alert(1)'])('rejects unsupported URL %s', async (url) => {

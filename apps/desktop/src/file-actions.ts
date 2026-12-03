@@ -1,7 +1,7 @@
 /** Trusted-window Chromium downloads and clipboard fallback reads. */
 import { app, ipcMain, session } from 'electron'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
-import { accessSync, constants, linkSync, mkdirSync, rmdirSync, rmSync } from 'node:fs'
+import { accessSync, constants, copyFileSync, linkSync, mkdirSync, rmdirSync, rmSync } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
 import { resolveDragFileName } from '@deepseek-ai/dsh-util-file-drag'
 import { randomUUID } from 'node:crypto'
@@ -38,12 +38,16 @@ function stagedDownloadPath(downloads: string): string {
   return join(staging, randomUUID())
 }
 
+function errorCode(error: unknown): unknown {
+  return typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+}
+
 function removeStagedDownload(path: string): void {
   try { rmSync(path, { force: true }) }
   catch (error) { console.warn('desktop file actions: could not remove a staged download', error) }
   try { rmdirSync(dirname(path)) }
   catch (error) {
-    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+    const code = errorCode(error)
     if (code !== 'ENOENT' && code !== 'ENOTEMPTY' && code !== 'EEXIST') {
       console.warn('desktop file actions: could not remove the download staging directory', error)
     }
@@ -52,7 +56,8 @@ function removeStagedDownload(path: string): void {
 
 /**
  * Move a completed staging file into Downloads without replacing a path that appeared concurrently.
- * Hard-linking is atomic on the same volume and fails with EEXIST instead of overwriting.
+ * Hard-linking is atomic on the same volume and fails with EEXIST instead of overwriting; volumes without
+ * hard links fall back to an exclusive copy, which still refuses to replace an existing destination.
  */
 function publishCompletedDownload(stagedPath: string, downloads: string, name: string): string {
   const extension = extname(name)
@@ -62,12 +67,17 @@ function publishCompletedDownload(stagedPath: string, downloads: string, name: s
     const destination = join(downloads, candidateName)
     try {
       linkSync(stagedPath, destination)
-      removeStagedDownload(stagedPath)
-      return destination
     } catch (error) {
-      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST') continue
-      throw error
+      if (errorCode(error) === 'EEXIST') continue
+      try {
+        copyFileSync(stagedPath, destination, constants.COPYFILE_EXCL)
+      } catch (copyError) {
+        if (errorCode(copyError) === 'EEXIST') continue
+        throw copyError
+      }
     }
+    removeStagedDownload(stagedPath)
+    return destination
   }
 }
 
