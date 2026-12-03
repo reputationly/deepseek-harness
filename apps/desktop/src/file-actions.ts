@@ -1,8 +1,8 @@
 /** Trusted-window Chromium downloads and clipboard fallback reads. */
 import { app, ipcMain, session } from 'electron'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
-import { existsSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { accessSync, constants, linkSync, mkdirSync, rmdirSync, rmSync } from 'node:fs'
+import { dirname, extname, join } from 'node:path'
 import { resolveDragFileName } from '@deepseek-ai/dsh-util-file-drag'
 import { randomUUID } from 'node:crypto'
 import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/types'
@@ -24,6 +24,53 @@ function saveRequest(value: unknown): { url: URL; name?: string; mediaType?: str
   }
 }
 
+/** Directory visible to the user for finished downloads. */
+function downloadsDirectory(): string {
+  const directory = app.getPath('downloads')
+  accessSync(directory, constants.W_OK)
+  return directory
+}
+
+/** UUID-only staging keeps partial bytes unambiguously owned by this process. */
+function stagedDownloadPath(downloads: string): string {
+  const staging = join(downloads, '.dsh-downloads')
+  mkdirSync(staging, { recursive: true })
+  return join(staging, randomUUID())
+}
+
+function removeStagedDownload(path: string): void {
+  try { rmSync(path, { force: true }) }
+  catch (error) { console.warn('desktop file actions: could not remove a staged download', error) }
+  try { rmdirSync(dirname(path)) }
+  catch (error) {
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+    if (code !== 'ENOENT' && code !== 'ENOTEMPTY' && code !== 'EEXIST') {
+      console.warn('desktop file actions: could not remove the download staging directory', error)
+    }
+  }
+}
+
+/**
+ * Move a completed staging file into Downloads without replacing a path that appeared concurrently.
+ * Hard-linking is atomic on the same volume and fails with EEXIST instead of overwriting.
+ */
+function publishCompletedDownload(stagedPath: string, downloads: string, name: string): string {
+  const extension = extname(name)
+  const stem = name.slice(0, name.length - extension.length)
+  for (let index = 0; ; index++) {
+    const candidateName = index === 0 ? `${stem}${extension}` : `${stem} (${index})${extension}`
+    const destination = join(downloads, candidateName)
+    try {
+      linkSync(stagedPath, destination)
+      removeStagedDownload(stagedPath)
+      return destination
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST') continue
+      throw error
+    }
+  }
+}
+
 /**
  * Install trusted-window original-file operations.
  * @param assertOwner - rejects shell pages, subframes, and unowned windows.
@@ -41,9 +88,9 @@ export function installFileActions(
     request: ReturnType<typeof saveRequest>
     finish: (result: FileSaveResult | Error) => void
     started: () => void
+    transferStarted: () => void
     item?: Electron.DownloadItem
   }>()
-  const reservedPaths = new Set<string>()
   session.defaultSession.on('will-download', (_event, item, contents) => {
     const url = item.getURLChain()[0]
     if (url === undefined || !new URL(url).hash.startsWith('#dsh-download=')) return
@@ -51,42 +98,47 @@ export function installFileActions(
     if (entry === undefined || entry.owner.webContents !== contents) { item.cancel(); return }
     entry.started()
     entry.item = item
-    let reserved: string | undefined
+    let stagedPath: string | undefined
     try {
       assertOwner(entry.event)
       const name = resolveDragFileName({
         name: entry.request.name ?? item.getFilename(),
         mediaType: item.getMimeType() || entry.request.mediaType || '',
       })
-      let destination = join(app.getPath('downloads'), name)
+      const downloads = entry.request.mode === 'download' ? downloadsDirectory() : app.getPath('downloads')
       if (entry.request.mode === 'saveAs') {
-        item.setSaveDialogOptions({ defaultPath: destination, properties: ['showOverwriteConfirmation', 'createDirectory'] })
+        item.setSaveDialogOptions({ defaultPath: join(downloads, name), properties: ['showOverwriteConfirmation', 'createDirectory'] })
+        item.once('updated', () => entry.transferStarted())
       } else {
-        const extension = extname(destination)
-        const stem = destination.slice(0, destination.length - extension.length)
-        for (let index = 0; ; index++) {
-          destination = index === 0 ? `${stem}${extension}` : `${stem} (${index})${extension}`
-          if (!existsSync(destination) && !reservedPaths.has(destination.toLowerCase())) break
-        }
-        reservedPaths.add(destination.toLowerCase())
-        reserved = destination
-        item.setSavePath(destination)
+        stagedPath = stagedDownloadPath(downloads)
+        item.setSavePath(stagedPath)
       }
       item.once('done', (_event, state) => {
-        if (reserved !== undefined) reservedPaths.delete(reserved.toLowerCase())
         try {
           if (state !== 'completed') {
+            if (stagedPath !== undefined) removeStagedDownload(stagedPath)
             entry.finish(state === 'cancelled' ? { status: 'cancelled' } : new Error('File download interrupted'))
             return
           }
-          if (!pending.has(url)) return
+          if (!pending.has(url)) {
+            if (stagedPath !== undefined) removeStagedDownload(stagedPath)
+            return
+          }
           assertOwner(entry.event)
-          entry.finish({ status: 'saved', path: item.getSavePath() })
-        } catch (error) { entry.finish(error instanceof Error ? error : new Error('File download unavailable')) }
+          if (entry.request.mode === 'saveAs') {
+            entry.finish({ status: 'saved', path: item.getSavePath() })
+            return
+          }
+          if (stagedPath === undefined) throw new Error('File download staging unavailable')
+          entry.finish({ status: 'saved', path: publishCompletedDownload(stagedPath, downloads, name) })
+        } catch (error) {
+          if (stagedPath !== undefined) removeStagedDownload(stagedPath)
+          entry.finish(error instanceof Error ? error : new Error('File download unavailable'))
+        }
       })
     } catch (error) {
       item.cancel()
-      if (reserved !== undefined) reservedPaths.delete(reserved.toLowerCase())
+      if (stagedPath !== undefined) removeStagedDownload(stagedPath)
       entry.finish(error instanceof Error ? error : new Error('File download unavailable'))
     }
   })
@@ -115,12 +167,20 @@ export function installFileActions(
       const navigate = (_event: Electron.Event, _url: string, inPlace: boolean, mainFrame: boolean): void => {
         if (mainFrame && !inPlace) cancel()
       }
-      const timer = setTimeout(() => {
+      const expire = (): void => {
         const item = pending.get(url)?.item
         finish(new Error('File download timed out'))
         item?.cancel()
-      }, downloadTimeoutMs)
-      pending.set(url, { event, owner, request, finish, started: () => { clearTimeout(timer) } })
+      }
+      let timer = setTimeout(expire, downloadTimeoutMs)
+      const transferStarted = (): void => {
+        clearTimeout(timer)
+        timer = setTimeout(expire, downloadTimeoutMs)
+      }
+      pending.set(url, { event, owner, request, finish, transferStarted, started: () => {
+        clearTimeout(timer)
+        if (request.mode === 'download') transferStarted()
+      } })
       owner.once('closed', cancel)
       contents.on('did-start-navigation', navigate)
       try { contents.downloadURL(url) }

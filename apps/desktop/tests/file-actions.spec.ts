@@ -20,6 +20,8 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map(path => rm(path, { recursive: true, force: true }))); vi.clearAllMocks(); vi.unstubAllGlobals()
 })
 async function directory() { const path = await mkdtemp(join(tmpdir(), 'dsh-file-actions-')); roots.push(path); return path }
+async function visibleEntries(root: string) { return (await readdir(root)).filter(name => name !== '.dsh-downloads') }
+async function stagedEntries(root: string) { return readdir(join(root, '.dsh-downloads')).catch(() => []) }
 
 function harness(root: string) {
   const owner = Object.assign(new EventEmitter(), {
@@ -30,9 +32,9 @@ function harness(root: string) {
   electron.app.getPath.mockReturnValue(root)
   installFileActions(assertOwner)
   const event = {} as IpcMainInvokeEvent
-  const invoke = async (channel: string, value: unknown): Promise<unknown> => {
+  const invoke = async <Result = unknown>(channel: string, value: unknown): Promise<Result> => {
     const handler = electron.ipcMain.handle.mock.calls.find(([name]) => name === channel)?.[1] as
-      (event: IpcMainInvokeEvent, value: unknown) => Promise<unknown>
+      (event: IpcMainInvokeEvent, value: unknown) => Promise<Result>
     return handler(event, value)
   }
   const item = (mime = 'image/gif', url = owner.webContents.downloadURL.mock.lastCall![0]) => {
@@ -61,6 +63,8 @@ function harness(root: string) {
 it('returns the completed destination and releases download listeners', async () => {
   const root = await directory(), f = harness(root)
   await expect(f.save()).resolves.toEqual({ status: 'saved', path: join(root, 'image.gif') })
+  expect(await readFile(join(root, 'image.gif'))).toEqual(Buffer.from([0, 128, 255]))
+  expect(await stagedEntries(root)).toEqual([])
   expect(f.owner.listenerCount('closed')).toBe(0)
   expect(f.owner.webContents.listenerCount('did-start-navigation')).toBe(0)
 })
@@ -79,15 +83,18 @@ it('retains original downloads and reserves distinct paths until Chromium finish
   expect(await readFile(join(root, 'image (1).gif'))).toEqual(Buffer.from([0, 128, 255]))
 })
 
-it('leaves the download destination absent for Chromium’s final move', async () => {
+it('keeps partial downloads in staging until completion', async () => {
   const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/original.gif', name: 'image.gif', mode: 'download' })
   const download = f.item()
-  expect(download.setSavePath).toHaveBeenCalledWith(join(root, 'image.gif'))
-  expect(await readdir(root)).toEqual([])
+  expect(download.getSavePath()).toContain(join(root, '.dsh-downloads'))
+  await writeFile(download.getSavePath(), 'partial')
+  expect(await visibleEntries(root)).toEqual([])
   await writeFile(download.getSavePath(), new Uint8Array([0, 128, 255]))
   download.emit('done', {}, 'completed')
   await expect(pending).resolves.toEqual({ status: 'saved', path: join(root, 'image.gif') })
+  expect(await readFile(join(root, 'image.gif'))).toEqual(Buffer.from([0, 128, 255]))
+  expect(await stagedEntries(root)).toEqual([])
 })
 
 it('separates overlapping downloads with the same file name', async () => {
@@ -96,49 +103,90 @@ it('separates overlapping downloads with the same file name', async () => {
   const firstItem = f.item()
   const second = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
   const secondItem = f.item()
-  expect(firstItem.setSavePath).toHaveBeenCalledWith(join(root, 'image.gif'))
-  expect(secondItem.setSavePath).toHaveBeenCalledWith(join(root, 'image (1).gif'))
+  expect(firstItem.getSavePath()).toContain(join(root, '.dsh-downloads'))
+  expect(secondItem.getSavePath()).toContain(join(root, '.dsh-downloads'))
+  expect(firstItem.getSavePath()).not.toBe(secondItem.getSavePath())
   await writeFile(firstItem.getSavePath(), 'first')
   await writeFile(secondItem.getSavePath(), 'second')
   firstItem.emit('done', {}, 'completed')
   secondItem.emit('done', {}, 'completed')
-  await expect(first).resolves.toMatchObject({ status: 'saved' })
-  await expect(second).resolves.toMatchObject({ status: 'saved' })
+  await expect(first).resolves.toEqual({ status: 'saved', path: join(root, 'image.gif') })
+  await expect(second).resolves.toEqual({ status: 'saved', path: join(root, 'image (1).gif') })
+  expect(await readFile(join(root, 'image.gif'), 'utf8')).toBe('first')
+  expect(await readFile(join(root, 'image (1).gif'), 'utf8')).toBe('second')
 })
 
-it('separates case variants on case-insensitive download volumes', async () => {
+it('follows the volume case semantics without overwriting either variant', async () => {
   const root = await directory(), f = harness(root)
-  const first = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'Photo.png', mode: 'download' })
+  const first = f.invoke<{ status: 'saved'; path: string }>(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'Photo.png', mode: 'download' })
   const firstItem = f.item('image/png')
-  const second = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'photo.png', mode: 'download' })
+  const second = f.invoke<{ status: 'saved'; path: string }>(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'photo.png', mode: 'download' })
   const secondItem = f.item('image/png')
-  expect(firstItem.setSavePath).toHaveBeenCalledWith(join(root, 'Photo.png'))
-  expect(secondItem.setSavePath).toHaveBeenCalledWith(join(root, 'photo (1).png'))
-  firstItem.emit('done', {}, 'cancelled')
-  secondItem.emit('done', {}, 'cancelled')
-  await expect(first).resolves.toEqual({ status: 'cancelled' })
-  await expect(second).resolves.toEqual({ status: 'cancelled' })
+  await writeFile(firstItem.getSavePath(), 'first')
+  await writeFile(secondItem.getSavePath(), 'second')
+  firstItem.emit('done', {}, 'completed')
+  secondItem.emit('done', {}, 'completed')
+  const firstResult = await first
+  const secondResult = await second
+  expect(firstResult).toEqual({ status: 'saved', path: join(root, 'Photo.png') })
+  expect(secondResult.status).toBe('saved')
+  if (secondResult.status !== 'saved') throw new Error('expected saved download')
+  expect([join(root, 'photo.png'), join(root, 'photo (1).png')]).toContain(secondResult.path)
+  expect(await readFile(firstResult.path, 'utf8')).toBe('first')
+  expect(await readFile(secondResult.path, 'utf8')).toBe('second')
 })
 
-it.each(['cancelled', 'interrupted'] as const)('reports native %s without a completed path', async (state) => {
+it.each(['cancelled', 'interrupted'] as const)('cleans staged partial bytes after native %s', async (state) => {
   const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'wrong.png', mode: 'download' })
   const download = f.item('image/webp')
-  expect(download.setSavePath).toHaveBeenCalledWith(join(root, 'wrong.webp'))
+  expect(download.getSavePath()).toContain(join(root, '.dsh-downloads'))
+  await writeFile(download.getSavePath(), 'partial')
   download.emit('done', {}, state)
   if (state === 'cancelled') await expect(pending).resolves.toEqual({ status: 'cancelled' })
   else await expect(pending).rejects.toThrow('interrupted')
-  expect(await readdir(root)).toEqual([])
+  expect(await visibleEntries(root)).toEqual([])
+  expect(await stagedEntries(root)).toEqual([])
 })
 
-it('does not delete another file that claimed an unfinished destination', async () => {
+it('does not overwrite another file that claimed the final name during download', async () => {
   const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
   const download = f.item()
   await writeFile(join(root, 'image.gif'), 'save-as result')
-  download.emit('done', {}, 'cancelled')
-  await expect(pending).resolves.toEqual({ status: 'cancelled' })
+  await writeFile(download.getSavePath(), 'downloaded bytes')
+  download.emit('done', {}, 'completed')
+  await expect(pending).resolves.toEqual({ status: 'saved', path: join(root, 'image (1).gif') })
   expect(await readFile(join(root, 'image.gif'), 'utf8')).toBe('save-as result')
+  expect(await readFile(join(root, 'image (1).gif'), 'utf8')).toBe('downloaded bytes')
+})
+
+it('reuses a final name after a cancelled download cleans its staging file', async () => {
+  const root = await directory(), f = harness(root)
+  const first = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
+  const firstItem = f.item()
+  await writeFile(firstItem.getSavePath(), 'partial')
+  firstItem.emit('done', {}, 'cancelled')
+  await expect(first).resolves.toEqual({ status: 'cancelled' })
+  expect(await stagedEntries(root)).toEqual([])
+
+  const second = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
+  const secondItem = f.item()
+  await writeFile(secondItem.getSavePath(), 'complete')
+  secondItem.emit('done', {}, 'completed')
+  await expect(second).resolves.toEqual({ status: 'saved', path: join(root, 'image.gif') })
+  expect(await readFile(join(root, 'image.gif'), 'utf8')).toBe('complete')
+})
+
+it('fails before Chromium writes when the downloads directory is unavailable', async () => {
+  const root = await directory(), f = harness(root)
+  const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'image.gif', mode: 'download' })
+  electron.app.getPath.mockReturnValue(join(root, 'missing'))
+  const download = f.item()
+  await expect(pending).rejects.toThrow()
+  expect(download.cancel).toHaveBeenCalledOnce()
+  expect(download.setSavePath).not.toHaveBeenCalled()
+  expect(await visibleEntries(root)).toEqual([])
 })
 
 it('uses the native save dialog and waits for completion before reporting success', async () => {
@@ -171,9 +219,10 @@ it('matches overlapping downloads of the same source to their captured requests'
   const second = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', name: 'second.gif', mode: 'saveAs' })
   const secondItem = f.item()
   const firstItem = f.item('image/gif', firstUrl)
-  expect(firstItem.setSavePath).toHaveBeenCalledWith(join(root, 'first.gif'))
+  expect(firstItem.getSavePath()).toContain(join(root, '.dsh-downloads'))
   expect(secondItem.setSaveDialogOptions.mock.lastCall?.[0]).toMatchObject({ defaultPath: join(root, 'second.gif') })
   secondItem.emit('done', {}, 'cancelled')
+  await writeFile(firstItem.getSavePath(), 'first')
   firstItem.emit('done', {}, 'completed')
   await expect(first).resolves.toMatchObject({ status: 'saved' })
   await expect(second).resolves.toEqual({ status: 'cancelled' })
@@ -208,8 +257,36 @@ it('allows the native save dialog to remain open beyond the download startup dea
   const download = f.item()
   await vi.advanceTimersByTimeAsync(2000)
   expect(download.cancel).not.toHaveBeenCalled()
+  download.emit('updated', {}, 'progressing')
   download.emit('done', {}, 'completed')
   await expect(pending).resolves.toMatchObject({ status: 'saved' })
+})
+
+it('continues the timeout after a save-as transfer starts', async () => {
+  vi.useFakeTimers(); vi.stubEnv('DSH_DESKTOP_FILE_DOWNLOAD_TIMEOUT_MS', '1000')
+  const f = harness(await directory())
+  const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', mode: 'saveAs' })
+  const download = f.item()
+  download.emit('updated', {}, 'progressing')
+  const rejected = expect(pending).rejects.toThrow('timed out')
+  await vi.advanceTimersByTimeAsync(999)
+  expect(download.cancel).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  await rejected
+  expect(download.cancel).toHaveBeenCalledOnce()
+})
+
+it('continues the timeout after a direct download starts', async () => {
+  vi.useFakeTimers(); vi.stubEnv('DSH_DESKTOP_FILE_DOWNLOAD_TIMEOUT_MS', '1000')
+  const f = harness(await directory())
+  const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', mode: 'download' })
+  const download = f.item()
+  const rejected = expect(pending).rejects.toThrow('timed out')
+  await vi.advanceTimersByTimeAsync(999)
+  expect(download.cancel).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  await rejected
+  expect(download.cancel).toHaveBeenCalledOnce()
 })
 
 it('reports a synchronous Chromium launch failure and releases pending listeners', async () => {
