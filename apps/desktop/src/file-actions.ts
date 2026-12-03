@@ -108,7 +108,13 @@ export function installFileActions(
       const downloads = entry.request.mode === 'download' ? downloadsDirectory() : app.getPath('downloads')
       if (entry.request.mode === 'saveAs') {
         item.setSaveDialogOptions({ defaultPath: join(downloads, name), properties: ['showOverwriteConfirmation', 'createDirectory'] })
-        item.once('updated', () => entry.transferStarted())
+        let transferTimerStarted = false
+        item.on('updated', () => {
+          if (!transferTimerStarted && item.getSavePath()) {
+            transferTimerStarted = true
+            entry.transferStarted()
+          }
+        })
       } else {
         stagedPath = stagedDownloadPath(downloads)
         item.setSavePath(stagedPath)

@@ -252,11 +252,13 @@ it('retires timed-out downloads and cancels items arriving after their window cl
 
 it('allows the native save dialog to remain open beyond the download startup deadline', async () => {
   vi.useFakeTimers(); vi.stubEnv('DSH_DESKTOP_FILE_DOWNLOAD_TIMEOUT_MS', '1000')
-  const f = harness(await directory())
+  const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', mode: 'saveAs' })
   const download = f.item()
+  download.emit('updated', {}, 'progressing')
   await vi.advanceTimersByTimeAsync(2000)
   expect(download.cancel).not.toHaveBeenCalled()
+  download.setSavePath(join(root, 'chosen.gif'))
   download.emit('updated', {}, 'progressing')
   download.emit('done', {}, 'completed')
   await expect(pending).resolves.toMatchObject({ status: 'saved' })
@@ -264,9 +266,11 @@ it('allows the native save dialog to remain open beyond the download startup dea
 
 it('continues the timeout after a save-as transfer starts', async () => {
   vi.useFakeTimers(); vi.stubEnv('DSH_DESKTOP_FILE_DOWNLOAD_TIMEOUT_MS', '1000')
-  const f = harness(await directory())
+  const root = await directory(), f = harness(root)
   const pending = f.invoke(DESKTOP_IPC.fileSave, { url: 'https://images.example/a', mode: 'saveAs' })
   const download = f.item()
+  download.emit('updated', {}, 'progressing')
+  download.setSavePath(join(root, 'chosen.gif'))
   download.emit('updated', {}, 'progressing')
   const rejected = expect(pending).rejects.toThrow('timed out')
   await vi.advanceTimersByTimeAsync(999)
