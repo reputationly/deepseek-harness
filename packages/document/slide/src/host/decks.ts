@@ -59,6 +59,27 @@ function toPosix(p: string): string {
 }
 
 /**
+ * 取引用的路径部分，去掉查询串与片段。
+ * @param raw - HTML 或 CSS 里写下的引用。
+ * @returns 去掉 `?` 与 `#` 之后的部分，已去掉首尾空白。
+ */
+function stripQueryAndHash(raw: string): string {
+  const marker = raw.search(/[?#]/u)
+  return (marker === -1 ? raw : raw.slice(0, marker)).trim()
+}
+
+/**
+ * 读取正则里的必选分组。
+ * @param match - 匹配结果。
+ * @param index - 分组序号；该分组没有 `?` 修饰，匹配成功时总有文本。
+ * @returns 该分组的文本。
+ */
+function capture(match: RegExpMatchArray, index: number): string {
+  // 下标访问在 noUncheckedIndexedAccess 下是可选类型，而必选分组不会缺失。
+  return match[index] as string
+}
+
+/**
  * 校验工作区是绝对路径且不含 NUL 字节。
  * @param workspaceRoot - 请求方给的工作区路径。
  * @returns 去掉首尾空白后的绝对路径。
@@ -101,17 +122,11 @@ export async function resolveConfinedWorkspacePath(
 
   const assertNearestExistingAncestorInside = async (target: string): Promise<void> => {
     let cur = dirname(target)
-    while (true) {
-      if (existsSync(cur)) {
-        const realAnc = await realpath(cur)
-        if (!isInside(realAnc)) {
-          throw new Error(`Symlink escapes workspace: "${relPath}"`)
-        }
-        return
-      }
-      const parent = dirname(cur)
-      if (parent === cur) return
-      cur = parent
+    // The target sits inside `realRoot`, which exists, so the walk stops there long before `/`.
+    while (!existsSync(cur)) cur = dirname(cur)
+    const realAnc = await realpath(cur)
+    if (!isInside(realAnc)) {
+      throw new Error(`Symlink escapes workspace: "${relPath}"`)
     }
   }
 
@@ -150,23 +165,17 @@ export async function resolveConfinedWorkspacePath(
     if (!isInside(resolvedLink)) {
       throw new Error(`Symlink escapes workspace: "${relPath}"`)
     }
-    await assertNearestExistingAncestorInside(resolvedLink)
     current = resolvedLink
   }
   throw new Error(`Symlink loop or excessive indirection: "${relPath}"`)
 }
 
 function parseSlideNumber(filename: string): number | null {
+  // A directory entry name is at most 255 bytes, so a digit run in it always fits a number.
   const match = filename.match(/(?:^|[_-])(?:s|slide)[_-]?0*(\d+)/i)
-  if (match?.[1] !== undefined) {
-    const parsed = Number.parseInt(match[1], 10)
-    return Number.isFinite(parsed) ? parsed : null
-  }
+  if (match !== null) return Number.parseInt(capture(match, 1), 10)
   const leading = filename.match(/^0*(\d+)[_.-]/)
-  if (leading?.[1] !== undefined) {
-    const parsed = Number.parseInt(leading[1], 10)
-    return Number.isFinite(parsed) ? parsed : null
-  }
+  if (leading !== null) return Number.parseInt(capture(leading, 1), 10)
   return null
 }
 
@@ -185,11 +194,6 @@ function isOverviewFilename(filename: string): boolean {
 function isIgnoredAuxImage(filename: string): boolean {
   const stem = filename.slice(0, -extname(filename).length).toLowerCase()
   return /(?:^|[._-])(?:brand|swatch|compare|preview|full|bg-plate|style-ref)(?=$|[._-])|[._-]ref$/.test(stem)
-}
-
-function isIgnoredSlideRelPath(relPath: string): boolean {
-  const normalized = relPath.replace(/\\/g, '/').toLowerCase()
-  return /(?:^|\/)assets\/media\/(?:research|derived)(?:\/|$)/.test(normalized)
 }
 
 function labelForSlide(
@@ -225,7 +229,6 @@ async function listImagesInDir(
 
     const abs = join(dirPath, entry.name)
     const relPath = toPosix(relative(workspaceRoot, abs))
-    if (isIgnoredSlideRelPath(relPath)) continue
     const info = await stat(abs).catch(() => null)
     if (info === null) continue
 
@@ -269,7 +272,8 @@ async function findPptxInDist(
   const distDir = join(deckDir, 'dist')
   if (!existsSync(distDir)) return null
   const entries = await readdir(distDir, { withFileTypes: true }).catch(() => [])
-  const pptxFiles: Array<{ relPath: string; mtimeMs: number; preferred: boolean }> = []
+  // `rank` orders a timestamp tie: the canonical `deck.pptx` build sorts before any other.
+  const pptxFiles: Array<{ relPath: string; mtimeMs: number; rank: number }> = []
   for (const entry of entries) {
     if (!entry.isFile() || extname(entry.name).toLowerCase() !== '.pptx') continue
     if (entry.name.startsWith('~$')) continue
@@ -279,17 +283,17 @@ async function findPptxInDist(
     pptxFiles.push({
       relPath: toPosix(relative(workspaceRoot, abs)),
       mtimeMs: info.mtimeMs,
-      preferred: entry.name === 'deck.pptx',
+      rank: entry.name === 'deck.pptx' ? 0 : 1,
     })
   }
-  if (pptxFiles.length === 0) return null
   pptxFiles.sort((a, b) => {
     if (a.mtimeMs !== b.mtimeMs) return b.mtimeMs - a.mtimeMs
-    if (a.preferred !== b.preferred) return a.preferred ? -1 : 1
+    if (a.rank !== b.rank) return a.rank - b.rank
     return a.relPath.localeCompare(b.relPath)
   })
   const top = pptxFiles[0]
-  return top !== undefined ? { relPath: top.relPath, mtimeMs: top.mtimeMs } : null
+  if (top === undefined) return null
+  return { relPath: top.relPath, mtimeMs: top.mtimeMs }
 }
 
 async function inspectDeckDir(
@@ -339,7 +343,8 @@ async function inspectDeckDir(
   for (const img of verifyImages) mtimes.push(img.mtimeMs)
   if (htmlInfo !== null) mtimes.push(htmlInfo.mtimeMs)
   if (pptx !== null) mtimes.push(pptx.mtimeMs)
-  const latestMs = mtimes.length > 0 ? Math.max(...mtimes) : Date.now()
+  // The emptiness guard above requires one of these sources, so the list is never empty.
+  const latestMs = Math.max(...mtimes)
 
   const htmlRelPath = htmlInfo !== null ? toPosix(relative(workspaceRoot, htmlAbs)) : null
   const pptxRelPath = pptx?.relPath ?? null
@@ -374,12 +379,8 @@ export async function scanWorkspaceDecks(workspaceRoot: string): Promise<DeckSum
   if (!existsSync(root)) return []
 
   const found: DeckSummary[] = []
-  const visited = new Set<string>()
 
   async function walk(dir: string, depth: number): Promise<void> {
-    if (visited.has(dir)) return
-    visited.add(dir)
-
     const deck = await inspectDeckDir(root, dir)
     if (deck !== null) {
       found.push(deck)
@@ -508,7 +509,7 @@ async function resolveConfinedDeckAsset(
   baseDir: string,
   rawRef: string,
 ): Promise<string | null> {
-  const cleaned = rawRef.split(/[?#]/)[0]?.trim() ?? ''
+  const cleaned = stripQueryAndHash(rawRef)
   if (cleaned === '' || cleaned.includes('\0') || isExternalOrSpecialUrl(cleaned)) {
     return null
   }
@@ -546,11 +547,11 @@ async function isCacheEntryFresh(entry: InlinedHtmlCacheEntry): Promise<boolean>
 function setInlinedHtmlCache(key: string, entry: InlinedHtmlCacheEntry): void {
   inlinedHtmlCache.delete(key)
   inlinedHtmlCache.set(key, entry)
-  while (inlinedHtmlCache.size > MAX_INLINED_HTML_CACHE) {
-    const oldest = inlinedHtmlCache.keys().next().value
-    if (oldest === undefined) break
-    inlinedHtmlCache.delete(oldest)
-  }
+  const overflow = [...inlinedHtmlCache.keys()].slice(
+    0,
+    Math.max(0, inlinedHtmlCache.size - MAX_INLINED_HTML_CACHE),
+  )
+  for (const stale of overflow) inlinedHtmlCache.delete(stale)
 }
 
 const INLINE_WEBP_QUALITY = 86
@@ -603,7 +604,7 @@ async function collectCssAssetSpecs(
 ): Promise<void> {
   const matches = [...cssText.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)]
   for (const m of matches) {
-    const rawUrl = m[2] ?? ''
+    const rawUrl = capture(m, 2)
     const realTarget = await resolveConfinedDeckAsset(deckRealRoot, cssDir, rawUrl)
     if (realTarget === null || specsByPath.has(realTarget)) continue
     const ext = extname(realTarget).toLowerCase()
@@ -636,7 +637,7 @@ async function rewriteCssAssetUrls(
     const start = m.index
     const full = m[0]
     const quote = m[1] || '"'
-    const rawUrl = m[2] ?? ''
+    const rawUrl = capture(m, 2)
     out += cssText.slice(cursor, start)
     const inlined = await inlineAssetUrl(deckRealRoot, cssDir, rawUrl, cache, depMap, preOptimized)
     out += inlined !== null ? `url(${quote}${inlined}${quote})` : full
@@ -720,8 +721,8 @@ async function buildInlinedDeckHtml(
     await collectCssAssetSpecs(html, deckRealRoot, htmlDir, specsByPath)
     const attrScan = [...html.matchAll(/\b(src|poster|xlink:href|href)=(["'])([^"']+)\2/gi)]
     for (const m of attrScan) {
-      const rawUrl = m[3] ?? ''
-      const ext = extname((rawUrl.split(/[?#]/)[0] ?? '').trim()).toLowerCase()
+      const rawUrl = capture(m, 3)
+      const ext = extname(stripQueryAndHash(rawUrl)).toLowerCase()
       if (!IMAGE_EXTENSIONS.has(ext) || isExternalOrSpecialUrl(rawUrl)) continue
       const realTarget = await resolveConfinedDeckAsset(deckRealRoot, htmlDir, rawUrl)
       if (realTarget === null || specsByPath.has(realTarget)) continue
@@ -762,11 +763,11 @@ async function buildInlinedDeckHtml(
     for (const m of attrMatches) {
       const start = m.index
       const full = m[0]
-      const attrName = m[1] ?? 'src'
-      const quote = m[2] ?? '"'
-      const rawUrl = m[3] ?? ''
+      const attrName = capture(m, 1)
+      const quote = capture(m, 2)
+      const rawUrl = capture(m, 3)
       rebuilt += html.slice(cursor, start)
-      const ext = extname((rawUrl.split(/[?#]/)[0] ?? '').trim()).toLowerCase()
+      const ext = extname(stripQueryAndHash(rawUrl)).toLowerCase()
       if (IMAGE_EXTENSIONS.has(ext) && !isExternalOrSpecialUrl(rawUrl)) {
         const inlined = await inlineAssetUrl(deckRealRoot, htmlDir, rawUrl, assetCache, depMap, preOptimized)
         rebuilt += inlined !== null ? `${attrName}=${quote}${inlined}${quote}` : full

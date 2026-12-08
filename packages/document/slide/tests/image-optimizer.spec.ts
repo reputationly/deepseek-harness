@@ -131,6 +131,15 @@ async function flush(): Promise<void> {
   await Promise.resolve()
 }
 
+/** Yield until `predicate` holds; a fixed number of ticks races the scheduler under coverage. */
+async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (!predicate()) {
+    if (Date.now() > deadline) throw new Error('timed out waiting for the conversion to start')
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
+}
+
 /** Load a fresh module instance: the optimizer memoizes Pillow availability per module. */
 async function optimizer(): Promise<typeof import('../src/host/imageOptimizer.ts')> {
   return import('../src/host/imageOptimizer.ts')
@@ -298,7 +307,7 @@ describe('batch conversion', () => {
     }
     const first = fresh.optimizeImagesBatch([spec], assetsValue)
     // Let the first call register its conversion as in flight before the second one arrives.
-    await flush()
+    await waitFor(() => proc.plan.spawns.length > spawnsBefore)
     const second = fresh.optimizeImagesBatch([spec], assetsValue)
     release()
     const [a, b] = await Promise.all([first, second])
@@ -449,12 +458,15 @@ describe('batch conversion', () => {
     const { optimizeImagesBatch } = await optimizer()
     proc.plan.hang = true
     const controller = new AbortController()
+    const spawnsBefore = proc.plan.spawns.length
     const pending = optimizeImagesBatch(
       [{ realPath: await bigPng(root, 'cancel.png'), mtimeMs: 1, size: 40 * 1024 }],
       await assets(),
       controller.signal,
     )
-    await flush()
+    // Abort only once the conversion child exists: an abort that lands before the
+    // spawn leaves the hung child unreachable and the batch never settles.
+    await waitFor(() => proc.plan.spawns.length > spawnsBefore)
     controller.abort()
     expect(await pending).toEqual(new Map())
   })
