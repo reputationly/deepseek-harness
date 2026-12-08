@@ -1,0 +1,94 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/document/slide/README.md
+/:
+  en: c9d5a323a87006ac
+  zh: 8b6ccc83172cdefc
+/deepseek-ai-dsh-slide:
+  en: baa41189358afd45
+  zh: b855a2fbd946344e
+/deepseek-ai-dsh-slide/summary:
+  en: e0269d97bc674e2d
+  zh: bd76a2a7ba35f642
+/deepseek-ai-dsh-slide/use-this-package:
+  en: 6b4059014044b984
+  zh: b291aeb672d34cc0
+/deepseek-ai-dsh-slide/understand-the-implementation:
+  en: d275ed2c082f7c0e
+  zh: c033b00abf0630cd
+/deepseek-ai-dsh-slide/further-exploration:
+  en: 227f900fee711fd0
+  zh: 9c6efc5d4872d0b4
+/deepseek-ai-dsh-slide/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-slide/model-experience/slide-generate-image:
+  en: 48838e3c55a8aee5
+  zh: 48838e3c55a8aee5
+/deepseek-ai-dsh-slide/model-experience/slide-generate-image/what-the-model-sees:
+  en: c177ab58209672b3
+  zh: 5e0a359cce261b13
+/deepseek-ai-dsh-slide/model-experience/slide-generate-image/token-effect:
+  en: 37a5edfb1f81389a
+  zh: 17a0db4b17567667
+/deepseek-ai-dsh-slide/model-experience/slide-generate-image/kv-cache-effect:
+  en: 06ffd0dc4c9bd273
+  zh: deb8310eba78073e
+/deepseek-ai-dsh-slide/model-experience/slide-open-preview:
+  en: 8e8bcd71ea1bac24
+  zh: 8e8bcd71ea1bac24
+/deepseek-ai-dsh-slide/model-experience/slide-open-preview/what-the-model-sees:
+  en: c3f7c67338ed3956
+  zh: be78646e1a75b40c
+/deepseek-ai-dsh-slide/model-experience/slide-open-preview/token-effect:
+  en: 67aefe66e7813b59
+  zh: e5a664c01681e50f
+/deepseek-ai-dsh-slide/model-experience/slide-open-preview/kv-cache-effect:
+  en: d7cb6b6e6f654b31
+  zh: 4fcdc03a32d0e358
+/deepseek-ai-dsh-slide/model-experience/slide-compile-pptx:
+  en: 24fada9f4175539b
+  zh: 24fada9f4175539b
+/deepseek-ai-dsh-slide/model-experience/slide-compile-pptx/what-the-model-sees:
+  en: 8c4ab2aaed7f64d6
+  zh: e7c630b7993b8536
+/deepseek-ai-dsh-slide/model-experience/slide-compile-pptx/token-effect:
+  en: b904cf7eb19ec178
+  zh: 0f5b9f3711f7169e
+/deepseek-ai-dsh-slide/model-experience/slide-compile-pptx/kv-cache-effect:
+  en: 38f87880d98920f2
+  zh: c3fa97415c91665b
+/deepseek-ai-dsh-slide/model-experience/slide-doctor:
+  en: 2710437bfce5a6d1
+  zh: 2710437bfce5a6d1
+/deepseek-ai-dsh-slide/model-experience/slide-doctor/what-the-model-sees:
+  en: 41b5e4ba743d6d64
+  zh: e1f69c4fb4a41ce5
+/deepseek-ai-dsh-slide/model-experience/slide-doctor/token-effect:
+  en: 3dc7273fec83907f
+  zh: 0b154d3f04bfb62e
+/deepseek-ai-dsh-slide/model-experience/slide-doctor/kv-cache-effect:
+  en: 5894ce02ac5a03b3
+  zh: 50e878233373e654
+/deepseek-ai-dsh-slide/model-experience/slide-studio-skill:
+  en: 726136a020873752
+  zh: 2f6fefb3b034ffb1
+/deepseek-ai-dsh-slide/model-experience/slide-studio-skill/what-the-model-sees:
+  en: f4c3c0fe84a56338
+  zh: 1c651f1f2003a1bd
+/deepseek-ai-dsh-slide/model-experience/slide-studio-skill/what-the-model-sees/skill-description:
+  en: 7cad08feb27e216a
+  zh: 838a60afffd0a9c3
+/deepseek-ai-dsh-slide/model-experience/slide-studio-skill/what-the-model-sees/host-appendix-generated-image-rule:
+  en: 256d8e9719fab482
+  zh: 5c77349476132d2b
+/deepseek-ai-dsh-slide/model-experience/slide-studio-skill/token-effect:
+  en: b29731986cf83e6c
+  zh: 701d186ff6d734d7
+/deepseek-ai-dsh-slide/model-experience/slide-studio-skill/kv-cache-effect:
+  en: eff8298bc810bb13
+  zh: 6429eaf6372b9417
+/deepseek-ai-dsh-slide/known-limitations-and-deferred-work:
+  en: 038281671c38b5c5
+  zh: f2b853fcdf243b0f

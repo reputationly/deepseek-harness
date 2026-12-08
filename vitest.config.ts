@@ -282,6 +282,12 @@ export default defineConfig({
         // harness the jsdom lane doesn't cover yet. TODO(gui): cover and
         // remove as the client test lane matures.
         'packages/client/ui-trajectory/src/*',
+        // The slide studio's browser half renders inside a session sidebar tab, an
+        // iframe preview, and a live deck gallery; its remaining branches need the
+        // browser-grade harness the jsdom lane doesn't cover yet. The Host and
+        // shared halves stay gated. TODO(gui): cover and remove with the client
+        // test lane above.
+        'packages/document/slide/src/client/*',
         // Electron guest integration retains its unit specs; per-file coverage
         // is deferred until a native Electron harness covers guest behavior.
         'packages/client/ui-sidebar-browser/src/client/electron/**',

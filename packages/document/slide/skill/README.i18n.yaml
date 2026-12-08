@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/document/slide/skill/README.md
+/slide-studio-slide-studio:
+  en: 2d095b63d4c887c0
+  zh: 0d1d519f4241b4a9
+/slide-studio-slide-studio/runtime-requirements:
+  en: 3de93f627d738a27
+  zh: 6ec99c34f8793e72
+/slide-studio-slide-studio/execution-modes:
+  en: 6b583b005d67b564
+  zh: 5d7e8f9839899189
+/slide-studio-slide-studio/design-baseline:
+  en: 0d6bd3f378de0efa
+  zh: 5c295732848247a3
+/slide-studio-slide-studio/bundled-scripts:
+  en: 403ac8d0ab8ddaea
+  zh: 857e49122d2c98dd
+/slide-studio-slide-studio/environment-and-image-generation:
+  en: 38bcf4bf40f7cd24
+  zh: 6944633df9f4d7bc
+/slide-studio-slide-studio/scope-and-licence:
+  en: 32163916fab67440
+  zh: 9e7b9f453e821728

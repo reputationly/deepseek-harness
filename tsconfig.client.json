@@ -173,6 +173,7 @@
     { "path": "./packages/api/workspace-files/tsconfig.client.json" },
     { "path": "./packages/client/web" },
     { "path": "./packages/context/file-reference" },
+    { "path": "./packages/document/slide/tsconfig.client.json" },
     { "path": "./apps/web" }
   ]
 }

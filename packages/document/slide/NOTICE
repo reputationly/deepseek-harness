@@ -1,0 +1,28 @@
+@suanli/dsh-slide
+=================
+
+This package is a derivative work of oil-slide (https://github.com/oil-oil/oil-slide),
+MIT License, Copyright (c) the oil-slide authors.
+
+Upstream sources adapted here:
+
+- `skill/` — the `oil-slide` skill (SKILL.md, references/, and the Python helpers) with the
+  vendor account, credit, CLI and workspace-relay material removed, the image step replaced by
+  this package's `slide_generate_image` tool, and the billing-tier pixel sizes substituted for
+  the upstream 1K preset sizes.
+- `src/`, `assets/`, `tests/` — the upstream `dsh-plugin` host/client implementation, renamed to
+  this package's identity (`slide` remote namespace, `slide_*` tools, `slide-studio` skill) with
+  the vendor credential module removed and a deployment image gateway client added.
+
+The upstream MIT license text is reproduced in `LICENSE`.
+
+Changes from upstream, in outline:
+
+- No third-party authentication, credit balance, device-code login, or artifact relay. Image
+  generation calls the deployment's own OpenAI-shaped MaaS gateway with a credential resolved
+  through the Harness credential service.
+- Image sizes come from billed pixel tiers (2K / 16MP) rather than arbitrary presets.
+- Text-to-image and image-to-image use separate endpoints (`/images/generations`,
+  `/images/edits`), because the generations endpoint forces the text-to-image task and drops
+  reference images.
+- The bundled skill no longer ships `oiloil-image.mjs` or `oiloil-connect.mjs`.

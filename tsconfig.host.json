@@ -330,6 +330,7 @@
     { "path": "./packages/client/ui-sidebar-browser/tsconfig.host.json" },
     { "path": "./packages/client/ui-settings-general/tsconfig.host.json" },
     { "path": "./packages/document/office-kit" },
+    { "path": "./packages/document/slide/tsconfig.host.json" },
     { "path": "./packages/document/tool-office" },
 
     { "path": "./packages/feedback/assistant-feedback" },

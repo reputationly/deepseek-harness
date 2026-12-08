@@ -24,6 +24,8 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
       // Suanli selects session search and voice input by default; both stay switchable from the plugin manager.
       '@deepseek-ai/dsh-experimental-session-search',
       '@deepseek-ai/dsh-experimental-voice-input-bundle',
+      // The slide workbench ships with the Suanli product and stays switchable from the plugin manager.
+      '@deepseek-ai/dsh-slide',
     ],
   },
   headless: {

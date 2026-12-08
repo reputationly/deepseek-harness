@@ -31,6 +31,8 @@ describe('Shipped profile templates', () => {
           '@michengai/dsh-codex-pet',
           '@q253595422/dsh-imagegen-video',
           '@deepseek-ai/dsh-experimental-session-search',
+          '@deepseek-ai/dsh-experimental-voice-input-bundle',
+          '@deepseek-ai/dsh-slide',
         ],
       },
       headless: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] },

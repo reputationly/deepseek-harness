@@ -1,0 +1,9 @@
+- insert:
+    - id: slide
+      name: "@deepseek-ai/dsh-slide"
+      config:
+        image:
+          baseURL: "https://maas.ovaijisuan.com/v1"
+          apiKeyEnv: "AURORA_API_KEY"
+          model: "slide-image"
+          tier: "2k"

@@ -104,6 +104,15 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-timeout': ['deadline'],
   // Imported web tool results must render exactly like the installed web tools' results and cards.
   '@deepseek-ai/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
+  // The slide studio's Host half builds the credential reference the installed credential service
+  // resolves, so both sides must share one branded-ref implementation.
+  '@deepseek-ai/dsh-credentials': ['credentialRef'],
+  // Its bundled skill provider ranks against the installed skill registry's ordering, which a
+  // duplicated module would not preserve.
+  '@deepseek-ai/dsh-skill': ['BUNDLED_SKILL_RANK'],
+  // Tool definitions register into the installed tool registry, which consumes `defineTool`
+  // declarations built from its own module instance.
+  '@deepseek-ai/dsh-tools': ['defineTool'],
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */

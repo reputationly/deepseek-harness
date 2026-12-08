@@ -243,6 +243,9 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // also shares its generated FFI code through a hashed runtime chunk.
   '@deepseek-ai/dsh-sandbox-windows-acl': ['lib/runner.js', 'lib/types-*.js', 'assets'],
   '@deepseek-ai/dsh-skill-badge': ['assets'],
+  // The slide Host resolves its bundled skill scripts and artwork beside the
+  // installed entry, so both trees publish verbatim.
+  '@deepseek-ai/dsh-slide': ['skill', 'assets'],
   '@deepseek-ai/dsh-skill-office': ['assets'],
   '@deepseek-ai/dsh-tool-media': ['assets'],
   '@deepseek-ai/dsh-subprocess': ['lib/control.js'],
