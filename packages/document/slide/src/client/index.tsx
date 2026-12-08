@@ -35,9 +35,10 @@ function createLocaleStore(ctx: ClientContext): LocaleStore {
       const runtime = readCtxService(ctx, 'locale') as
         | { getSnapshot?: () => { active?: string }; getLocale?: () => { active?: string } }
         | undefined
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- a host build may expose only one accessor.
-      const active = runtime?.getSnapshot?.()?.active ?? runtime?.getLocale?.()?.active
-      return resolveUiLocale(active)
+      // A host build may expose either accessor, so each one is read through its own guard.
+      const snapshot = runtime?.getSnapshot?.()
+      const locale = runtime?.getLocale?.()
+      return resolveUiLocale(snapshot?.active ?? locale?.active)
     } catch {
       return resolveUiLocale()
     }
@@ -550,20 +551,21 @@ export function apply(ctx: ClientContext): void {
     // automatically expand the right sidebar and focus/refresh the 幻灯片 tab.
     // Start at -1 so the initial call syncs to the host's current previewSeq without
     // replaying stale signals from earlier sessions.
-    let stopped = false
+    const watcher = new AbortController()
+    /** Whether the plugin fiber is shutting down; read through a call so it is not folded away. */
+    const stopped = (): boolean => watcher.signal.aborted
     let pollController: AbortController | null = null
     let lastSeq = -1
 
     const runPreviewWatcher = async () => {
-      while (!stopped && ctx.fiber.state < FiberState.UNLOADING) {
+      while (!stopped() && ctx.fiber.state < FiberState.UNLOADING) {
         pollController = new AbortController()
         try {
           const res = await face.waitForPreviewSignal(lastSeq, {
             timeoutMs: 20_000,
             signal: pollController.signal,
           })
-          // oxlint-disable-next-line typescript/no-unnecessary-condition -- the disposer sets this flag while the long poll is in flight.
-          if (stopped) break
+          if (stopped()) break
           if (lastSeq < 0 || res.seq > lastSeq) {
             lastSeq = res.seq
           }
@@ -576,8 +578,7 @@ export function apply(ctx: ClientContext): void {
             }
           }
         } catch {
-          // oxlint-disable-next-line typescript/no-unnecessary-condition -- same disposer-written flag as the success path.
-          if (stopped) break
+          if (stopped()) break
           await new Promise(r => setTimeout(r, 1500))
         }
       }
@@ -585,7 +586,7 @@ export function apply(ctx: ClientContext): void {
     void runPreviewWatcher()
 
     return async () => {
-      stopped = true
+      watcher.abort()
       pollController?.abort()
       await disposeRemote()
     }

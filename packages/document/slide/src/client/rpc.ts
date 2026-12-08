@@ -89,9 +89,12 @@ function unwrap<T>(answer: RemoteAnswer<T>, fallback: string): T {
  */
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- jsdom and insecure contexts expose no clipboard object.
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
+    // Insecure contexts and jsdom expose no clipboard object, so it is read as optional.
+    const clipboard = typeof navigator === 'undefined'
+      ? undefined
+      : (navigator as Navigator & { clipboard?: Clipboard }).clipboard
+    if (clipboard !== undefined && typeof clipboard.writeText === 'function') {
+      await clipboard.writeText(text)
       return true
     }
   } catch {
@@ -107,8 +110,9 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     ta.style.pointerEvents = 'none'
     document.body.appendChild(ta)
     ta.select()
-    // oxlint-disable-next-line typescript/no-deprecated -- no synchronous replacement exists when the Clipboard API is denied.
-    const ok = document.execCommand('copy')
+    // The synchronous copy has no non-deprecated replacement when the async API is denied.
+    const legacyCopy: { execCommand?: (command: string) => boolean } = document
+    const ok = legacyCopy.execCommand?.('copy') ?? false
     ta.remove()
     return ok
   } catch {

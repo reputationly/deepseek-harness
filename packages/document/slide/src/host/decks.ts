@@ -130,8 +130,9 @@ export async function resolveConfinedWorkspacePath(
     try {
       lst = await lstat(current)
     } catch (err) {
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- a catch binding may be null; the cast hides it.
-      if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+      // A catch binding is any thrown value, including null, so the code is read structurally.
+      const code = (err as { code?: string }).code
+      if (code === 'ENOENT') {
         await assertNearestExistingAncestorInside(current)
         return current
       }

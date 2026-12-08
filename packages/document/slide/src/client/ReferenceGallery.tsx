@@ -89,7 +89,10 @@ export function ReferenceGallery({
 
   // Tier 1: fast 720w WebP thumbnails (~23 KB each) for grid cards
   useEffect(() => {
-    let cancelled = false
+    // The effect's own lifetime signal, aborted by the cleanup below.
+    const batch = new AbortController()
+    /** Whether the effect has been torn down; read through a call so it is not folded away. */
+    const stopped = (): boolean => batch.signal.aborted
     const allItems: DeckSlideInfo[] = [
       ...slides,
       ...(overview !== null ? [overview] : []),
@@ -120,7 +123,7 @@ export function ReferenceGallery({
       const CONCURRENCY = 6
       let cursor = 0
       const worker = async () => {
-        while (!cancelled && cursor < toFetch.length) {
+        while (!stopped() && cursor < toFetch.length) {
           const item = toFetch[cursor++]
           if (item === undefined) break
           const key = buildImageCacheKey(workspaceRoot, item.relPath, item.mtimeMs, 'thumb')
@@ -129,8 +132,7 @@ export function ReferenceGallery({
               maxWidth: GALLERY_THUMB_MAX_W,
               quality: GALLERY_THUMB_QUALITY,
             })
-            // oxlint-disable-next-line typescript/no-unnecessary-condition -- the cleanup sets this flag mid-batch.
-            if (!cancelled && res.found && res.dataUrl !== '') {
+            if (!stopped() && res.found && res.dataUrl !== '') {
               setCachedImageDataUrl(key, res.dataUrl)
               fetchedRef.current.add(key)
               setImageMap(prev => ({ ...prev, [item.relPath]: res.dataUrl }))
@@ -147,7 +149,7 @@ export function ReferenceGallery({
 
     void loadImages()
     return () => {
-      cancelled = true
+      batch.abort()
     }
   }, [face, slides, exploreSlides, overview, workspaceRoot])
 

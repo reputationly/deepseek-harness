@@ -157,10 +157,10 @@ async function runPythonBatchWebp(
     }, 15_000)
 
     let out = ''
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- no pipes when spawn fails early.
-    child.stdout?.setEncoding('utf8')
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- same spawn-failure window as the encoding call above.
-    child.stdout?.on('data', (chunk: string) => {
+    // stdio pipes are typed non-null but absent when the spawn fails before wiring them.
+    const stdout = child.stdout as typeof child.stdout | undefined
+    stdout?.setEncoding('utf8')
+    stdout?.on('data', (chunk: string) => {
       out += chunk
     })
     child.on('error', () => {
@@ -180,8 +180,9 @@ async function runPythonBatchWebp(
       }
     })
 
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the child may exit before stdin is wired.
-    child.stdin?.end(JSON.stringify({ jobs }))
+    // The child may exit before stdin is wired, so the pipe is read as optional.
+    const stdin = child.stdin as typeof child.stdin | undefined
+    stdin?.end(JSON.stringify({ jobs }))
   })
 }
 

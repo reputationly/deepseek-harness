@@ -205,6 +205,8 @@ describe('HTML inlining', () => {
     body: string
     expect: (html: string) => void
     files?: Record<string, string>
+    /** Write an image larger than the inline byte budget at `assets/huge.png`. */
+    oversized?: boolean
   }> = [
     {
       name: 'local stylesheet',
@@ -252,6 +254,63 @@ describe('HTML inlining', () => {
       files: { 'assets/reference/s1.png': 'png' },
       expect: (html) =>{  expect(html).toContain('data:image/png;base64,') },
     },
+    {
+      name: 'srcset and data URLs pass through untouched',
+      head: '',
+      body: '<img class="slide" srcset="../assets/a.png 1x" src="data:image/png;base64,AAA">',
+      expect: (html) => {
+        expect(html).toContain('srcset="../assets/a.png 1x"')
+        expect(html).toContain('data:image/png;base64,AAA')
+      },
+    },
+    {
+      name: 'video poster and svg xlink:href are inlined',
+      head: '',
+      body: '<video class="slide" poster="../assets/poster.png"></video><svg><image xlink:href="../assets/s1.png"/></svg>',
+      files: { 'assets/poster.png': 'png', 'assets/s1.png': 'png' },
+      expect: (html) => {
+        expect(html).toContain('poster="data:image/png;base64,')
+        expect(html).toContain('xlink:href="data:image/png;base64,')
+      },
+    },
+    {
+      name: 'non-image references stay as written',
+      head: '',
+      body: '<iframe class="slide" src="../assets/frame.html"></iframe>',
+      files: { 'assets/frame.html': '<p>x</p>' },
+      expect: (html) => {
+        expect(html).toContain('../assets/frame.html')
+      },
+    },
+    {
+      name: 'CSS url() with single quotes and without quotes is inlined',
+      head: '<style>.a { background: url(\'../assets/s1.png\'); } .b { background: url(../assets/s1.png); }</style>',
+      body: '<div class="slide">a</div>',
+      files: { 'assets/s1.png': 'png' },
+      expect: (html) => {
+        expect(html).toContain("url('data:image/png;base64,")
+        expect(html).toContain('url("data:image/png;base64,')
+      },
+    },
+    {
+      name: 'CSS url() pointing at a non-image or outside the deck is left alone',
+      head: '<style>.a { background: url("../assets/font.woff2"); } .b { background: url("../../outside.png"); }</style>',
+      body: '<div class="slide">a</div>',
+      files: { 'assets/font.woff2': 'font' },
+      expect: (html) => {
+        expect(html).toContain('../assets/font.woff2')
+        expect(html).toContain('../../outside.png')
+      },
+    },
+    {
+      name: 'an oversized image is left as a reference',
+      head: '',
+      body: '<img class="slide" src="../assets/huge.png">',
+      expect: (html) => {
+        expect(html).toContain('../assets/huge.png')
+      },
+      oversized: true,
+    },
   ]
 
   it('inlines each documented asset shape', async () => {
@@ -262,6 +321,10 @@ describe('HTML inlining', () => {
       for (const [path, contents] of Object.entries(item.files ?? {})) {
         await mkdir(join(deckDir, path.split('/').slice(0, -1).join('/')), { recursive: true })
         await writeFile(join(deckDir, path), contents, 'utf8')
+      }
+      if (item.oversized === true) {
+        await mkdir(join(deckDir, 'assets'), { recursive: true })
+        await writeFile(join(deckDir, 'assets', 'huge.png'), Buffer.alloc(16 * 1024 * 1024 + 1))
       }
       await writeFile(
         join(deckDir, 'web', 'index.html'),
@@ -313,5 +376,91 @@ describe('HTML inlining', () => {
   it('refuses a deck path that leaves the workspace', async () => {
     const root = await workspace()
     await expect(readDeckHtmlPreview(root, '../outside')).rejects.toThrow(/escapes workspace/u)
+  })
+})
+
+describe('deck labels and numbering', () => {
+  it('parses both numbering forms and falls back to the file name', async () => {
+    const root = await workspace()
+    const deckDir = join(root, 'decks', 'labels')
+    await mkdir(join(deckDir, 'assets', 'reference'), { recursive: true })
+    await writeFile(join(deckDir, 'assets', 'reference', '03_cover.png'), TINY_PNG)
+    await writeFile(join(deckDir, 'assets', 'reference', 'slide-4-detail.png'), TINY_PNG)
+    await writeFile(join(deckDir, 'assets', 'reference', 'appendix.png'), TINY_PNG)
+    await writeFile(join(deckDir, 'assets', 'reference', 'overview.png'), TINY_PNG)
+    await mkdir(join(deckDir, 'assets', 'explore'), { recursive: true })
+    await writeFile(join(deckDir, 'assets', 'explore', 'option-b.png'), TINY_PNG)
+
+    const [deck] = await scanWorkspaceDecks(root)
+    expect(deck?.slides.map(slide => [slide.name, slide.label])).toEqual([
+      ['03_cover.png', '第 3 页'],
+      ['slide-4-detail.png', '第 4 页'],
+      ['appendix.png', 'appendix'],
+    ])
+    // An overview without a grid suffix still reads as an overview.
+    expect(deck?.overview?.label).toBe('总览')
+    expect(deck?.exploreSlides[0]?.label).toBe('option-b')
+  })
+
+  it('skips auxiliary artwork that is not a page', async () => {
+    const root = await workspace()
+    const deckDir = join(root, 'decks', 'aux')
+    await mkdir(join(deckDir, 'assets', 'reference'), { recursive: true })
+    await writeFile(join(deckDir, 'assets', 'reference', 's1.png'), TINY_PNG)
+    for (const name of ['style-ref.png', 'brand-mark.png', 'compare.png', 'preview.png', 'bg-plate.png', 'full.png']) {
+      await writeFile(join(deckDir, 'assets', 'reference', name), TINY_PNG)
+    }
+    const [deck] = await scanWorkspaceDecks(root)
+    expect(deck?.slides.map(slide => slide.name)).toEqual(['s1.png'])
+  })
+
+  it('reports a build that is newer than the HTML as current', async () => {
+    const root = await workspace()
+    const deckDir = join(root, 'decks', 'fresh')
+    await mkdir(join(deckDir, 'web'), { recursive: true })
+    await mkdir(join(deckDir, 'dist'), { recursive: true })
+    await writeFile(join(deckDir, 'web', 'index.html'), '<html></html>', 'utf8')
+    await writeFile(join(deckDir, 'dist', 'deck.pptx'), 'new', 'utf8')
+    await utimes(join(deckDir, 'web', 'index.html'), new Date(1_000), new Date(1_000))
+    await utimes(join(deckDir, 'dist', 'deck.pptx'), new Date(60_000), new Date(60_000))
+    const [deck] = await scanWorkspaceDecks(root)
+    expect(deck?.pptxStale).toBe(false)
+  })
+
+  it('ignores a dist directory that holds only a locked temporary file', async () => {
+    const root = await workspace()
+    const deckDir = join(root, 'decks', 'locked')
+    await mkdir(join(deckDir, 'web'), { recursive: true })
+    await mkdir(join(deckDir, 'dist'), { recursive: true })
+    await writeFile(join(deckDir, 'web', 'index.html'), '<html></html>', 'utf8')
+    await writeFile(join(deckDir, 'dist', '~$deck.pptx'), 'temp', 'utf8')
+    const [deck] = await scanWorkspaceDecks(root)
+    expect(deck?.pptxRelPath).toBeNull()
+  })
+
+  it('stops following a directory cycle', async () => {
+    const root = await workspace()
+    const deckDir = join(root, 'decks', 'cycle')
+    await mkdir(join(deckDir, 'web'), { recursive: true })
+    await writeFile(join(deckDir, 'web', 'index.html'), '<html></html>', 'utf8')
+    // A link back to the workspace makes the walk revisit a directory it already scanned.
+    await symlink(await realpath(root), join(await realpath(deckDir), 'loop'))
+    const decks = await scanWorkspaceDecks(root)
+    expect(decks.map(deck => deck.name)).toEqual(['cycle'])
+  })
+})
+
+describe('confined deck assets', () => {
+  it('refuses a symlink loop instead of walking it forever', async () => {
+    const root = await realpath(await workspace())
+    await symlink(join(root, 'b'), join(root, 'a'))
+    await symlink(join(root, 'a'), join(root, 'b'))
+    await expect(resolveConfinedWorkspacePath(root, 'a')).rejects.toThrow(/Symlink loop or excessive indirection/u)
+  })
+
+  it('refuses a relative path that would read outside the deck for images', async () => {
+    const root = await workspace()
+    expect(await readWorkspaceImageDataUrl(root, '/etc/passwd')).toMatchObject({ found: false })
+    expect(await readWorkspaceImageDataUrl(root, 'a\0b')).toMatchObject({ found: false })
   })
 })
