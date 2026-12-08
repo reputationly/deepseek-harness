@@ -48,7 +48,7 @@ jobs:
       matrix:
         include:
           # Pin the release image so published artifacts do not change when `macos-latest` migrates.
-          - os: macos-14
+          - os: macos-26
             script: package:mac:arm64:unsigned
             target: mac-arm64
             artifact: mac-arm64
