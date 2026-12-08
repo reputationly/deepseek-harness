@@ -92,7 +92,7 @@ export function LockedKeyCard(props: LockedKeyCardInjected & { t: TranslateNS<'g
           value={key}
           disabled={busy}
           autoComplete="off"
-          placeholder={props.keyConfigured ? props.t('locked.saved-placeholder') : 'sk-...'}
+          placeholder={props.t(props.keyConfigured ? 'locked.saved-placeholder' : 'locked.key-placeholder')}
           onChange={(event) => { setKey(event.target.value); if (!busy) setStatus({ kind: 'idle' }) }}
         />
       </label>

@@ -10,7 +10,7 @@ export type GatewayStatusKey =
   | 'catalog.unauthorized' | 'catalog.unreachable' | 'catalog.empty'
   | 'catalog.failed' | 'catalog.count'
   | 'class.chat' | 'class.vision-image' | 'class.vision-video' | 'class.image-generate' | 'class.image-edit' | 'class.video-generate' | 'class.video-first-last-frame' | 'class.video-reference' | 'class.music-generate' | 'class.speech-generate' | 'class.other' | 'catalog.capability-title' | 'catalog.capability-missing'
-  | 'locked.title' | 'locked.description' | 'locked.guide' | 'locked.open-portal' | 'locked.key' | 'locked.saved-placeholder' | 'locked.test' | 'locked.testing' | 'locked.save' | 'locked.saving' | 'locked.tested' | 'locked.saved' | 'locked.unsaved' | 'locked.missing-key' | 'locked.unauthorized' | 'locked.unreachable' | 'locked.invalid-catalog' | 'locked.empty-catalog' | 'locked.write-failed' | 'roles.thinking'
+  | 'locked.title' | 'locked.description' | 'locked.guide' | 'locked.open-portal' | 'locked.key' | 'locked.key-placeholder' | 'locked.saved-placeholder' | 'locked.test' | 'locked.testing' | 'locked.save' | 'locked.saving' | 'locked.tested' | 'locked.saved' | 'locked.unsaved' | 'locked.missing-key' | 'locked.unauthorized' | 'locked.unreachable' | 'locked.invalid-catalog' | 'locked.empty-catalog' | 'locked.write-failed' | 'roles.thinking'
   | 'roles.title' | 'roles.description' | 'roles.loading' | 'roles.failed' | 'roles.chat' | 'roles.vision' | 'roles.image' | 'roles.video' | 'roles.music' | 'roles.speech' | 'roles.chat-hint' | 'roles.default' | 'roles.unavailable' | 'roles.review' | 'roles.review-description'
   | 'image.generating' | 'image.generated' | 'image.cancelled' | 'image.failed' | 'image.download' | 'image.copy-prompt' | 'image.copied' | 'image.regenerate' | 'image.regenerate-request' | 'image.refine' | 'image.creative-unavailable'
   | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'music.instrumental' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'media.download-failed' | 'review.match' | 'review.partial' | 'review.mismatch'
@@ -71,6 +71,7 @@ export const en: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'Open Token page',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
@@ -176,6 +177,7 @@ export const zh: Record<GatewayStatusKey, string> = {
   'locked.open-portal': '打开令牌页',
   'locked.key': 'API 密钥',
   'locked.saved-placeholder': '使用已保存的 API key',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': '测试并获取模型配置',
   'locked.testing': '测试中…',
   'locked.save': '保存',
@@ -281,6 +283,7 @@ export const ja: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'トークンページを開く',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
@@ -386,6 +389,7 @@ export const es: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'Abrir página de tokens',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
@@ -491,6 +495,7 @@ export const fr: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'Ouvrir la page des jetons',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
@@ -596,6 +601,7 @@ export const de: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'Token-Seite öffnen',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
@@ -701,6 +707,7 @@ export const ru: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'Открыть страницу токенов',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
@@ -806,6 +813,7 @@ export const pt: Record<GatewayStatusKey, string> = {
   'locked.open-portal': 'Abrir página de tokens',
   'locked.key': 'API key',
   'locked.saved-placeholder': 'Saved key will be used',
+  'locked.key-placeholder': 'sk-...',
   'locked.test': 'Test and fetch model configuration',
   'locked.testing': 'Testing…',
   'locked.save': 'Save',
