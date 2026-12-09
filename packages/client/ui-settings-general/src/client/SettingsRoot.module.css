@@ -250,8 +250,7 @@
   overflow-y: auto;
 }
 
-/* Narrow Windows panels keep their caption clearance and share the browser
-   navigation strip. macOS retains the desktop rail. */
+/* Narrow Windows panels keep their caption clearance. macOS retains the rail. */
 @media (max-width: 767px) {
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .overlay {
     position: absolute;
@@ -308,9 +307,7 @@
     display: none;
   }
 
-  /* Cells grow into spare width and hold a 108px floor. The four shipped
-     sections already measure more than a 390px viewport, so the next cell shows
-     past the edge and the strip reads as scrollable. */
+  /* The 108px floor lets the next cell peek past the edge of the browser strip. */
   :global(html:not([data-platform='darwin'])) .navCell {
     flex: 1 0 auto;
     justify-content: center;
@@ -320,6 +317,20 @@
 
   :global(html:not([data-platform='darwin'])) .navLabel {
     flex: none;
+  }
+
+  :global(html[data-windows-titlebar]:not([data-platform='darwin'])) .navList {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  :global(html[data-windows-titlebar]:not([data-platform='darwin'])) .navCell {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+
+  :global(html[data-windows-titlebar]:not([data-platform='darwin'])) .navLabel {
+    flex: 0 1 auto;
   }
 
   :global(html:not([data-platform='darwin'])) .options {

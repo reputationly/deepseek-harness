@@ -66,6 +66,20 @@ it('keeps Windows settings navigation and action labels readable at the minimum 
   const caption = (await dialog.boundingBox())!
   expect(caption.y).toBeGreaterThanOrEqual(40)
   expect((await general.boundingBox())!.y).toBe((await models.boundingBox())!.y)
+  await nav.getByRole('button', { name: 'Agent 预设', exact: true }).waitFor()
+  const navBox = (await nav.boundingBox())!
+  const sections = await nav.getByRole('button').all()
+  for (const section of sections.reverse()) {
+    const label = await section.innerText()
+    const box = (await section.boundingBox())!
+    expect(box.x, label).toBeGreaterThanOrEqual(Math.max(0, navBox.x))
+    expect(box.x + box.width, label).toBeLessThanOrEqual(Math.min(400, navBox.x + navBox.width))
+    expect(box.y, label).toBeGreaterThanOrEqual(Math.max(0, navBox.y))
+    expect(box.y + box.height, label).toBeLessThanOrEqual(Math.min(600, navBox.y + navBox.height))
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect.poll(() => section.getAttribute('aria-current'), { message: label }).toBe('true')
+  }
+  await general.click()
   expect((await rowGeometry(permission.locator('..'))).belowDescription).toBeGreaterThanOrEqual(0)
   const defaultModel = dialog.getByRole('group', { name: '默认模型', exact: true })
   const defaultControls = defaultModel.getByRole('button').first().locator('../..')
