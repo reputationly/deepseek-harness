@@ -21,11 +21,14 @@ function mount(language = 'zh-CN', save: (value: string) => Promise<WelcomeSaveR
   }
   const mounted = render(<Welcome api={api as never} />)
   const input = document.querySelector<HTMLInputElement>('input')!
+  const alert = document.querySelector<HTMLParagraphElement>('#key-error')!
+  const scrollToError = vi.fn(() => { expect(alert.hidden).toBe(false) })
+  alert.scrollIntoView = scrollToError
   const button = (id: string) => document.querySelector<HTMLButtonElement>(id)!
   const enterKey = (value: string) => { fireEvent.change(input, { target: { value } }) }
   const submit = () => { fireEvent.submit(document.querySelector('form')!) }
   const error = () => document.querySelector('#key-error')?.textContent ?? ''
-  return { api, input, button, enterKey, submit, error, unmount: mounted.unmount }
+  return { api, input, button, enterKey, submit, error, scrollToError, unmount: mounted.unmount }
 }
 
 describe('product key gate', () => {
@@ -43,6 +46,17 @@ describe('product key gate', () => {
     expect(view.button('#quit-app').textContent).toBe(m.quit)
     for (const removed of ['#sign-in', '#api-key', '#skip-key', '#back-to-login', '#entry-actions', '#auth-page']) {
       expect(document.querySelector(removed)).toBeNull()
+    }
+  })
+
+  it('focuses the key input without skipping the guide in a scrollable window', () => {
+    const focus = vi.spyOn(HTMLInputElement.prototype, 'focus')
+    try {
+      const { input } = mount()
+      expect(document.activeElement).toBe(input)
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    } finally {
+      focus.mockRestore()
     }
   })
 
@@ -68,6 +82,7 @@ describe('product key gate', () => {
     view.enterKey('sk-wrong')
     view.submit()
     await vi.waitFor(() => { expect(view.error()).toBe(m.welcomeKeyRejected) })
+    expect(view.scrollToError).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
     expect(view.input.value).toBe('sk-wrong')
     expect(view.input.disabled).toBe(false)
   })
@@ -87,6 +102,7 @@ describe('product key gate', () => {
     view.enterKey('bad key')
     view.submit()
     expect(view.error()).toBe(m.welcomeKeyInvalid)
+    expect(view.scrollToError).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
     view.enterKey('')
     view.submit()
     expect(view.error()).toBe(m.welcomeKeyBlank)

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { chromium, type Locator } from 'playwright'
 import { expect, it, onTestFinished, vi } from 'vitest'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
 import type {} from '@deepseek-ai/dsh-deepseek-account'
 import {
@@ -42,6 +43,71 @@ function rowGeometry(control: Locator) {
     }
   })
 }
+
+it('keeps Windows settings navigation and action labels readable at the minimum window size', async () => {
+  const scaffold = await launchWebScaffold({ deepSeekMissingCredential: true, developerTools: false })
+  onTestFinished(() => scaffold.close())
+  await scaffold.ctx.credentials.set(credentialRef('DEEPSEEK_API_KEY'), 'fixture-settings-layout-key')
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: ZH_BROWSER_LOCALE })
+  await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+  await openSettings(page, 'zh')
+  await page.evaluate(() => {
+    document.documentElement.dataset.windowsTitlebar = ''
+    document.documentElement.style.setProperty('--dsh-windows-titlebar-height', '40px')
+  })
+  await page.setViewportSize({ width: 400, height: 600 })
+  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+  const nav = dialog.getByRole('navigation')
+  const general = nav.getByRole('button', { name: '通用设置', exact: true })
+  const models = nav.getByRole('button', { name: '模型', exact: true })
+  const permission = dialog.getByRole('button', { name: '工作区内修改', exact: true })
+  const caption = (await dialog.boundingBox())!
+  expect(caption.y).toBeGreaterThanOrEqual(40)
+  expect((await general.boundingBox())!.y).toBe((await models.boundingBox())!.y)
+  await nav.getByRole('button', { name: 'Agent 预设', exact: true }).waitFor()
+  const navBox = (await nav.boundingBox())!
+  const sections = await nav.getByRole('button').all()
+  for (const section of sections.reverse()) {
+    const label = await section.innerText()
+    const box = (await section.boundingBox())!
+    expect(box.x, label).toBeGreaterThanOrEqual(Math.max(0, navBox.x))
+    expect(box.x + box.width, label).toBeLessThanOrEqual(Math.min(400, navBox.x + navBox.width))
+    expect(box.y, label).toBeGreaterThanOrEqual(Math.max(0, navBox.y))
+    expect(box.y + box.height, label).toBeLessThanOrEqual(Math.min(600, navBox.y + navBox.height))
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect.poll(() => section.getAttribute('aria-current'), { message: label }).toBe('true')
+  }
+  await general.click()
+  expect((await rowGeometry(permission.locator('..'))).belowDescription).toBeGreaterThanOrEqual(0)
+  const defaultModel = dialog.getByRole('group', { name: '默认模型', exact: true })
+  const defaultControls = defaultModel.getByRole('button').first().locator('../..')
+  expect((await rowGeometry(defaultControls)).belowDescription).toBeGreaterThanOrEqual(0)
+  await permission.click()
+  await page.getByRole('menu').waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await models.click()
+  const keyCard = dialog.getByRole('region', { name: '网关 API Key', exact: true })
+  const testKey = keyCard.getByRole('button', { name: '测试并获取模型配置', exact: true })
+  await testKey.waitFor({ state: 'visible' })
+  const labelFits = (button: Locator) => button.evaluate((node) => {
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const buttonBox = node.getBoundingClientRect()
+    const textBox = range.getBoundingClientRect()
+    return textBox.top >= buttonBox.top && textBox.bottom <= buttonBox.bottom
+  })
+  expect(await labelFits(testKey)).toBe(true)
+  expect(await labelFits(keyCard.getByRole('button', { name: '保存', exact: true }))).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(400)
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  expect((await models.boundingBox())!.y).toBeGreaterThan((await general.boundingBox())!.y)
+  await general.click()
+  expect((await rowGeometry(permission.locator('..'))).afterText).toBeGreaterThanOrEqual(0)
+  expect((await rowGeometry(defaultControls)).afterText).toBeGreaterThanOrEqual(0)
+})
 
 it('stacks font fields at narrow widths while keeping font-size controls on the right', async () => {
   const scaffold = await launchWebScaffold({ developerTools: false })

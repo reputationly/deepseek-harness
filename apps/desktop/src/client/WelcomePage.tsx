@@ -17,15 +17,20 @@ export function Welcome({ api }: { api: WelcomeApi }) {
   const busyRef = useRef(false)
   const mounted = useRef(true)
   const input = useRef<HTMLInputElement>(null)
+  const errorMessage = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     mounted.current = true
     document.documentElement.lang = api.id
     document.title = m.welcomeTitle
     void api.analytics?.('auth_page_view', {})
-    input.current?.focus()
+    input.current?.focus({ preventScroll: true })
     return () => { mounted.current = false }
   }, [api, m.welcomeTitle])
+
+  useEffect(() => {
+    if (error !== '') errorMessage.current?.scrollIntoView({ block: 'nearest' })
+  }, [error])
 
   async function saveKey(event: FormEvent) {
     event.preventDefault()
@@ -69,7 +74,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
           <input ref={input} id="key-input" type="password" autoComplete="new-password" autoCapitalize="off" spellCheck={false} required
             aria-describedby="key-description key-error" aria-invalid={error !== ''} placeholder={m.welcomeKeyPlaceholder}
             value={draft} disabled={busy} onChange={(event) => { setDraft(event.target.value); setError('') }} />
-          <p id="key-error" className="key-error" role="alert" hidden={error === ''}>{error}</p>
+          <p ref={errorMessage} id="key-error" className="key-error" role="alert" hidden={error === ''}>{error}</p>
         </div>
       </form>
       <div id="key-actions" className="actions">
