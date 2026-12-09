@@ -23,7 +23,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
     document.documentElement.lang = api.id
     document.title = m.welcomeTitle
     void api.analytics?.('auth_page_view', {})
-    input.current?.focus()
+    input.current?.focus({ preventScroll: true })
     return () => { mounted.current = false }
   }, [api, m.welcomeTitle])
 

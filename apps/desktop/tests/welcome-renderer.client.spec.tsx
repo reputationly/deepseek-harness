@@ -46,6 +46,17 @@ describe('product key gate', () => {
     }
   })
 
+  it('focuses the key input without skipping the guide in a scrollable window', () => {
+    const focus = vi.spyOn(HTMLInputElement.prototype, 'focus')
+    try {
+      const { input } = mount()
+      expect(document.activeElement).toBe(input)
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    } finally {
+      focus.mockRestore()
+    }
+  })
+
   it('submits one trimmed key, blocks competing submits, and clears the draft on success', async () => {
     let resolve: (value: WelcomeSaveResult) => void = () => {}
     const view = mount('en', () => new Promise<WelcomeSaveResult>((done) => { resolve = done }))
