@@ -565,8 +565,8 @@ importers:
         specifier: 1.0.46
         version: 1.0.46(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-client-locale@packages+client+locale)(@deepseek-ai/dsh-client-ui-primitives@packages+client+ui-primitives)(@deepseek-ai/dsh-client-ui-settings@packages+client+ui-settings)(@deepseek-ai/dsh-client-ui-slots@packages+client+ui-slots)(@deepseek-ai/dsh-host-webserver@packages+host+webserver)(@deepseek-ai/schemastery@vendor+schemastery)(debug@4.4.3(supports-color@9.4.0))(react@18.3.1)(supports-color@9.4.0)
       '@q253595422/dsh-imagegen-video':
-        specifier: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/41189298939d97d07cba9eb4cd6b31383755b6bc/q253595422-dsh-imagegen-video-1.35.0-suanli.3.6.tgz
-        version: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/41189298939d97d07cba9eb4cd6b31383755b6bc/q253595422-dsh-imagegen-video-1.35.0-suanli.3.6.tgz(@deepseek-ai/schemastery@vendor+schemastery)
+        specifier: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/94e080860dabe08afa027c2c962025584dddb375/q253595422-dsh-imagegen-video-1.35.0-suanli.4.tgz
+        version: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/94e080860dabe08afa027c2c962025584dddb375/q253595422-dsh-imagegen-video-1.35.0-suanli.4.tgz(@deepseek-ai/schemastery@vendor+schemastery)
       commander:
         specifier: ^15.0.0
         version: 15.0.0
@@ -21833,9 +21833,9 @@ packages:
       yauzl:
         optional: true
 
-  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/41189298939d97d07cba9eb4cd6b31383755b6bc/q253595422-dsh-imagegen-video-1.35.0-suanli.3.6.tgz':
-    resolution: {integrity: sha512-dw6kfA2DtMCFQqzi+eekGXKAftO8m4h9tAG3gjxgBPH/AHDj6YehmCNDKRC5wM9m8d4DC4GUgA3oKT9oK20XrA==, tarball: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/41189298939d97d07cba9eb4cd6b31383755b6bc/q253595422-dsh-imagegen-video-1.35.0-suanli.3.6.tgz}
-    version: 1.35.0-suanli.3.6
+  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/94e080860dabe08afa027c2c962025584dddb375/q253595422-dsh-imagegen-video-1.35.0-suanli.4.tgz':
+    resolution: {integrity: sha512-Lveg0/n3z1mH6fen97EKKk8Kzxqmx9Ki5geWSwDBKTGNN20ltJPkQKIlqbTeeylzzFU8YJGcNnsFFjnmfteBCA==, tarball: https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/94e080860dabe08afa027c2c962025584dddb375/q253595422-dsh-imagegen-video-1.35.0-suanli.4.tgz}
+    version: 1.35.0-suanli.4
     engines: {node: '>=20'}
     peerDependencies:
       '@deepseek-ai/schemastery': ^3.18.4
@@ -24441,6 +24441,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -29556,7 +29557,7 @@ snapshots:
     optionalDependencies:
       yauzl: 3.4.0
 
-  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/41189298939d97d07cba9eb4cd6b31383755b6bc/q253595422-dsh-imagegen-video-1.35.0-suanli.3.6.tgz(@deepseek-ai/schemastery@vendor+schemastery)':
+  '@q253595422/dsh-imagegen-video@https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/94e080860dabe08afa027c2c962025584dddb375/q253595422-dsh-imagegen-video-1.35.0-suanli.4.tgz(@deepseek-ai/schemastery@vendor+schemastery)':
     dependencies:
       '@deepseek-ai/schemastery': link:vendor/schemastery
 
