@@ -1,6 +1,6 @@
 /** Settings row that refreshes the model catalog from this deployment's gateway. */
 import { useState, type ReactNode } from 'react'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { GatewayStatusKey } from './locales.ts'
 import css from './CatalogSyncRow.module.css'
 

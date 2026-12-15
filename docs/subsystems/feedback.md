@@ -335,6 +335,23 @@ The services and events record no actor. Host plugins and runtime extensions can
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxassistantfeedback--assistantfeedbackservice"></a>
+
+### `ctx.assistantFeedback` — `AssistantFeedbackService`
+
+Host service backing the generated `ctx.remote.assistantFeedback` namespace.
+
+```ts cordis-catalog
+/**
+ * Relay one submission, attaching the redacted snapshot of its Session.
+ * @param request - channel, verdict, user text, and the targets it names.
+ * @returns the accepted record or an explicit failure the surface reports unchanged.
+ */
+@Remote('submit') async submit(request: AssistantFeedbackSubmitRequest): Promise<AssistantFeedbackSubmitResult>
+```
+
+Source: [`packages/feedback/assistant-feedback/src/index.ts`](../../packages/feedback/assistant-feedback/src/index.ts)
+
 <a id="ctxmessagefeedback--messagefeedbackservice"></a>
 
 ### `ctx.messageFeedback` — `MessageFeedbackService`

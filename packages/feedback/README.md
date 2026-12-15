@@ -24,6 +24,7 @@ The feedback group collects human opinions about the harness's work: users can s
 |---|---|
 | [`command-feedback`](command-feedback/README.md) | Session-level feedback: the `/feedback` command, the `sessionFeedback` Remote behind the Web dialog, and the fixed category taxonomy, all without a model turn |
 | [`message-feedback`](message-feedback/README.md) | Per-message ratings, categories, and notes, served to product surfaces through the `messageFeedback` service |
+| [`assistant-feedback`](assistant-feedback/README.md) | Relays the two product feedback entries to the deployment's feedback endpoint with the gateway key kept on the Host | `ctx.assistantFeedback` |
 
 Session remarks are a one-way signal: recording one is safe at any point in a conversation and never changes what the model sees. With a feedback-gated sharing policy, recording a session remark is what releases the session for sharing.
 

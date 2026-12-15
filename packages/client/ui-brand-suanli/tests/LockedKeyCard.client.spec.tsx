@@ -2,7 +2,7 @@
 /** The locked key card: test never writes, save validates then writes, and dirty input warns inline. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { LockedKeyCard } from '../src/client/LockedKeyCard.tsx'
 import { en } from '../src/client/locales.ts'
 

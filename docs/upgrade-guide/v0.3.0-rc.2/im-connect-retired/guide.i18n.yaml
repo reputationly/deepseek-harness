@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/im-connect-retired/guide.md
+/:
+  en: 01c1e1f5a043549c
+  zh: a865d520efd09c96
+/the-old-im-assistant-is-retired:
+  en: 81ee8ac1cd4a4beb
+  zh: 3f25fbcec40b030e
+/the-old-im-assistant-is-retired/change:
+  en: 95b568be76ed311c
+  zh: ebae930ffb151414
+/the-old-im-assistant-is-retired/migration:
+  en: 50e8ece6d3be3280
+  zh: ecd5f0675b9d6bea

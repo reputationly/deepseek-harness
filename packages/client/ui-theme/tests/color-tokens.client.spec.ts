@@ -13,6 +13,9 @@ const EXEMPT_FILES: Record<string, string> = {
   'packages/client/ui-primitives/src/client/ansi.ts': 'ANSI SGR palette mapping',
   'packages/client/web/src/boot-page.module.css': 'boot page paints before ui-theme loads',
   'packages/client/web/src/base.css': 'shell fallbacks before ui-theme loads',
+  'packages/document/slide/src/client/styles.css': 'fork-owned slide studio palette',
+  'packages/client/ui-sidebar-documentpreview/src/client/media/MediaBody.module.css': 'media playback letterbox',
+  'packages/client/ui-brand-suanli/src/client/GenerateMediaCard.module.css': 'media playback letterbox',
 }
 
 /** Alpha masks and box-shadow ink are geometry, not themed surface or label colors. */

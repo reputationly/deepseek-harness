@@ -265,6 +265,8 @@ describe('SystemPrompt', () => {
 
     it('credits the product name the deployment configures', async () => {
       const ctx = new Context()
+      await ctx.plugin(PersistedSessionDataService)
+      await ctx.plugin(SessionProjectionRegistry)
       await ctx.plugin(SystemPrompt, { identityBrand: '蒜狸小助手' })
       expect(renderPrompt(await ctx.systemPrompt.assemble())).toBe('You are an AI agent powered by 蒜狸小助手.')
     })

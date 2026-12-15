@@ -44,7 +44,7 @@ it('migrates unversioned documents to version 1 and resets legacy nightly prefer
 
 it.each([false, true])('loads the persisted keep-awake preference without rewriting it: %s', async (preventSleep) => {
   const { userData, path } = fixture()
-  const raw = JSON.stringify({ power: { preventSleep }, extension: { keep: true } })
+  const raw = JSON.stringify({ version: '1', power: { preventSleep }, extension: { keep: true } })
   writeFileSync(path, raw)
   expect((await readDesktopSettings(userData)).power).toEqual({ preventSleep })
   expect(readFileSync(path, 'utf8')).toBe(raw)

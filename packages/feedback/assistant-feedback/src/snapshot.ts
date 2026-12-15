@@ -9,7 +9,7 @@
  * @module @deepseek-ai/dsh-assistant-feedback/snapshot
  */
 
-import { deriveEventMessage } from '@deepseek-ai/dsh-session/surface'
+import { deriveEventMessage } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import { redactText } from './redact.ts'
 import type { FeedbackSnapshot, SnapshotMessage } from './types.ts'

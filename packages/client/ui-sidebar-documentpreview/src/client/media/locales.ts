@@ -18,7 +18,7 @@ export const en = {
   unsupported: 'Media preview is unavailable.',
 } satisfies Record<MediaPreviewKey, string>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Audio/video preview accessible name and status text. */
     sidebarMedia: MediaPreviewKey

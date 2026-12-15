@@ -13,6 +13,17 @@ kind: "package-bundle"
 
 -----
 
+## 目录
+
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
+
+-----
+
 <a id="use-this-package"></a>
 ## 使用本包
 
@@ -172,4 +183,13 @@ provider 只列出一个技能：目录行是下面这段 `SKILL.md` frontmatter
 - **面板文案是包内私有实现** —— 用户可见字符串以中英两份内联表存放在 [`src/client/locale.ts`](src/client/locale.ts)。`verify-client-ui-i18n` 认可这种包内字典，但仓内共享的 locale 资源与它的八种语言尚未接入，新增语言要手工改这张表。
 - **浏览器半边没有逐文件覆盖率** —— 在客户端测试 lane 能驱动右侧栏页签、iframe 预览与画稿画廊之前，`src/client/*` 被排除在 `test:coverage` 之外（标注 `TODO(gui)`）；Host 与 shared 两边继续受逐文件门禁约束。
 - **调用是手写描述符** —— `ctx.typert.register` 这条路径可用，但仓内 Typert 生成器看不到这些方法，因此本包不导出 `./typert` 或 `./remote` 产物；将来迁到 `@Remote` 需要同时改 `src/shared/remote-contract.ts` 与 `src/host/service.ts`。
-- **工具目录尚无条目** —— 这一行不属于任何已发布的 bundle，[`docs/tool-catalog.zh.md`](../../../docs/tool-catalog.zh.md) 里没有这四个工具的锚点；接入 bundle 之后再写指向那里的文案。
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者工作上下文——点击展开</summary>
+
+无。
+
+</details>

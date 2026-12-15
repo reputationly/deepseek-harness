@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
 concurrency:
   group: typecheck-${{ github.ref }}
   cancel-in-progress: true

@@ -2,7 +2,7 @@
 /** The model role rows: one selector per role, an unavailable role, the chat hint, and the review switch. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ModelRolesRow, type ModelRolesView } from '../src/client/ModelRolesRow.tsx'
 import { en } from '../src/client/locales.ts'
 

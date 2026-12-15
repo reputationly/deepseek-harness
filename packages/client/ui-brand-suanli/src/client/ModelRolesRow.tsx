@@ -1,7 +1,7 @@
 /** Settings rows that pick the model each role uses and whether generated media is reviewed. */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { GatewayStatusKey } from './locales.ts'
 import css from './ModelRolesRow.module.css'
 

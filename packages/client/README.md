@@ -109,6 +109,8 @@ The kernel packages boot and serve the page; the UI feature packages present it.
 | [`ui-context-menu/`](ui-context-menu/README.md) | Typed, plugin-extensible right-click context menus with captured targets | `ctx.contextMenus` |
 | [`ui-file-actions/`](ui-file-actions/README.md) | Original-file download/save and image clipboard actions for Web and Desktop | `ctx.fileActions` |
 | [`ui-file-drag/`](ui-file-drag/README.md) | Application-scoped file drag transfers and localized failure feedback | `ctx.fileDrag` |
+| [`ui-brand-suanli/`](ui-brand-suanli/README.md) | Supplies the Suanli product mark, wordmark, and hero mark for the sidebar and blank home. | — |
+| [`ui-gateway-status/`](ui-gateway-status/README.md) | Shows the sidebar footer connection light and its failure reason from the Host gatewayStatus Remote. | — |
 
 -----
 

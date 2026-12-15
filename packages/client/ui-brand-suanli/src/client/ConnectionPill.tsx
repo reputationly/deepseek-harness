@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { GatewayStatus } from '@deepseek-ai/dsh-api-gateway-status/types'
 import css from './ConnectionPill.module.css'
 

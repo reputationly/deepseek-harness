@@ -429,6 +429,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'assistantFeedback',
+    summary: 'Host service backing the generated `ctx.remote.assistantFeedback` namespace.',
+    description: 'Host service backing the generated `ctx.remote.assistantFeedback` namespace.',
+    methods: [
+      {
+        signature: '@Remote(\'submit\') async submit(request: AssistantFeedbackSubmitRequest): Promise<AssistantFeedbackSubmitResult>',
+        description: 'Relay one submission, attaching the redacted snapshot of its Session.',
+        parameters: [{ name: 'request', description: 'channel, verdict, user text, and the targets it names.' }],
+        returns: 'the accepted record or an explicit failure the surface reports unchanged.',
+      },
+    ],
+  },
+  {
     key: 'attachments',
     summary: 'Immutable binary attachment service.',
     description: 'Immutable binary attachment service. Implementations validate bytes before publishing a reference.',
@@ -2590,6 +2603,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'gatewayStatus',
+    summary: 'Host service backing the generated `ctx.remote.gatewayStatus` namespace.',
+    description: 'Host service backing the generated `ctx.remote.gatewayStatus` namespace.',
+    methods: [
+      {
+        signature: '@Remote read(): GatewayStatus',
+        description: 'Report the latest observation without asking the gateway.',
+        parameters: [],
+        returns: 'the cached status; `checking` until the first probe settles.',
+      },
+      {
+        signature: '@Remote refresh(): Promise<GatewayStatus>',
+        description: 'Probe the gateway now, sharing any probe already in flight.',
+        parameters: [],
+        returns: 'the settled observation.',
+      },
+    ],
+  },
+  {
     key: 'goals',
     summary: 'Goal service (`ctx.goals`) backed exclusively by the owning session log.',
     description: 'Goal service (`ctx.goals`) backed exclusively by the owning session log.',
@@ -4317,6 +4349,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the normalized selection installed for the Session, without waiting for default persistence.',
       },
       {
+        signature: '@Remote(\'setDefaultModel\') async setDefaultModel(request: ModelSelection): Promise<ModelSelection>',
+        description: 'Save the default model selection used by sessions created later.',
+        parameters: [{ name: 'request', description: 'provider route, model, and optional reasoning effort.' }],
+        returns: 'the saved selection after the Host accepted it.',
+      },
+      {
         signature: '@Remote(\'rename\') rename(request: SessionRenameRequest): Promise<SessionRenameValue>',
         description: 'Rename one Session after explicitly resuming it.',
         parameters: [{ name: 'request', description: 'Session identity and proposed title.' }],
@@ -5284,6 +5322,128 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Close every domain still open on this facility. The unmount path for consumers that never called `Domain.close()` themselves; closing is idempotent, so double-closing an already-closed domain is harmless.',
         parameters: [],
         returns: 'resolution after every unit is released.',
+      },
+    ],
+  },
+  {
+    key: 'suanliMedia',
+    summary: 'Host service backing the generated `ctx.remote.suanliMedia` namespace.',
+    description: 'Host service backing the generated `ctx.remote.suanliMedia` namespace.',
+    methods: [
+      {
+        signature: '@Remote async submit(request: MediaSubmitRequest): Promise<MediaSubmitResult>',
+        description: 'Submit one generation.',
+        parameters: [{ name: 'request', description: 'operation, model, prompt, and parameters.' }],
+        returns: 'the task handle, or why no task exists.',
+      },
+      {
+        signature: '@Remote async status(taskId: string, operation: MediaOperation): Promise<MediaStatusResult>',
+        description: 'Read one task\'s state.',
+        parameters: [{ name: 'taskId', description: 'gateway task id.' }, { name: 'operation', description: 'operation that submitted it; the transport follows from it.' }],
+        returns: 'the observation, or why it could not be read.',
+      },
+      {
+        signature: '@Remote async wait(taskId: string, operation: MediaOperation, timeoutMs: number): Promise<MediaStatusResult>',
+        description: 'Poll one task until it finishes.',
+        parameters: [{ name: 'taskId', description: 'gateway task id.' }, { name: 'operation', description: 'operation that submitted it.' }, { name: 'timeoutMs', description: 'how long the caller will wait.' }],
+        returns: 'the terminal observation, or why the wait ended early.',
+      },
+      {
+        signature: '@Remote async cancel(taskId: string, operation: MediaOperation): Promise<MediaCancelResult>',
+        description: 'Ask the gateway to cancel one task.',
+        parameters: [{ name: 'taskId', description: 'gateway task id.' }, { name: 'operation', description: 'operation that submitted it.' }],
+        returns: 'whether the gateway accepted the request.',
+      },
+      {
+        signature: '@Remote async saveArtifact(url: string, targetPath: string): Promise<MediaDownloadResult>',
+        description: 'Save an artifact URL a caller already received; image generation answers synchronously.',
+        parameters: [{ name: 'url', description: 'artifact URL the gateway reported.' }, { name: 'targetPath', description: 'absolute path inside the caller\'s workspace.' }],
+        returns: 'the written path and size, or why nothing was written.',
+      },
+      {
+        signature: '@Remote async inspect(request: MediaInspectRequest): Promise<MediaInspectResult>',
+        description: 'Ask a vision model one question about generated files.',
+        parameters: [{ name: 'request', description: 'vision model, instruction, and the inlined files.' }],
+        returns: 'the answer text, or why there is none.',
+      },
+      {
+        signature: '@Remote async speak(request: MediaSpeakRequest, targetPath: string): Promise<MediaDownloadResult>',
+        description: 'Synthesize speech and write the audio to a path the caller owns.',
+        parameters: [{ name: 'request', description: 'speech model, text, and catalog parameters.' }, { name: 'targetPath', description: 'absolute path the caller owns.' }],
+        returns: 'the written path and size, or why nothing was written.',
+      },
+      {
+        signature: '@Remote async download(taskId: string, operation: MediaOperation, targetPath: string): Promise<MediaDownloadResult>',
+        description: 'Download a finished artifact to a path the caller owns.',
+        parameters: [{ name: 'taskId', description: 'gateway task id.' }, { name: 'operation', description: 'operation that submitted it.' }, { name: 'targetPath', description: 'absolute path inside the caller\'s workspace.' }],
+        returns: 'the written path and size, or why nothing was written.',
+      },
+    ],
+  },
+  {
+    key: 'suanliModels',
+    summary: 'Host service backing the generated `ctx.remote.suanliModels` namespace.',
+    description: 'Host service backing the generated `ctx.remote.suanliModels` namespace.',
+    methods: [
+      {
+        signature: '@Remote async refresh(): Promise<CatalogSyncResult>',
+        description: 'Refresh the catalog from the gateway and put it in effect.',
+        parameters: [],
+        returns: 'how the catalog changed, or why it stayed as it was.',
+      },
+      {
+        signature: '@Remote read(): readonly CatalogEntry[]',
+        description: 'Read the entries the route offers now, without contacting the gateway.',
+        parameters: [],
+        returns: 'the catalog in effect.',
+      },
+      {
+        signature: '@Remote capabilities(): readonly ClassMembers[]',
+        description: 'Read the capability classes the gateway declared at the last successful read.',
+        parameters: [],
+        returns: 'one member list per class, empty before a read succeeds.',
+      },
+      {
+        signature: '@Remote media(): MediaCatalogSnapshot',
+        description: 'Read the media catalog and why it is in the state it reports.',
+        parameters: [],
+        returns: 'the status, version, fetch time, and every entry of the last successful read.',
+      },
+      {
+        signature: '@Remote endpoint(): MediaGatewayEndpoint',
+        description: 'Read the gateway a consumer must call to reach the catalog\'s capabilities.',
+        parameters: [],
+        returns: 'the gateway root and the credential reference holding its key.',
+      },
+      {
+        signature: '@Remote roles(): readonly ModelRoleState[]',
+        description: 'Read the models each role can use and which one it uses now.',
+        parameters: [],
+        returns: 'one state per role: chat, vision, image, video, music, speech.',
+      },
+      {
+        signature: '@Remote async testLockedConfig(input: { key?: string }): Promise<LockedCatalogCheck>',
+        description: 'Validate a candidate gateway key and decode the fixed model catalog without storing the key.',
+        parameters: [{ name: 'input', description: 'candidate key; when absent or blank, the already stored credential is used.' }],
+        returns: 'the fixed roles when both validation and catalog decoding succeed.',
+      },
+      {
+        signature: '@Remote async saveLockedConfig(input: { key?: string }): Promise<LockedCatalogCheck>',
+        description: 'Validate a key and catalog first, then store the credential and refresh the running catalog.',
+        parameters: [{ name: 'input', description: 'candidate key; when absent or blank, the already stored credential is validated and kept.' }],
+        returns: 'the fixed roles after a successful save, or the failure before any write.',
+      },
+      {
+        signature: '@Remote preferences(): MediaPreferences',
+        description: 'Read the generation preferences.',
+        parameters: [],
+        returns: 'whether generated media is reviewed.',
+      },
+      {
+        signature: '@Remote async setAutoReview(enabled: boolean): Promise<MediaPreferences>',
+        description: 'Turn the review of generated images and videos on or off.',
+        parameters: [{ name: 'enabled', description: 'whether to review.' }],
+        returns: 'the preferences after the change.',
       },
     ],
   },
@@ -7186,6 +7346,22 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [],
   },
   {
+    name: 'suanli-model-catalog/media-updated',
+    mode: 'emit',
+    signature: '\'suanli-model-catalog/media-updated\'(): void',
+    summary: 'The media catalog committed a change to its status or version.',
+    description: 'The media catalog committed a change to its status or version.',
+    parameters: [],
+  },
+  {
+    name: 'suanli-model-catalog/roles-updated',
+    mode: 'emit',
+    signature: '\'suanli-model-catalog/roles-updated\'(): void',
+    summary: 'The role choices or generation preferences changed.',
+    description: 'The role choices or generation preferences changed.',
+    parameters: [],
+  },
+  {
     name: 'subagent/end',
     mode: 'emit',
     signature: '\'subagent/end\'(this: Scoped<SubagentRuntime>, info: SubagentRunEndInfo): void',
@@ -7738,6 +7914,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AssembledSection {\n    complete?: boolean;\n    replacement?: string;\n    retire?: boolean;\n    order: number;\n    name: string;\n    text: string;\n    interpolate?: boolean;\n}',
   },
   {
+    name: 'AssistantFeedbackFailure',
+    declaration: 'export interface AssistantFeedbackFailure {\n    readonly ok: false;\n    readonly code: AssistantFeedbackFailureCode;\n    readonly message: string;\n}',
+  },
+  {
+    name: 'AssistantFeedbackFailureCode',
+    declaration: 'export type AssistantFeedbackFailureCode = \'not-configured\' | \'no-key\' | \'unauthorized\' | \'forbidden\' | \'rate-limited\' | \'too-large\' | \'rejected\' | \'unreachable\';',
+  },
+  {
+    name: 'AssistantFeedbackSubmitRequest',
+    declaration: 'export interface AssistantFeedbackSubmitRequest {\n    readonly channel: FeedbackChannel;\n    readonly rating?: FeedbackRating | undefined;\n    readonly category?: string | undefined;\n    readonly content?: string | undefined;\n    readonly contact?: string | undefined;\n    readonly sessionId?: SessionId | undefined;\n    readonly messageId?: string | undefined;\n    readonly requestId?: string | undefined;\n    readonly model?: string | undefined;\n    readonly platform?: FeedbackPlatform | undefined;\n    readonly deviceInfo?: string | undefined;\n    readonly attachContext?: boolean | undefined;\n}',
+  },
+  {
+    name: 'AssistantFeedbackSubmitResult',
+    declaration: 'export type AssistantFeedbackSubmitResult = AssistantFeedbackSuccess | AssistantFeedbackFailure;',
+  },
+  {
+    name: 'AssistantFeedbackSuccess',
+    declaration: 'export interface AssistantFeedbackSuccess {\n    readonly ok: true;\n    readonly id: number;\n    readonly createdAt: string;\n}',
+  },
+  {
     name: 'AssistantMessage',
     declaration: 'export interface AssistantMessage extends MessageBase {\n    readonly role: \'assistant\';\n    readonly source: ModelMessageSource;\n}',
   },
@@ -7922,6 +8118,42 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CachedSnapshotOptions {\n    readonly acceptLowerFormatVersion?: boolean;\n}',
   },
   {
+    name: 'CapabilityClass',
+    declaration: 'export type CapabilityClass = \'chat\' | \'vision.image\' | \'vision.video\' | \'image.generate\' | \'image.edit\' | \'video.generate\' | \'video.first-last-frame\' | \'video.reference\' | \'music.generate\' | \'speech.generate\' | \'other\';',
+  },
+  {
+    name: 'CapabilityEntry',
+    declaration: 'export interface CapabilityEntry {\n    readonly id: string;\n    readonly operation: string;\n    readonly model: string;\n    readonly displayName: LocalizedLabel;\n    readonly description: LocalizedLabel;\n    readonly transport: {\n        readonly kind: string;\n    };\n    readonly taskTypes?: readonly string[];\n    readonly paramSchema?: CapabilityParameterSchema;\n    readonly limits: CapabilityLimits;\n    readonly deliveryDurations?: readonly number[];\n    readonly modes?: readonly CapabilityMode[];\n    readonly default: boolean;\n}',
+  },
+  {
+    name: 'CapabilityLimits',
+    declaration: 'export interface CapabilityLimits {\n    readonly maxReferenceImages: number;\n    readonly maxDurationSeconds: number;\n    readonly maxInputBytes: number;\n}',
+  },
+  {
+    name: 'CapabilityMode',
+    declaration: 'export interface CapabilityMode {\n    readonly id: string;\n    readonly label: LocalizedLabel;\n    readonly taskType: string;\n    readonly taskTypeIfSingleImage?: string;\n    readonly references: ModeReferences;\n    readonly requiresSourceVideo?: boolean;\n    readonly note?: LocalizedLabel;\n}',
+  },
+  {
+    name: 'CapabilityParameter',
+    declaration: 'export interface CapabilityParameter {\n    readonly type: string;\n    readonly title?: string;\n    readonly enum?: readonly string[];\n    readonly minimum?: number;\n    readonly maximum?: number;\n    readonly default?: string;\n}',
+  },
+  {
+    name: 'CapabilityParameterSchema',
+    declaration: 'export interface CapabilityParameterSchema {\n    readonly type: string;\n    readonly properties: Readonly<Record<string, CapabilityParameter>>;\n}',
+  },
+  {
+    name: 'CatalogEntry',
+    declaration: 'export interface CatalogEntry {\n    readonly id: string;\n    readonly contextWindow?: number;\n    readonly inputModalities?: readonly string[];\n}',
+  },
+  {
+    name: 'CatalogSyncFailure',
+    declaration: 'export type CatalogSyncFailure = \'no-credential\' | \'unauthorized\' | \'unreachable\' | \'empty-listing\';',
+  },
+  {
+    name: 'CatalogSyncResult',
+    declaration: 'export type CatalogSyncResult = (Extract<ModelSyncResult, {\n    ok: true;\n}> & {\n    readonly classes: readonly ClassMembers[];\n    readonly capabilities: boolean;\n}) | Extract<ModelSyncResult, {\n    ok: false;\n}>;',
+  },
+  {
     name: 'ChangeRequestActivity',
     declaration: 'export interface ChangeRequestActivity {\n    readonly items: readonly ChangeRequestActivityItem[];\n    readonly truncated: boolean;\n    readonly viewerCanComment: boolean;\n}',
   },
@@ -8044,6 +8276,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ClaimOutcome',
     declaration: 'export interface ClaimOutcome {\n    readonly claimed: number;\n    readonly skipped: number;\n}',
+  },
+  {
+    name: 'ClassMembers',
+    declaration: 'export interface ClassMembers {\n    readonly capability: CapabilityClass;\n    readonly models: readonly string[];\n}',
   },
   {
     name: 'CliAccountDictionaries',
@@ -9030,6 +9266,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type FeedbackCategory = \'task-result\' | \'instruction-following\' | \'product-interaction\' | \'service-stability\' | \'resource-cost\' | \'security-privacy-permission\' | \'other\';',
   },
   {
+    name: 'FeedbackChannel',
+    declaration: 'export type FeedbackChannel = \'rating\' | \'general\';',
+  },
+  {
+    name: 'FeedbackPlatform',
+    declaration: 'export type FeedbackPlatform = \'web\' | \'desktop\' | \'ios\' | \'android\';',
+  },
+  {
+    name: 'FeedbackRating',
+    declaration: 'export type FeedbackRating = \'like\' | \'dislike\';',
+  },
+  {
     name: 'FiberState',
     declaration: 'export const enum FiberState {\n    PENDING,\n    LOADING,\n    ACTIVE,\n    FAILED,\n    DISPOSED,\n    UNLOADING\n}',
   },
@@ -9536,6 +9784,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FsWriteOutcome',
     declaration: 'export interface FsWriteOutcome {\n    operation: \'create\' | \'update\';\n    version: FsVersion;\n    before: string | null;\n    after: string;\n}',
+  },
+  {
+    name: 'GatewayConnectionState',
+    declaration: 'export type GatewayConnectionState = \'checking\' | \'connected\' | \'disconnected\';',
+  },
+  {
+    name: 'GatewayStatus',
+    declaration: 'export interface GatewayStatus {\n    readonly state: GatewayConnectionState;\n    readonly code: GatewayStatusCode;\n    readonly detail?: string;\n    readonly checkedAt?: number;\n}',
+  },
+  {
+    name: 'GatewayStatusCode',
+    declaration: 'export type GatewayStatusCode = \'connected\' | \'no-key\' | \'key-rejected\' | \'http-error\' | \'unreachable\';',
   },
   {
     name: 'GenerateOptions',
@@ -10139,7 +10399,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'JobHooks',
-    declaration: 'export interface JobHooks {\n    cancel(reason?: string): void;\n    done: Promise<JobOutcome>;\n}',
+    declaration: 'export interface JobHooks {\n    cancel(reason?: string, cause?: Exclude<JobSettleCause, \'producer\'>): void;\n    done: Promise<JobOutcome>;\n}',
   },
   {
     name: 'JobId',
@@ -10195,7 +10455,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'JobSpec',
-    declaration: 'export interface JobSpec {\n    kind: JobKind;\n    label: string;\n    owner?: SessionId;\n    toolCall?: JobToolCall;\n    outputLimitBytes?: number;\n    output?: readonly JobOutputSource[];\n    run(job: JobHandle): JobHooks;\n}',
+    declaration: 'export interface JobSpec {\n    kind: JobKind;\n    label: string;\n    owner?: SessionId;\n    completionNotice?: \'none\';\n    toolCall?: JobToolCall;\n    outputLimitBytes?: number;\n    output?: readonly JobOutputSource[];\n    run(job: JobHandle): JobHooks;\n}',
   },
   {
     name: 'JobStatus',
@@ -10207,7 +10467,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'JobView',
-    declaration: 'export interface JobView {\n    readonly id: JobId;\n    readonly kind: string;\n    readonly label: string;\n    readonly owner?: SessionId;\n    readonly outputLimitBytes?: number;\n    readonly status: JobStatus;\n    readonly progress?: string;\n    readonly detail?: string;\n    readonly exitCode?: number;\n    readonly startedAt: number;\n    readonly finishedAt?: number;\n    readonly output: {\n        readonly total: number;\n        readonly earliest: number;\n        readonly spillPaths?: readonly string[];\n    };\n}',
+    declaration: 'export interface JobView {\n    readonly id: JobId;\n    readonly kind: string;\n    readonly label: string;\n    readonly owner?: SessionId;\n    readonly completionNotice?: \'none\';\n    readonly outputLimitBytes?: number;\n    readonly status: JobStatus;\n    readonly progress?: string;\n    readonly detail?: string;\n    readonly exitCode?: number;\n    readonly startedAt: number;\n    readonly finishedAt?: number;\n    readonly output: {\n        readonly total: number;\n        readonly earliest: number;\n        readonly spillPaths?: readonly string[];\n    };\n}',
   },
   {
     name: 'JsonSchemaNode',
@@ -10350,8 +10610,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface LocalAtInput {\n    readonly date: string;\n    readonly time: string;\n    readonly time_zone: string;\n}',
   },
   {
+    name: 'LocalizedLabel',
+    declaration: 'export interface LocalizedLabel {\n    readonly zh: string;\n    readonly en: string;\n}',
+  },
+  {
     name: 'LocalizedText',
     declaration: 'export type LocalizedText = string | {\n    readonly en: string;\n    readonly [locale: string]: string;\n};',
+  },
+  {
+    name: 'LockedCatalogCheck',
+    declaration: 'export interface LockedCatalogCheck {\n    readonly ok: boolean;\n    readonly reason?: LockedCatalogFailure;\n    readonly roles?: readonly ModelRoleState[];\n    readonly saved?: boolean;\n}',
+  },
+  {
+    name: 'LockedCatalogFailure',
+    declaration: 'export type LockedCatalogFailure = \'missing-key\' | \'unauthorized\' | \'unreachable\' | \'invalid-catalog\' | \'empty-catalog\' | \'write-failed\';',
   },
   {
     name: 'LogExporterOptions',
@@ -10578,6 +10850,82 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type McpServerRegistration = Omit<EntryInput, \'enabled\'>;',
   },
   {
+    name: 'MediaCancelResult',
+    declaration: 'export type MediaCancelResult = {\n    readonly ok: true;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
+  },
+  {
+    name: 'MediaCatalogSnapshot',
+    declaration: 'export interface MediaCatalogSnapshot {\n    readonly status: MediaCatalogStatus;\n    readonly version: string | null;\n    readonly fetchedAt: number | null;\n    readonly entries: readonly CapabilityEntry[];\n}',
+  },
+  {
+    name: 'MediaCatalogStatus',
+    declaration: 'export type MediaCatalogStatus = \'loading\' | \'ready\' | \'empty\' | \'signed-out\' | \'unauthorized\' | \'kyc-required\' | \'rate-limited\' | \'unreachable\';',
+  },
+  {
+    name: 'MediaDownloadResult',
+    declaration: 'export type MediaDownloadResult = {\n    readonly ok: true;\n    readonly path: string;\n    readonly bytes: number;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
+  },
+  {
+    name: 'MediaFailureReason',
+    declaration: 'export type MediaFailureReason = \'no-credential\' | \'unauthorized\' | \'not-found\' | \'rejected\' | \'unreachable\' | \'timed-out\' | \'cancelled\' | \'no-artifact\';',
+  },
+  {
+    name: 'MediaGatewayEndpoint',
+    declaration: 'export interface MediaGatewayEndpoint {\n    readonly baseURL: string;\n    readonly credential: string;\n}',
+  },
+  {
+    name: 'MediaInspectInput',
+    declaration: 'export interface MediaInspectInput {\n    readonly kind: \'image\' | \'video\';\n    readonly url: string;\n}',
+  },
+  {
+    name: 'MediaInspectRequest',
+    declaration: 'export interface MediaInspectRequest {\n    readonly model: string;\n    readonly instruction: string;\n    readonly media: readonly MediaInspectInput[];\n}',
+  },
+  {
+    name: 'MediaInspectResult',
+    declaration: 'export type MediaInspectResult = {\n    readonly ok: true;\n    readonly text: string;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
+  },
+  {
+    name: 'MediaOperation',
+    declaration: 'export type MediaOperation = \'generate_image\' | \'generate_video\' | \'generate_music\';',
+  },
+  {
+    name: 'MediaPreferences',
+    declaration: 'export interface MediaPreferences {\n    readonly autoReview: boolean;\n}',
+  },
+  {
+    name: 'MediaReferenceRule',
+    declaration: 'export interface MediaReferenceRule {\n    readonly min: number;\n    readonly max: number;\n}',
+  },
+  {
+    name: 'MediaSpeakRequest',
+    declaration: 'export interface MediaSpeakRequest {\n    readonly model: string;\n    readonly input: string;\n    readonly params: Readonly<Record<string, string>>;\n}',
+  },
+  {
+    name: 'MediaStatusResult',
+    declaration: 'export type MediaStatusResult = {\n    readonly ok: true;\n    readonly status: MediaTaskStatus;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
+  },
+  {
+    name: 'MediaSubmitRequest',
+    declaration: 'export interface MediaSubmitRequest {\n    readonly operation: MediaOperation;\n    readonly model: string;\n    readonly prompt: string;\n    readonly taskType?: string;\n    readonly referenceImages?: readonly string[];\n    readonly sourceVideo?: string;\n    readonly params?: Readonly<Record<string, string | number | boolean>>;\n    readonly size?: string;\n}',
+  },
+  {
+    name: 'MediaSubmitResult',
+    declaration: 'export type MediaSubmitResult = {\n    readonly ok: true;\n    readonly taskId: string;\n    readonly transport: MediaTransport;\n    readonly state: MediaTaskState;\n    readonly url?: string;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
+  },
+  {
+    name: 'MediaTaskState',
+    declaration: 'export type MediaTaskState = \'running\' | \'succeeded\' | \'failed\' | \'cancelled\';',
+  },
+  {
+    name: 'MediaTaskStatus',
+    declaration: 'export interface MediaTaskStatus {\n    readonly taskId: string;\n    readonly state: MediaTaskState;\n    readonly url?: string;\n    readonly progress?: number;\n    readonly error?: string;\n}',
+  },
+  {
+    name: 'MediaTransport',
+    declaration: 'export type MediaTransport = \'images\' | \'videos\';',
+  },
+  {
     name: 'Mergeability',
     declaration: 'export type Mergeability = \'mergeable\' | \'conflicting\' | \'unknown\';',
   },
@@ -10724,6 +11072,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ModelReasoningEffort',
     declaration: 'export interface ModelReasoningEffort {\n    readonly id: string;\n    readonly name: string;\n    readonly description?: string;\n}',
+  },
+  {
+    name: 'ModelRole',
+    declaration: 'export type ModelRole = \'chat\' | \'vision\' | \'image\' | \'video\' | \'music\' | \'speech\';',
+  },
+  {
+    name: 'ModelRoleCandidate',
+    declaration: 'export interface ModelRoleCandidate {\n    readonly model: string;\n    readonly label: string;\n    readonly reasoningEffort?: string | undefined;\n}',
+  },
+  {
+    name: 'ModelRoleState',
+    declaration: 'export interface ModelRoleState {\n    readonly role: ModelRole;\n    readonly candidates: readonly ModelRoleCandidate[];\n    readonly selected: string | null;\n    readonly fallback: string | null;\n}',
+  },
+  {
+    name: 'ModelSyncResult',
+    declaration: 'export type ModelSyncResult = {\n    readonly ok: true;\n    readonly count: number;\n    readonly added: number;\n    readonly removed: number;\n    readonly changed: boolean;\n} | {\n    readonly ok: false;\n    readonly reason: CatalogSyncFailure;\n    readonly kept: number;\n};',
+  },
+  {
+    name: 'ModeReferences',
+    declaration: 'export interface ModeReferences {\n    readonly image: MediaReferenceRule;\n    readonly video: MediaReferenceRule;\n    readonly audio: MediaReferenceRule;\n}',
   },
   {
     name: 'ModEvents',
@@ -12019,7 +12387,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionEventMap',
-    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'developer/message\': {\n        turn: number;\n        step: number;\n        message: DeveloperMessage;\n        headerSeq?: SessionSeq;\n    };\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n            reason?: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true;\n    };\n    \'request/context\': RequestContext;\n    \'session/end-seed\': {\n   /* …truncated — full shape in source */',
+    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'developer/message\': {\n        turn: number;\n        step: number;\n        message: DeveloperMessage;\n        headerSeq?: SessionSeq;\n    };\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        providerRequestId?: ProviderRequestId;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n            reason?: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true;\n    };\n    \'request/context /* …truncated — full shape in source */',
   },
   {
     name: 'SessionEventMetadataFilter',
@@ -12855,7 +13223,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SpeechInput',
-    declaration: 'export interface SpeechInput {\n    readonly audio: Uint8Array;\n    readonly language: string;\n}',
+    declaration: 'export interface SpeechInput {\n    readonly audio: Uint8Array;\n    readonly language: string;\n    readonly timestamps?: boolean | undefined;\n}',
   },
   {
     name: 'SpeechPreparation',
@@ -12895,7 +13263,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SpeechRequest',
-    declaration: 'export interface SpeechRequest {\n    readonly audio: Uint8Array;\n    readonly providerId?: SpeechProviderId;\n    readonly language?: string;\n}',
+    declaration: 'export interface SpeechRequest {\n    readonly audio: Uint8Array;\n    readonly providerId?: SpeechProviderId;\n    readonly language?: string;\n    readonly timestamps?: boolean | undefined;\n}',
   },
   {
     name: 'SpeechSelection',
@@ -12983,7 +13351,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'StreamChunk',
-    declaration: 'export type StreamChunk = {\n    type: \'block-start\';\n    index: number;\n    blockType: ContentBlockType;\n} | {\n    type: \'text-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'reasoning-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'tool-call-delta\';\n    index: number;\n    id: ToolCallId;\n    name?: string;\n    argumentsDelta: string;\n} | {\n    type: \'block-end\';\n    index: number;\n    block: ContentBlock;\n} | {\n    type: \'usage\';\n    usage: TokenUsage;\n} | {\n    type: \'finish\';\n    reason: FinishReason;\n    replayState?: ReplayEnvelope;\n};',
+    declaration: 'export type StreamChunk = {\n    type: \'block-start\';\n    index: number;\n    blockType: ContentBlockType;\n} | {\n    type: \'text-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'reasoning-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'tool-call-delta\';\n    index: number;\n    id: ToolCallId;\n    name?: string;\n    argumentsDelta: string;\n} | {\n    type: \'block-end\';\n    index: number;\n    block: ContentBlock;\n} | {\n    type: \'usage\';\n    usage: TokenUsage;\n} | {\n    type: \'finish\';\n    reason: FinishReason;\n    replayState?: ReplayEnvelope;\n    providerRequestId?: ProviderRequestId;\n};',
   },
   {
     name: 'SubagentActivation',
@@ -13651,11 +14019,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'Transcript',
-    declaration: 'export interface Transcript {\n    readonly text: string;\n    readonly audioSeconds: number;\n    readonly inferenceSeconds: number;\n}',
+    declaration: 'export interface Transcript {\n    readonly text: string;\n    readonly audioSeconds: number;\n    readonly inferenceSeconds: number;\n    readonly segments?: readonly TranscriptSegment[] | undefined;\n}',
   },
   {
     name: 'TranscriptionRequest',
     declaration: 'export interface TranscriptionRequest {\n    readonly audioBase64: string;\n    readonly providerId?: SpeechProviderId;\n    readonly language?: string;\n}',
+  },
+  {
+    name: 'TranscriptSegment',
+    declaration: 'export interface TranscriptSegment {\n    readonly start: number;\n    readonly end: number;\n    readonly text: string;\n    readonly tokens: readonly {\n        readonly t: number;\n        readonly token: string;\n    }[];\n}',
   },
   {
     name: 'TranslationProvider',

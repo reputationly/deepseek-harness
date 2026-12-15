@@ -33,6 +33,9 @@ The llm group provides the harness's model-call capability: one provider-neutral
 | [`plugin-package-inventory-deepseek/`](plugin-package-inventory-deepseek/README.md) | Contributes the active Loader package inventory to official DeepSeek requests | contributes `dsh_plugin_packages` |
 | [`llm-retry/`](llm-retry/README.md) | Retries failed model requests under each provider's policy at durable agent-step boundaries | listens to `agent/request-error` |
 | [`token-meter/`](token-meter/README.md) | Measures request and context pressure from the durable session log with a fixed heuristic | `ctx.tokenMeter` |
+| [`suanli-model-catalog/`](suanli-model-catalog/README.md) | Reads the deployment gateway model listing and capability catalog, and supplies the generation workbench its entries and roles | `ctx.suanliModels` |
+| [`suanli-media-tasks/`](suanli-media-tasks/README.md) | Submits, polls, cancels, and downloads the gateway's image, video, and music generation tasks | `ctx.suanliMedia` |
+| [`suanli-media-tools/`](suanli-media-tools/README.md) | Chat generation tools for image, video, music, and speech that use the selected deployment models and save under generated/ | — |
 
 -----
 

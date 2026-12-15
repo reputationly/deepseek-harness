@@ -260,6 +260,28 @@ Host service backing the generated `ctx.remote.credentials` namespace. It carrie
 
 Source: [`packages/api/settings-controller/src/credentials.ts`](../../packages/api/settings-controller/src/credentials.ts)
 
+<a id="ctxgatewaystatus--gatewaystatusservice"></a>
+
+### `ctx.gatewayStatus` — `GatewayStatusService`
+
+Host service backing the generated `ctx.remote.gatewayStatus` namespace.
+
+```ts cordis-catalog
+/**
+ * Report the latest observation without asking the gateway.
+ * @returns the cached status; `checking` until the first probe settles.
+ */
+@Remote read(): GatewayStatus
+
+/**
+ * Probe the gateway now, sharing any probe already in flight.
+ * @returns the settled observation.
+ */
+@Remote refresh(): Promise<GatewayStatus>
+```
+
+Source: [`packages/api/gateway-status/src/index.ts`](../../packages/api/gateway-status/src/index.ts)
+
 <a id="authorization-events"></a>
 
 ### `authorization/*` events

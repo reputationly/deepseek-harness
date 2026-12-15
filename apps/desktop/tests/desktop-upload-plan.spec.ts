@@ -366,15 +366,15 @@ describe('desktop upload plan', () => {
       environment: { ...stablePaths.environment, DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' },
     })
     expect(toNightly.artifacts.map(artifact => artifact.key)).toEqual([
-      'dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.dmg',
-      'dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.zip',
-      'dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.zip.blockmap',
+      'dsh-desk/bin/mac-arm64/suanli-assistant-1.2.3-rc.1-mac-arm64.dmg',
+      'dsh-desk/bin/mac-arm64/suanli-assistant-1.2.3-rc.1-mac-arm64.zip',
+      'dsh-desk/bin/mac-arm64/suanli-assistant-1.2.3-rc.1-mac-arm64.zip.blockmap',
       'dsh-desk/feeds/mac-arm64/nightly-mac.yml',
     ])
     expect(load(toNightly.artifacts[3]!.contents!)).toMatchObject({
       version: '1.2.3-rc.1',
       stagingPercentage: 25,
-      files: [{ url: 'https://download.deepseek.com/dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.zip' }],
+      files: [{ url: 'https://download.deepseek.com/dsh-desk/bin/mac-arm64/suanli-assistant-1.2.3-rc.1-mac-arm64.zip' }],
     })
     await expect(createDesktopUploadPlan('mac-arm64', {
       ...stablePaths,

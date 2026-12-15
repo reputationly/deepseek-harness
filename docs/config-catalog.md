@@ -243,6 +243,27 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-gateway -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-gateway-status -->
+<a id="deepseek-aidsh-api-gateway-status"></a>
+
+## `@deepseek-ai/dsh-api-gateway-status`
+
+- `inject`: `credentials` · `typert`
+- `source`: [`packages/api/gateway-status/src/index.ts`](../packages/api/gateway-status/src/index.ts)
+
+```ts config-catalog
+/** Gateway health policy: the endpoint to ask and the credential that authorizes the question. */
+export interface Config {
+  /** Gateway root that already carries its API prefix, the same endpoint model calls use. */
+  readonly baseURL: string
+  /** Credential reference holding the key; resolved at every probe. */
+  readonly apiKeyEnv: string
+  /** Request budget per probe, in milliseconds (default 8000). */
+  readonly timeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-gateway-status -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-job-controller -->
 <a id="deepseek-aidsh-api-job-controller"></a>
 
@@ -456,6 +477,31 @@ export interface AppCastClientConfig {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-app-cast -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-assistant-feedback -->
+<a id="deepseek-aidsh-assistant-feedback"></a>
+
+## `@deepseek-ai/dsh-assistant-feedback`
+
+- `inject`: `credentials` · `sessions` · `typert`
+- `source`: [`packages/feedback/assistant-feedback/src/index.ts`](../packages/feedback/assistant-feedback/src/index.ts)
+
+```ts config-catalog
+/** Where submissions go and how much conversation they may carry. */
+export interface Config {
+  /** Gateway root that carries its API prefix; the feedback endpoint is derived from it. */
+  readonly baseURL: string
+  /** Credential reference holding the gateway key; resolved at every submission. */
+  readonly apiKeyEnv: string
+  /** Request budget per submission, in milliseconds. */
+  readonly timeoutMs?: number
+  /** Serialized byte ceiling for the attached snapshot. */
+  readonly maxContextBytes?: number
+  /** Newest turns kept before the byte ceiling applies. */
+  readonly maxTurns?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-assistant-feedback -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-attachment-local -->
 <a id="deepseek-aidsh-attachment-local"></a>
@@ -2076,6 +2122,8 @@ export interface Config {
   maxResponseBytes: number
   /** Minimum interval between intermediate download progress notifications. */
   progressIntervalMs: number
+  /** Download and verify resources in the background when the plugin starts, without blocking activation. */
+  prepareOnStart: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-experimental-speech-to-text-sensevoice -->
@@ -2923,6 +2971,18 @@ export interface Config extends Omit<ProtocolConfig, 'models'>, ModelListingConf
 export interface Config extends ProtocolConfig, ModelListingConfig {
   /** Credential reference resolved per request; defaults to DEEPSEEK_API_KEY. */
   apiKeyEnv: Volatile<string>
+  /** Provider name shown in model menus and settings; defaults to DeepSeek. */
+  displayName: string
+  /**
+   * Path of the model listing on this endpoint (default `/models`). A gateway that serves an
+   * OpenAI-compatible API under a prefix answers at `/v1/models`.
+   */
+  modelsPath: string
+  /**
+   * Follow the endpoint's listing even off the official origin. Off by default because a
+   * third-party endpoint's catalog is only authoritative for its own models.
+   */
+  followListing: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-deepseek-api-key -->
@@ -4972,6 +5032,62 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-storage-sqlite -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-suanli-media-tasks -->
+<a id="deepseek-aidsh-suanli-media-tasks"></a>
+
+## `@deepseek-ai/dsh-suanli-media-tasks`
+
+- `inject`: `credentials` · `typert`
+- `source`: [`packages/llm/suanli-media-tasks/src/index.ts`](../packages/llm/suanli-media-tasks/src/index.ts)
+
+```ts config-catalog
+/** Deployment facts one generation call needs. */
+export interface Config {
+  /** Gateway root that already carries its API prefix. */
+  readonly baseURL: string
+  /** Credential reference holding the gateway key. */
+  readonly apiKeyEnv: string
+  /** Image collection path (default `/v1/images/generations`). */
+  readonly imagesPath?: string
+  /** Video and music collection path (default `/v1/videos`). */
+  readonly videosPath?: string
+  /** Request budget of one task-transport call, in milliseconds. */
+  readonly timeoutMs?: number
+  /** Request budget of one image call, in milliseconds; image generation blocks until the file exists. */
+  readonly imagesTimeoutMs?: number
+  /** Interval between two status reads, in milliseconds. */
+  readonly pollIntervalMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-suanli-media-tasks -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-suanli-model-catalog -->
+<a id="deepseek-aidsh-suanli-model-catalog"></a>
+
+## `@deepseek-ai/dsh-suanli-model-catalog`
+
+- `inject`: `credentials` · `settings` · `typert`
+- `source`: [`packages/llm/suanli-model-catalog/src/index.ts`](../packages/llm/suanli-model-catalog/src/index.ts)
+
+```ts config-catalog
+/** Catalog source policy: which gateway answers, which key authorizes it, and who receives the result. */
+export interface Config {
+  /** Gateway origin or root that already carries its API prefix. */
+  readonly baseURL: string
+  /** Credential reference holding the gateway key. */
+  readonly apiKeyEnv: string
+  /** Settings entry whose `models` field receives the catalog (default `llm-deepseek`). */
+  readonly settingsNamespace?: string
+  /** Provider id whose catalog-changed event the browser follows (default `deepseek-official`). */
+  readonly provider?: string
+  /** Path of the Hilo model catalog on the gateway origin (default `/api/v1/models/catalog`). */
+  readonly catalogPath?: string
+  /** Request budget of one catalog read, in milliseconds. */
+  readonly timeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-suanli-model-catalog -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent -->
 <a id="deepseek-aidsh-subagent"></a>
 
@@ -5202,8 +5318,14 @@ export interface Config {
 ```ts config-catalog
 /** Plugin config: the deployment-authored fragment of the system prompt (see {@link Config.personaPrefix} for its contract). */
 export interface Config {
-  /** Include the fixed DeepSeek Harness identity before the deployment persona (default true). */
+  /** Include the fixed harness identity before the deployment persona (default true). */
   includeHarnessIdentity?: boolean
+  /**
+   * Product name the harness identity sentence credits (default `蒜狸小助手`).
+   * A deployment shipping another product name restates it here; the sentence around
+   * the name stays fixed so presets and snapshots compare one shape.
+   */
+  identityBrand?: string
   /** Include optional runtime-context snapshots in model history (default true); required context remains. */
   includeRuntimeContext?: boolean
   /**
@@ -6626,6 +6748,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-approval` | — | [`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-attachment` | — | [`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-brand-official` | — | [`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-brand-suanli` | — | [`packages/client/ui-brand-suanli/src/index.ts`](../packages/client/ui-brand-suanli/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-chat` | — | [`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-commands` | — | [`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-connector-account` | — | [`packages/client/ui-connector-account/src/index.ts`](../packages/client/ui-connector-account/src/index.ts) |
@@ -6642,6 +6765,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-exec-host` | — | [`packages/experimental/client-ui-exec-host/src/index.ts`](../packages/experimental/client-ui-exec-host/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-actions` | — | [`packages/client/ui-file-actions/src/index.ts`](../packages/client/ui-file-actions/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-drag` | — | [`packages/client/ui-file-drag/src/index.ts`](../packages/client/ui-file-drag/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-gateway-status` | — | [`packages/client/ui-gateway-status/src/index.ts`](../packages/client/ui-gateway-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-goal` | — | [`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-im-connector` | `imConnector` | [`packages/experimental/client-ui-im-connector/src/index.ts`](../packages/experimental/client-ui-im-connector/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-input-trigger` | — | [`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts) |
@@ -6735,6 +6859,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-shared-texture` | — | [`packages/shared-texture/shared-texture/src/index.ts`](../packages/shared-texture/shared-texture/src/index.ts) |
 | `@deepseek-ai/dsh-skill-badge` | `skills` | [`packages/experimental/skill-badge/src/index.ts`](../packages/experimental/skill-badge/src/index.ts) |
 | `@deepseek-ai/dsh-storage` | — | [`packages/storage/storage/src/index.ts`](../packages/storage/storage/src/index.ts) |
+| `@deepseek-ai/dsh-suanli-media-tools` | `tools` · `systemPrompt` · `fs` · `suanliModels` · `suanliMedia` · `userQuestions` · `workingDirectory` · `sessionProjections` | [`packages/llm/suanli-media-tools/src/index.ts`](../packages/llm/suanli-media-tools/src/index.ts) |
 | `@deepseek-ai/dsh-subprocess-local` | — | [`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts) |
 | `@deepseek-ai/dsh-subprocess-ssh` | `ssh` | [`packages/ssh/subprocess-ssh/src/index.ts`](../packages/ssh/subprocess-ssh/src/index.ts) |
 | `@deepseek-ai/dsh-terminal` | — | [`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts) |
@@ -6847,6 +6972,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@deepseek-ai/dsh-session-snapshot` | — | [`packages/test-support/session-snapshot/src/index.ts`](../packages/test-support/session-snapshot/src/index.ts) |
 | `@deepseek-ai/dsh-session-telemetry` | — | [`packages/session/session-telemetry/src/index.ts`](../packages/session/session-telemetry/src/index.ts) |
 | `@deepseek-ai/dsh-session-title-llm` | — | [`packages/session/session-title-llm/src/index.ts`](../packages/session/session-title-llm/src/index.ts) |
+| `@deepseek-ai/dsh-slide` | — | [`packages/document/slide/src/index.ts`](../packages/document/slide/src/index.ts) |
 | `@deepseek-ai/dsh-ssh-helper-runtime` | — | [`packages/ssh/ssh-helper-runtime/src/index.ts`](../packages/ssh/ssh-helper-runtime/src/index.ts) |
 | `@deepseek-ai/dsh-timeout` | — | [`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts) |
 | `@deepseek-ai/dsh-tool-testkit` | — | [`packages/test-support/tool-testkit/src/index.ts`](../packages/test-support/tool-testkit/src/index.ts) |

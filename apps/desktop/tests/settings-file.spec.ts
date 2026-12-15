@@ -83,7 +83,7 @@ it('patches power while preserving updates and unknown fields, and updates while
   })
   await file.saveUpdates({ channel: 'nightly' })
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
-    other: { keep: true }, updates: { channel: 'nightly', future: 2 }, power: { futurePower: 'yes', preventSleep: true },
+    version: '1', other: { keep: true }, updates: { channel: 'nightly', future: 2 }, power: { futurePower: 'yes', preventSleep: true },
   })
 })
 

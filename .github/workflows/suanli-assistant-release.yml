@@ -22,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
 jobs:
   prepare:
     runs-on: ubuntu-latest

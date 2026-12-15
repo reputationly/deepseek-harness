@@ -2,7 +2,7 @@
 /** The generate_image card: running, generated, cancelled, failed, and its actions. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { GenerateImageCard, type GenerateImageCardProps } from '../src/client/GenerateImageCard.tsx'
 import { imageResultOf } from '../src/client/image-result.ts'
 import { zh } from '../src/client/locales.ts'

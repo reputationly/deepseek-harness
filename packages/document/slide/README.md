@@ -13,6 +13,17 @@ The slide studio turns a request such as "make me a 10-page product launch deck"
 
 -----
 
+## Table of Contents
+
+- [Use this package](#use-this-package)
+- [Understand the implementation](#understand-the-implementation)
+- [Further Exploration](#further-exploration)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
+
+-----
+
 <a id="use-this-package"></a>
 ## Use this package
 
@@ -172,4 +183,13 @@ The catalog line is synthesized from the skill list, so it is prefix-stable whil
 - **Panel copy is package-local** — user-facing strings live in [`src/client/locale.ts`](src/client/locale.ts) as inline Chinese and English tables. `verify-client-ui-i18n` accepts that package-owned dictionary, but the repository's shared locale resources and their eight languages do not apply yet, so adding a language means editing that table by hand.
 - **The browser half has no per-file coverage** — `src/client/*` is excluded from `test:coverage` (marked `TODO(gui)`) until the client test lane can drive a sidebar tab, an iframe preview, and the live deck gallery. The Host and shared halves stay under the per-file gate.
 - **Invocations are hand-authored descriptors** — `ctx.typert.register` keeps working, but the workspace Typert generator does not see these methods, so the package exports no `./typert` or `./remote` artifact and a moving `@Remote` migration has to rewrite `src/shared/remote-contract.ts` together with `src/host/service.ts`.
-- **No tool-catalog entries yet** — this row is not part of a shipped bundle, so [`docs/tool-catalog.md`](../../../docs/tool-catalog.md) has no anchored section for the four tools; mount it through a bundle before writing prose that links there.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+None.
+
+</details>

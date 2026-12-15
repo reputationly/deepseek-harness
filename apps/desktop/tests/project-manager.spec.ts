@@ -121,12 +121,12 @@ describe('desktop external plugin profile', () => {
     }
     expect(manifest.dependencies.plugin).toBe('1.0.0')
     expect(manifest.dsh.profile.bundles).not.toContain('plugin')
-    expect(manifest.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-slide'])
+    expect(manifest.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-slide', '@deepseek-ai/dsh-desktop-host'])
     await manager.applyRelease()
     // The one-time selection is already recorded, so recovery leaves the optional bundles off.
     expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
       dsh: { profile: { bundles: string[] } }
-    }).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-slide'])
+    }).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-slide', '@deepseek-ai/dsh-desktop-host'])
     expect(readFileSync(patch, 'utf8')).toContain('[]')
   })
 
@@ -170,7 +170,8 @@ describe('desktop external plugin profile', () => {
       '@deepseek-ai/dsh-slide',
     ]
     const shipped = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...adopted]
-    expect(bundles()).toEqual(shipped)
+    const host = '@deepseek-ai/dsh-desktop-host'
+    expect(bundles()).toEqual([...shipped, host])
     // An earlier release left a customized list and no record.
     seedPlugin(manager)
     const manifest = JSON.parse(readFileSync(path, 'utf8')) as { dsh: { profile: { bundles: string[] } } }
@@ -178,12 +179,12 @@ describe('desktop external plugin profile', () => {
     writeFileSync(path, JSON.stringify(manifest))
     unlinkSync(record)
     await manager.applyRelease()
-    expect(bundles()).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'plugin', ...adopted])
+    expect(bundles()).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', host, 'plugin', ...adopted])
     // Switching them off is kept across launches.
     manifest.dsh.profile.bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'plugin']
     writeFileSync(path, JSON.stringify(manifest))
     await manager.applyRelease()
-    expect(bundles()).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'plugin'])
+    expect(bundles()).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'plugin'])
     expect(JSON.parse(readFileSync(record, 'utf8'))).toEqual({ schemaVersion: 1, offered: shipped })
   })
 

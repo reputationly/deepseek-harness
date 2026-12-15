@@ -1,6 +1,6 @@
 /** Locked gateway-key card for the Suanli model settings page. */
 import { useEffect, useState, type ReactNode } from 'react'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { GatewayStatusKey } from './locales.ts'
 import css from './LockedKeyCard.module.css'
 

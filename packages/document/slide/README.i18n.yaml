@@ -9,8 +9,11 @@
   en: baa41189358afd45
   zh: b855a2fbd946344e
 /deepseek-ai-dsh-slide/summary:
-  en: e0269d97bc674e2d
-  zh: bd76a2a7ba35f642
+  en: 9f14e32e986ff9d6
+  zh: 6cfa015c7c54efe5
+/deepseek-ai-dsh-slide/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
 /deepseek-ai-dsh-slide/use-this-package:
   en: 6b4059014044b984
   zh: b291aeb672d34cc0
@@ -90,5 +93,8 @@
   en: eff8298bc810bb13
   zh: 6429eaf6372b9417
 /deepseek-ai-dsh-slide/known-limitations-and-deferred-work:
-  en: 038281671c38b5c5
-  zh: f2b853fcdf243b0f
+  en: aaa84b2be20d3959
+  zh: 263f6b4fce8d1b39
+/deepseek-ai-dsh-slide/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

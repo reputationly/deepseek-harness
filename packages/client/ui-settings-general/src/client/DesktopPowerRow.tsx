@@ -1,6 +1,6 @@
 /** Desktop keep-awake preference; the shell owns blocking and persistence. */
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DesktopPowerSource } from './desktop-power-source.ts'
 import css from './DesktopPowerRow.module.css'
 

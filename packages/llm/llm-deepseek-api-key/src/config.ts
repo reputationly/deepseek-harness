@@ -18,7 +18,7 @@ const OFFICIAL_ORIGIN = new URL(PUBLIC_BASE_URL).origin
 export interface Config extends ProtocolConfig, ModelListingConfig {
   /** Credential reference resolved per request; defaults to DEEPSEEK_API_KEY. */
   apiKeyEnv: Volatile<string>
-  /** Provider name shown in model menus and settings; defaults to DeepSeek. */
+  /** Provider name shown in model menus and settings; defaults to DeepSeek API. */
   displayName: string
   /**
    * Path of the model listing on this endpoint (default `/models`). A gateway that serves an
@@ -35,7 +35,7 @@ export const Config = z.object({
   ...deepSeekConfigFields,
   ...modelListingConfigFields,
   apiKeyEnv: z.string().role('credential-ref').default('DEEPSEEK_API_KEY').volatile(),
-  displayName: z.string().min(1).default('DeepSeek'),
+  displayName: z.string().min(1).default('DeepSeek API'),
   modelsPath: z.string().pattern(/^\//u).default(DEFAULT_MODELS_PATH),
   followListing: z.boolean().default(false),
 })

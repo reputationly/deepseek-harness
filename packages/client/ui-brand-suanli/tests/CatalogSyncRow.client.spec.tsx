@@ -2,7 +2,7 @@
 /** The catalog-sync row: one button, one outcome line, and the copy each outcome shows. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { CatalogSyncRow, type CatalogSyncOutcome } from '../src/client/CatalogSyncRow.tsx'
 import { en } from '../src/client/locales.ts'
 

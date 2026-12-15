@@ -25,6 +25,7 @@
 | `@deepseek-ai/dsh-plugin-market` | `plugin_market` | `ctx.tools`, `ctx.pluginMarket` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-mcp-resources` | `list_mcp_resource_templates`, `list_mcp_resources`, `read_mcp_resource` | `ctx.tools`, `ctx.mcpResources` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-experimental-browser-use-stagehand-native` | `stagehand_act`、`stagehand_extract`、`stagehand_navigate`、`stagehand_observe`、`stagehand_screenshot`、`stagehand_tabs` | `ctx.browserUse`、`ctx.agents`、`ctx.tools`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | - |
+| `@deepseek-ai/dsh-suanli-media-tools` | `generate_image`、`generate_music`、`generate_speech`、`generate_video` | `ctx.tools`、`ctx.fs`、`ctx.suanliModels`、`ctx.suanliMedia`、`ctx.userQuestions`、`ctx.workingDirectory` | `tool/call`、`tool/result`、`user-questions/request` | - | - |
 | `@deepseek-ai/dsh-tool-ask-user` | `ask_user_question` | `ctx.tools`、`ctx.userQuestions` | `tool/call`、`tool/result after an answer or timeout`、`late user/message` | - | ask_user_question 默认保持原有阻塞行为；设置 `mode: timed` 后才启用前台超时与 pending 结果，同时问题仍可回答；timed 模式内 `timeout: -1` 让本次调用无限期阻塞。 |
 | `@deepseek-ai/dsh-tool-registry-ptc` | `run_code` | `ctx.workingDirectory (Agent executions)`、`ctx.tools`、`ctx.ptcRuntime`、`ctx.systemPrompt` | `tool/call`、`one tool/ptc-dispatch-start + tool/ptc-dispatch pair per bridged sub-call`、`tool/result` | - | PTC 根注册表只向模型公开 run_code，并在生成的 TypeScript SDK 中声明其作用域提供的其他工具。程序绑定按提交顺序进入共享的受守卫工具流水线；并行安全的函数体最多重叠 maxParallelSubCalls 个，嵌套结果保持与外层程序关联。最终超时时间与 maxSubCallsPerMinute 决定调用总额度；超限会终止程序。 |
 | `@deepseek-ai/dsh-plan-mode` | `exit_plan_mode` | `ctx.tools`、`ctx.systemPrompt`、`ctx.agents`、`ctx.userQuestions (execution time, opportunistic)` | `tool/call`、`plan/mode inactive on an approved review`、`tool/result` | - | 规划未激活时，exit_plan_mode 仍保留在面向模型的 schema 中，这样状态转换不会在规划策略变更之外额外造成工具目录变动。其执行路径会拒绝规划模式之外的调用；在规划模式下，它通过用户交互 seam 提交计划（批准／根据反馈继续规划），批准后会在步骤边界记录规划模式已停用。 |
@@ -764,6 +765,160 @@ dsh-web-app bundle 以禁用行挂载本包；Web Session controller 负责激�
 来源：[`packages/experimental/browser-use-stagehand-native/src/index.ts`](../packages/experimental/browser-use-stagehand-native/src/index.ts)
 
 <a id="deepseek-aidsh-tool-ask-user"></a>
+
+<a id="deepseek-aidsh-suanli-media-tools"></a>
+
+## `@deepseek-ai/dsh-suanli-media-tools`
+
+### `generate_image`
+
+根据文字描述生成图片，可选用参考图引导。用户给出宽高比和分辨率时传入用户原话（例如「竖屏」「4K」），没给就省略。缺少或不支持的参数由工具向用户询问，不要先问。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "What the image shows, in the user's language."
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "description": "Aspect ratio in the user's words, such as \"16:9\" or \"竖屏\". Omit when the user gave none."
+    },
+    "resolution": {
+      "type": "string",
+      "description": "Resolution in the user's words, such as \"2K\" or \"4K\". Omit when the user gave none."
+    },
+    "reference_images": {
+      "type": "array",
+      "description": "Workspace paths of images the result should follow.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "count": {
+      "type": "integer",
+      "description": "How many images, 1 to 4. Defaults to 1."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+源码： [`packages/llm/suanli-media-tools/src/index.ts`](../packages/llm/suanli-media-tools/src/index.ts)
+
+### `generate_music`
+
+生成一段音乐，按风格和情绪描述，可附歌词。只有用户说了是否带人声时才传 instrumental；没说由工具询问，不要先问。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "Style, mood, instruments, and tempo, in the user's language."
+    },
+    "lyrics": {
+      "type": "string",
+      "description": "Lyrics the user wrote or asked for; omit for an instrumental piece."
+    },
+    "instrumental": {
+      "type": "boolean",
+      "description": "true for no vocals, false for a song, when the user said so. Omit otherwise."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+源码： [`packages/llm/suanli-media-tools/src/index.ts`](../packages/llm/suanli-media-tools/src/index.ts)
+
+### `generate_speech`
+
+把文本朗读出来，保存为工作区里的语音音频。传入要朗读的原文，用户说了音色时传入用户原话；缺少或不支持的音色由工具向用户询问。结果是用户在对话里播放的音频文件。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "The exact text to read aloud."
+    },
+    "voice": {
+      "type": "string",
+      "description": "Voice the user named, in their own words. Omit otherwise."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+源码： [`packages/llm/suanli-media-tools/src/index.ts`](../packages/llm/suanli-media-tools/src/index.ts)
+
+### `generate_video`
+
+根据文字描述生成视频片段，可选用工作区里的首帧（及尾帧）或参考图，也可以续写工作区里的视频。用户给出宽高比、分辨率、时长和声音时传入用户原话（例如「竖屏」「2K」、10、true），没给就省略。缺少或不支持的参数由工具向用户询问，不要先问。渲染需要数分钟，只调用一次。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "What the clip shows and how it moves, in the user's language."
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "description": "Aspect ratio in the user's words, such as \"9:16\" or \"竖屏\". Omit when the user gave none."
+    },
+    "resolution": {
+      "type": "string",
+      "description": "Resolution in the user's words, such as \"2K\". Omit when the user gave none."
+    },
+    "duration_seconds": {
+      "type": "number",
+      "description": "Length in seconds the user asked for. Omit when the user gave none."
+    },
+    "with_audio": {
+      "type": "boolean",
+      "description": "Whether the clip has sound, when the user said so. Omit otherwise."
+    },
+    "first_frame": {
+      "type": "string",
+      "description": "Workspace path of the image the clip starts from."
+    },
+    "last_frame": {
+      "type": "string",
+      "description": "Workspace path of the image the clip ends on; needs first_frame."
+    },
+    "reference_images": {
+      "type": "array",
+      "description": "Workspace paths of images whose subjects or style the clip should follow; not combined with frames.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_video": {
+      "type": "string",
+      "description": "Workspace path of a clip to continue; duration_seconds is then the total length. Not combined with images."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+源码： [`packages/llm/suanli-media-tools/src/index.ts`](../packages/llm/suanli-media-tools/src/index.ts)
 
 ## `@deepseek-ai/dsh-tool-ask-user`
 

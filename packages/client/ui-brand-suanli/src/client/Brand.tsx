@@ -1,5 +1,5 @@
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import markUrl from './assets/suanli-mark.png'
 import { ConnectionPill, type GatewayStatusFace } from './ConnectionPill.tsx'
 import css from './Brand.module.css'

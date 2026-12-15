@@ -69,7 +69,7 @@ ctx.on('user-questions/request', async (request) => {
 try {
   const deadline = Date.now() + 10_000
   while (ctx.tools.get('generate_image') === undefined && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50))
-  const schema = ctx.tools.schemas().find(tool => tool.name === 'generate_image')
+  const schema = ctx.tools.getAll().find(tool => tool.name === 'generate_image')
   const result = await executeToolFixture(ctx, {
     signal: new AbortController().signal,
     callId: ToolCallId('loader-image'),

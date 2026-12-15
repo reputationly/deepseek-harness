@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 import type {
   BrandAssetsResult,
@@ -442,7 +443,7 @@ export function SlideTab({
                   <ChevronDownIcon size={12} />
                 </button>
                 {deckMenuOpen && (
-                  <div className="os-deck-menu" role="menu">
+                  <MenuSurface className="os-deck-menu" role="menu">
                     {decks.map(d => (
                       <button
                         key={d.id}
@@ -469,7 +470,7 @@ export function SlideTab({
                         </span>
                       </button>
                     ))}
-                  </div>
+                  </MenuSurface>
                 )}
               </div>
             )}

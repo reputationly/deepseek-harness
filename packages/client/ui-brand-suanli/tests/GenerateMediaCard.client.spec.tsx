@@ -2,7 +2,7 @@
 /** The generate_video / generate_music card: running, generated, failed, playback on demand, and its actions. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { GenerateMediaCard, type GenerateMediaCardProps } from '../src/client/GenerateMediaCard.tsx'
 import { zh } from '../src/client/locales.ts'
 

@@ -33,6 +33,9 @@ llm 组提供 harness 的模型调用能力：一个提供方无关的服务，�
 | [`plugin-package-inventory-deepseek/`](plugin-package-inventory-deepseek/README.zh.md) | 为官方 DeepSeek 请求贡献当前启用的 Loader 包清单 | 贡献 `dsh_plugin_packages` |
 | [`llm-retry/`](llm-retry/README.zh.md) | 在持久 agent 步骤边界上按各提供方策略重试失败的模型请求 | 监听 `agent/request-error` |
 | [`token-meter/`](token-meter/README.zh.md) | 用固定启发式规则从持久会话日志测量请求与上下文压力 | `ctx.tokenMeter` |
+| [`suanli-model-catalog/`](suanli-model-catalog/README.zh.md) | 读取部署网关的模型列表与能力目录，为生成工作台提供条目与角色 | `ctx.suanliModels` |
+| [`suanli-media-tasks/`](suanli-media-tasks/README.zh.md) | 提交、轮询、取消并下载网关的图像、视频与音乐生成任务 | `ctx.suanliMedia` |
+| [`suanli-media-tools/`](suanli-media-tools/README.zh.md) | 通过用户选择的部署模型生成图像、视频、音乐与语音并保存到 generated/ 的聊天工具 | — |
 
 -----
 

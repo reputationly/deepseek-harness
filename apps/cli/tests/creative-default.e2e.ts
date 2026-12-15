@@ -5,7 +5,8 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
+import { BrowserAuth } from '@deepseek-ai/dsh-host-authentication-token/src/browser-auth.ts'
 import type { ProfileContext } from '@deepseek-ai/dsh-app-boot'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -42,7 +43,7 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Default 创作 
     const profile = app.loadProfileDirectory('creative-test', directory, installAnchor)
     const profileContext: ProfileContext = {
       name: 'web', dir: directory, patchPath: profile.patchPath, installAnchor, cwd: workspace, home,
-      startedBundles: profile.layers.map(layer => layer.packageName), overlays: [], telemetryDisabledEnv: '1',
+      startedBundles: profile.layers.map(layer => layer.packageName), overlayPaths: [], telemetryDisabledEnv: '1',
     }
     const resolution = await app.createRuntimeResolution({ installAnchor, home, profile })
     const listeners = new Set<() => void>()
@@ -78,7 +79,8 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Default 创作 
   async function catalog(): Promise<{ signedIn: string; anonymous: number }> {
     await expect.poll(() => ctx.webServer.port, { timeout: 30_000 }).toBeDefined()
     const origin = `http://127.0.0.1:${String(ctx.webServer.port)}`
-    const login = await fetch(ctx.connection.authenticatedUrl(origin), { redirect: 'manual' })
+    const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, 30)
+    const login = await fetch(auth.authenticatedUrl(origin), { redirect: 'manual' })
     await login.body?.cancel()
     const cookie = login.headers.getSetCookie().map(value => value.split(';')[0]).join('; ')
     expect(cookie).not.toBe('')

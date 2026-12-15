@@ -42,7 +42,7 @@ async function develop(platform: 'darwin' | 'win32', skipBuild = false) {
   host.argv = ['node', 'dev.ts', ...(skipBuild ? ['--skip-build'] : [])]
   vi.stubGlobal('process', {
     ...host, platform, arch: 'x64', exitCode: undefined,
-    env: { ...process.env, npm_execpath: 'fixture-pnpm.cjs' },
+    env: { ...process.env, npm_execpath: 'fixture-pnpm.cjs', DSH_HOME: '/tmp/dsh-dev-spec-home' },
   })
   const log = vi.spyOn(console, 'log').mockImplementation(() => {})
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -63,7 +63,7 @@ async function develop(platform: 'darwin' | 'win32', skipBuild = false) {
 it.each(['darwin', 'win32'] as const)('builds the native addons before launching the %s development runtime', async (platform) => {
   const { calls } = await develop(platform)
   expect(calls.slice(0, -1).map(call => call[1])).toEqual([
-    ['fixture-pnpm.cjs', 'run', 'build:artifacts'],
+    ['fixture-pnpm.cjs', 'run', 'build:artifacts', '--profile', 'local'],
     ['fixture-pnpm.cjs', 'run', 'build'],
     ['fixture-pnpm.cjs', 'run', 'build:native'],
     // macOS takes the capture helper from the Computer Use helper application, which builds its own copy.

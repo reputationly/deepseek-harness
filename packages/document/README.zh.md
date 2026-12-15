@@ -28,6 +28,7 @@ kind: "package-group"
 |---|---|---|
 | [office-kit](office-kit/README.zh.md) | 将已授权 Office 字节转换为完整 PDF、PNG 图片、转换后的文件和重算后的工作簿，并提供有界队列和缓存；提供方自行解析 Kit 入口、引擎清单和 ASAR 解包后的引擎路径 | `ctx.officeKit` |
 | [tool-document](tool-document/README.zh.md) | 加载 Office 技能后声明的 `document_render`、`document_convert` 和 `document_recalculate`：在工具结果中把页面渲染为图片、转换文档、重算工作簿 | — |
+| [slide](slide/README.zh.md) | 幻灯片工作室：设计稿、可编辑 HTML 与原生 PPTX、预览面板及随包技能 | `ctx.slide` |
 
 -----
 

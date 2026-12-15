@@ -109,6 +109,8 @@ kind: "package-group"
 | [`ui-context-menu/`](ui-context-menu/README.zh.md) | 带捕获目标的类型化、可由插件扩展的右键上下文菜单 | `ctx.contextMenus` |
 | [`ui-file-actions/`](ui-file-actions/README.zh.md) | Web 与 Desktop 的原始文件下载/另存及图片剪贴板操作 | `ctx.fileActions` |
 | [`ui-file-drag/`](ui-file-drag/README.zh.md) | 应用作用域内的文件拖放传递与本地化失败反馈 | `ctx.fileDrag` |
+| [`ui-brand-suanli/`](ui-brand-suanli/README.zh.md) | 为侧栏与空白主页提供蒜狸产品标志、文字标识与主视觉。 | — |
+| [`ui-gateway-status/`](ui-gateway-status/README.zh.md) | 展示侧栏页脚的模型网关连接灯，以及来自 Host `gatewayStatus` Remote 的失败原因。 | — |
 
 -----
 

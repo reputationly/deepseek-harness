@@ -28,7 +28,7 @@
   width: 100%;
   max-width: 480px;
   max-height: 60vh;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: #000;
 }
 

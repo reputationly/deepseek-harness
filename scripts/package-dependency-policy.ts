@@ -131,7 +131,8 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   // The tool registry and every subclass rely on `instanceof` against one HarnessError class.
   '@deepseek-ai/dsh-error': ['HarnessError'],
   // The Remote plugin uses the injected credential service; its key helper follows that peer.
-  '@deepseek-ai/dsh-credentials': ['credentialKey'],
+  // The Remote plugin uses the injected credential service; the slide studio builds the installed service's branded ref.
+  '@deepseek-ai/dsh-credentials': ['credentialKey', 'credentialRef'],
   // The two login issuers share the directory's display fields and requested browser hints.
   '@deepseek-ai/dsh-device-hub/identity': ['newDeviceId', 'readBrowserDeviceDetails', 'BROWSER_DEVICE_HINTS'],
   // `instanceof` checks need the translator's own class instance.
@@ -173,15 +174,9 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-timeout': ['deadline', 'timeoutOf'],
   // Imported web tool results must render exactly like the installed web tools' results and cards.
   '@deepseek-ai/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
-  // The slide studio's Host half builds the credential reference the installed credential service
-  // resolves, so both sides must share one branded-ref implementation.
-  '@deepseek-ai/dsh-credentials': ['credentialRef'],
   // Its bundled skill provider ranks against the installed skill registry's ordering, which a
   // duplicated module would not preserve.
   '@deepseek-ai/dsh-skill': ['BUNDLED_SKILL_RANK'],
-  // Tool definitions register into the installed tool registry, which consumes `defineTool`
-  // declarations built from its own module instance.
-  '@deepseek-ai/dsh-tools': ['defineTool'],
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */

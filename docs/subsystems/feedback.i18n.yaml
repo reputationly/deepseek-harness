@@ -26,6 +26,9 @@
 /message-feedback/boundaries-and-limitations:
   en: 3bf794d8f4e6213d
   zh: a771a39ffa7efad0
+/message-feedback/gateway-feedback-relay:
+  en: 96a23f007130c187
+  zh: 92a387a71efac057
 /message-feedback/feedback-in-exported-session-logs:
   en: 549693b42be53a50
   zh: 74259b9617eb1652

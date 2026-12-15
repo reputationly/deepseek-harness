@@ -1,5 +1,6 @@
 /** Approved packaging workflows and machine publication targets. */
 import { z } from 'zod'
+import { ARTIFACT_BASENAME } from './desktop-brand.mjs'
 
 /** Each target is produced by its own manually dispatched workflow. */
 export const desktopPackageWorkflows = {
@@ -19,9 +20,9 @@ export const desktopPublishTargetSchema = z.enum(['mac-arm64', 'mac-x64', 'win-x
  * @returns Versioned payload basename.
  */
 export function desktopUpdatePayloadFilename(version: string, target: keyof typeof desktopPackageWorkflows): string {
-  if (target === 'linux-x64') return `deepseek-harness-${version}-linux-x86_64.AppImage`
+  if (target === 'linux-x64') return `${ARTIFACT_BASENAME}-${version}-linux-x86_64.AppImage`
   const suffix = `${target}.${target === 'win-x64' ? 'exe' : 'zip'}`
-  return `deepseek-harness-${version}-${suffix}`
+  return `${ARTIFACT_BASENAME}-${version}-${suffix}`
 }
 
 /**

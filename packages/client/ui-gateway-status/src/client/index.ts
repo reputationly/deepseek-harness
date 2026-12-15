@@ -6,12 +6,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-api-gateway-status/remote'
 import type { GatewayStatus } from '@deepseek-ai/dsh-api-gateway-status/types'
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import { createElement, type ComponentProps } from 'react'
 import { ConnectionPill, type GatewayStatusFace } from './ConnectionPill.tsx'
 import { de, en, es, fr, ja, pt, ru, zh, type GatewayStatusKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Gateway connection light copy. */
     gatewayStatus: GatewayStatusKey
