@@ -64,7 +64,7 @@ const NS = 'feedback'
 const GENERAL_SUBMIT_DEADLINE_MS = 25_000
 
 /** Required services: the slot registry, the two Remote namespaces, and the copy. */
-export const inject = ['slots', 'remote', 'remote.messageFeedback', 'remote.sessionFeedback', 'locale']
+export const inject = ['slots', 'sessions', 'remote', 'remote.messageFeedback', 'remote.sessionFeedback', 'locale']
 
 /**
  * Client plugin body: the per-message feedback entry, the Session's dialog

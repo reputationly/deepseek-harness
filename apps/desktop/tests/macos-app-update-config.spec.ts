@@ -41,7 +41,7 @@ describe('macOS packaged updater configuration', () => {
     expect(createMacOSAppUpdateConfig(update, 'suanli-assistant-updater')).toEqual({
       provider: 'generic',
       url: update.publicUrl,
-      channel: 'nightly',
+      channel: 'stable',
       updaterCacheDirName: 'suanli-assistant-updater',
     })
     await writeMacOSAppUpdateConfig(paths.resourcesDir, update, 'suanli-assistant-updater')
@@ -50,8 +50,8 @@ describe('macOS packaged updater configuration', () => {
 
   it.each([
     ['missing', undefined],
-    ['wrong feed', 'provider: generic\nurl: https://wrong.example.com/\nchannel: nightly\nupdaterCacheDirName: fixture\n'],
-    ['missing cache directory', `provider: generic\nurl: ${update.publicUrl}\nchannel: nightly\n`],
+    ['wrong feed', 'provider: generic\nurl: https://wrong.example.com/\nchannel: stable\nupdaterCacheDirName: fixture\n'],
+    ['missing cache directory', `provider: generic\nurl: ${update.publicUrl}\nchannel: stable\n`],
   ] as const)('rejects %s updater configuration', async (_label, contents) => {
     const paths = await fixture()
     if (contents !== undefined) await writeFile(join(paths.resourcesDir, 'app-update.yml'), contents)
@@ -67,10 +67,10 @@ describe('macOS packaged updater configuration', () => {
 })
 
 
-it('seals stable into the macOS updater file and rejects a different expected channel', async () => {
+it.each(['nightly', 'develop'] as const)('seals %s into the macOS updater file and rejects a different expected channel', async (channel) => {
   const paths = await fixture()
-  const stable = resolveMacOSAppUpdateFeed([{ provider: 'generic', url: update.publicUrl, channel: 'stable' }])
-  await writeMacOSAppUpdateConfig(paths.resourcesDir, stable, 'fixture-updater')
-  await expect(verifyMacOSAppUpdateConfig(paths.appPath, stable)).resolves.toBeUndefined()
+  const nightly = resolveMacOSAppUpdateFeed([{ provider: 'generic', url: update.publicUrl, channel }])
+  await writeMacOSAppUpdateConfig(paths.resourcesDir, nightly, 'fixture-updater')
+  await expect(verifyMacOSAppUpdateConfig(paths.appPath, nightly)).resolves.toBeUndefined()
   await expect(verifyMacOSAppUpdateConfig(paths.appPath, update)).rejects.toThrow(/does not match/u)
 })

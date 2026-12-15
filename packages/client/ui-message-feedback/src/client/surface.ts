@@ -14,6 +14,13 @@ import type { AssistantFeedbackSubmitRequest } from '@deepseek-ai/dsh-assistant-
 import { MessageFeedbackController, describe, type MessageFeedbackActionResult } from './controller.ts'
 import { FeedbackDialogController } from './dialog.ts'
 
+declare module '@deepseek-ai/dsh-api-session-controller/client' {
+  interface SessionReferenceSourceMap {
+    /** Per-message feedback calls issued under a retained Session reference. */
+    messageFeedback: unknown
+  }
+}
+
 /**
  * Name the submitted draft members that the feedback site accepts.
  * @param entry - the trimmed text and the category, each present only when given.
@@ -36,24 +43,24 @@ export class FeedbackSurface {
    * @param sessionId - Session owning the transcript and the remark.
    */
   constructor(private readonly ctx: ClientContext, private readonly sessionId: SessionId) {
-    this.feedback = new MessageFeedbackController(ctx.remote.messageFeedback, sessionId)
+    this.feedback = new MessageFeedbackController(ctx.sessions, ctx.remote.messageFeedback, sessionId)
     this.dialog = new FeedbackDialogController(async (target, entry) => {
       const result = target.kind === 'message'
         ? await this.feedback.rate(target.messageId, target.rating, entry)
         : await this.recordSession(entry)
-      if (result.ok && target.kind === 'message') {
-        // The remark is durable locally; the site report must not hold the dialog open.
-        void this.report({ channel: 'rating', rating: target.rating === 'positive' ? 'like' : 'dislike', messageId: target.messageId, ...entryFields(entry) })
-          .catch(() => undefined)
-      } else if (result.ok) {
+      if (result.ok) {
         const fields = entryFields(entry)
-        await this.report(target.kind === 'message'
-          // The local verdict vocabulary is positive/negative; the site names like/dislike.
-          ? {
-            channel: 'rating', rating: target.rating === 'positive' ? 'like' : 'dislike',
+        if (target.kind === 'message') {
+          // The remark is durable locally; the site report must not hold the dialog open.
+          void this.report({
+            channel: 'rating',
+            // The local verdict vocabulary is positive/negative; the site names like/dislike.
+            rating: target.rating === 'positive' ? 'like' : 'dislike',
             messageId: target.messageId, ...fields,
-          }
-          : { channel: 'general', ...fields })
+          }).catch(() => undefined)
+        } else {
+          await this.report({ channel: 'general', ...fields })
+        }
       }
       return result
     })

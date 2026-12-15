@@ -11,6 +11,8 @@ import { developmentRuntimeDirectory, resolveDesktopBuildTarget } from './deskto
 import { prepareDevelopmentProject } from './development-project.ts'
 import { isIsolatedDevelopmentHome } from '../src/dev-home.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
+import { prepareDevelopmentState } from './development-state.ts'
+import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
@@ -70,11 +72,10 @@ async function launchElectron(): Promise<void> {
   if (requestedHome === undefined || requestedHome.trim() === '') {
     throw new Error('desktop development: set DSH_HOME to an isolated directory (mktemp -d) before launching; the default home is the user\'s own harness data')
   }
-  const home = resolve(requestedHome)
-  if (!isIsolatedDevelopmentHome(home)) {
-    throw new Error(`desktop development: DSH_HOME=${home} is outside the temporary roots this launcher accepts; point it at a scratch directory such as $(mktemp -d)`)
+  if (!isIsolatedDevelopmentHome(resolve(requestedHome))) {
+    throw new Error(`desktop development: DSH_HOME=${resolve(requestedHome)} is outside the temporary roots this launcher accepts; point it at a scratch directory such as $(mktemp -d)`)
   }
-  const userData = resolve(process.env.DSH_DESKTOP_USER_DATA_DIR ?? join(DEVELOPMENT_ROOT, 'electron-user-data'))
+  const { home, userData } = prepareDevelopmentState(APP_ROOT)
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     DSH_HOME: home,
@@ -106,6 +107,20 @@ async function main(): Promise<void> {
     // Same client profile as an unsigned product release, so the brand title and hidden model seat match.
     await runPackageScript('build:artifacts', REPOSITORY_ROOT, ['--profile', 'local'])
     await runPackageScript('build', APP_ROOT)
+    // Without a C++ toolchain, development uses the consumers' unavailable-addon fallbacks.
+    if (process.platform === 'darwin' || process.platform === 'win32') await runPackageScript('build:native', APP_ROOT).catch((error: unknown) => {
+      console.warn(`desktop development: shared-texture addons not built: ${error instanceof Error ? error.message : String(error)}`)
+    })
+    // On Windows the capture helper is Desktop's own child, loaded from its package directory; it builds in packaging's
+    // environment, the MSVC developer environment for this architecture. Without the helper, previews report it missing.
+    if (process.platform === 'win32') {
+      try {
+        await run(process.execPath, [join(REPOSITORY_ROOT, 'packages/computer-use/app-cast/native/build.mjs'), '--arch', process.arch],
+          REPOSITORY_ROOT, nativeBuildEnvironment(process.arch))
+      } catch (error) {
+        console.warn(`desktop development: application capture helper not built: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
   }
   for (const path of [
     join(APP_ROOT, 'lib', 'main.js'),

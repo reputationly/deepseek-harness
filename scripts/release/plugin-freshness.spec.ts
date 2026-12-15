@@ -7,7 +7,6 @@ const SHA_B = 'b'.repeat(40)
 const manifest = JSON.stringify({
   dependencies: {
     '@deepseek-ai/dsh-base': 'workspace:*',
-    '@michengai/dsh-im-connect': '1.0.46',
     '@q253595422/dsh-imagegen-video': `https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/${SHA_A}/q253595422-dsh-imagegen-video-1.35.0-suanli.2.tgz`,
     '@michengai/dsh-codex-pet': 'https://raw.githubusercontent.com/reputationly/dsh-codex-pet/dist/pet.tgz',
   },

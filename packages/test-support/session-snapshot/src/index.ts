@@ -89,6 +89,7 @@ export {
   type SessionFixtureFile,
 } from './session-files.ts'
 export {
+  assertUniqueSnapshotContents,
   formatSystemPromptSnapshot,
   formatToolSchemasSnapshot,
   fixtureContext,
@@ -105,6 +106,7 @@ export {
   stabilizeFixtureMessageIds,
   stabilizeRefreshLog,
   systemPromptPrecedesRequests,
+  type NamedSnapshotContent,
   type Scenario,
   type SnapshotSuiteOptions,
 } from './suite.ts'
