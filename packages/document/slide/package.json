@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-slide",
   "description": "Slide studio: deck gallery, editable HTML canvas preview, and native PPTX export, with its image gateway and bundled skill",
-  "version": "0.2.2-rc.5",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

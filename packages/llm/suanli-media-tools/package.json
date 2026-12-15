@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-suanli-media-tools",
   "description": "Chat generation tools that read the Hilo catalog, ask for missing or unsupported parameters, and save results into the session",
-  "version": "0.2.2-rc.5",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
