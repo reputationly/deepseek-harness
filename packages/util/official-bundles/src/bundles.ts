@@ -13,7 +13,8 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   },
   web: {
     // Suanli defaults: session search, timeline, connectors, voice input, the pet companion, the
-    // creative workbench, and the slide studio stay switchable from the plugin manager.
+    // creative workbench, the slide studio, and the Desktop Office read-only preview stay
+    // switchable from the plugin manager.
     bundles: [
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
@@ -24,6 +25,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
       '@deepseek-ai/dsh-client-ui-connectors',
       '@deepseek-ai/dsh-experimental-voice-input-bundle',
       '@deepseek-ai/dsh-slide',
+      '@deepseek-ai/dsh-office-frame-forwarding-bundle',
     ],
   },
   headless: {

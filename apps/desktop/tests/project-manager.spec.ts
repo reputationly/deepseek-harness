@@ -168,6 +168,7 @@ describe('desktop external plugin profile', () => {
       '@deepseek-ai/dsh-client-ui-connectors',
       '@deepseek-ai/dsh-experimental-voice-input-bundle',
       '@deepseek-ai/dsh-slide',
+      '@deepseek-ai/dsh-office-frame-forwarding-bundle',
     ]
     const shipped = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...adopted]
     const host = '@deepseek-ai/dsh-desktop-host'

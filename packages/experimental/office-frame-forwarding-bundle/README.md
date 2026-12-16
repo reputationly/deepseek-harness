@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Office read-only preview is preinstalled and disabled by default. Enabling or disabling it in Plugins applies live, like other optional bundles. Its plugins render only when the Host runs inside Desktop, which owns the native frame transport; in Web the existing PDF and spreadsheet preview remains.
+Office read-only preview is preinstalled and selected by default in this fork's Web and Desktop templates. Switching it on or off in Plugins applies live, like other optional bundles. Its plugins render only when the Host runs inside Desktop, which owns the native frame transport; in Web the existing PDF and spreadsheet preview remains.
 
 ## Table of Contents
 

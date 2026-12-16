@@ -28,14 +28,15 @@ describe('Official catalogs', () => {
 })
 
 describe('Optional Office bundle', () => {
-  it('ships disabled by default and appears in More with the Experimental badge', () => {
+  it('ships in the default Web template and appears in More with the Experimental badge', () => {
     const office = '@deepseek-ai/dsh-office-frame-forwarding-bundle'
     expect(OPTIONAL_BUNDLES).toContain(office)
     expect(MORE_BUNDLES).toContain(office)
     expect(EXPERIMENTAL_BUNDLES.has(office)).toBe(true)
     expect(HIDDEN_BUNDLES.has(office)).toBe(false)
-    for (const template of Object.values(PROFILE_TEMPLATES)) {
-      expect(template.bundles).not.toContain(office)
+    expect(PROFILE_TEMPLATES.web?.bundles).toContain(office)
+    for (const [name, template] of Object.entries(PROFILE_TEMPLATES)) {
+      if (name !== 'web') expect(template.bundles).not.toContain(office)
     }
   })
 })
@@ -55,6 +56,7 @@ describe('Shipped profile templates', () => {
           '@deepseek-ai/dsh-client-ui-connectors',
           '@deepseek-ai/dsh-experimental-voice-input-bundle',
           '@deepseek-ai/dsh-slide',
+          '@deepseek-ai/dsh-office-frame-forwarding-bundle',
         ],
       },
       headless: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] },
@@ -77,6 +79,7 @@ describe('Shipped profile templates', () => {
       '@deepseek-ai/dsh-client-ui-connectors',
       '@deepseek-ai/dsh-experimental-voice-input-bundle',
       '@deepseek-ai/dsh-slide',
+      '@deepseek-ai/dsh-office-frame-forwarding-bundle',
     ]) {
       expect(HIDDEN_BUNDLES.has(name)).toBe(false)
     }
