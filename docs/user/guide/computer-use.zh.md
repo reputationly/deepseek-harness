@@ -4,7 +4,7 @@
 
 自动电脑操作让智能体能够按照你的指令，在 macOS 和 Windows 的桌面应用中完成任务。模型会根据应用窗口中显示的内容，判断在哪里点击、输入什么文字或何时滚动页面；DeepSeek Harness（DSH）在你的电脑上执行这些操作，并将结果返回给模型，以便它决定下一步。
 
-DSH 内置了自动电脑操作功能，默认关闭。如果想把这项能力通过 MCP 接入 Claude Code、Cursor 或 VS Code 等其他应用，请参阅[自动电脑操作 MCP](./computer-use-mcp.zh.md)。
+DSH 内置了自动电脑操作功能，在本 fork 的 macOS 和 Windows 上默认开启。如果想把这项能力通过 MCP 接入 Claude Code、Cursor 或 VS Code 等其他应用，请参阅[自动电脑操作 MCP](./computer-use-mcp.zh.md)。
 
 ## 目录
 

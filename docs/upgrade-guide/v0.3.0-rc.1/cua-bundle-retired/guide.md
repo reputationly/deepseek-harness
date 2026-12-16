@@ -9,7 +9,7 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-Web and Desktop provide Computer use under **Plugins → Built-in plugin settings** on macOS and Windows. The profile switch is `ui-cua.enabled` and defaults to false. Disabling it unloads the native provider and window previews and keeps application grants. The package `@deepseek-ai/dsh-cua-bundle` and its exported patch are retired. The independent `cua-mcp` profile continues to select its own native provider.
+Web and Desktop provide Computer use under **Plugins → Built-in plugin settings** on macOS and Windows. The profile switch is `ui-cua.enabled`; this fork’s Web and Desktop profiles default it to true on macOS and Windows. Disabling it unloads the native provider and window previews and keeps application grants. The package `@deepseek-ai/dsh-cua-bundle` and its exported patch are retired. The independent `cua-mcp` profile continues to select its own native provider.
 
 ## Migration
 

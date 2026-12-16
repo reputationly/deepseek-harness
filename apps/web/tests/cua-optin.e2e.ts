@@ -53,6 +53,10 @@ it.skipIf(process.platform !== 'darwin').each([
     const initialDefault = selectedDefault ?? 'standard'
     if (selectedDefault !== undefined) await scaffold.ctx.settings.update('agent-preset-registry', { selectedDefault })
     await scaffold.ctx.settings.update('ui-settings', { enabled: codingTools })
+    expect(scaffold.ctx.settings.describe().find(row => row.ns === 'ui-cua')?.value).toMatchObject({ enabled: true })
+    // Exercise the opt-in switches from a disabled baseline; the fork's shipped default is on.
+    await scaffold.ctx.settings.update('ui-cua', { enabled: false })
+    await scaffold.ctx.loader.await()
     const settingsPath = join(harnessHome, 'profiles/scaffold/cordis.patch.yml')
     browser = await chromium.launch()
     const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })

@@ -9,7 +9,7 @@ description: "自动电脑操作从可选组合包移入内置插件配置，开
 
 ## 变更
 
-在 macOS 和 Windows 上，Web 和 Desktop 的“插件”页在“内置插件配置”中提供“自动电脑操作”。开关保存到当前 profile 的 `ui-cua.enabled`，默认关闭。关闭后卸载平台驱动和投屏，保留应用授权。原来的 `@deepseek-ai/dsh-cua-bundle` 包及其导出的配置已移除。独立的 `cua-mcp` profile 继续自行加载平台驱动。
+在 macOS 和 Windows 上，Web 和 Desktop 的“插件”页在“内置插件配置”中提供“自动电脑操作”。开关保存到当前 profile 的 `ui-cua.enabled`；本 fork 的 Web 和 Desktop profile 在 macOS 和 Windows 上默认开启。关闭后卸载平台驱动和投屏，保留应用授权。原来的 `@deepseek-ai/dsh-cua-bundle` 包及其导出的配置已移除。独立的 `cua-mcp` profile 继续自行加载平台驱动。
 
 ## 迁移
 
