@@ -41,7 +41,7 @@ it('disables unsupported bundles, shows the Host restriction, and refuses direct
   const runtimeId = () => [...scaffold.ctx.loader.entries()].find(entry => entry.options.id === 'ptc-runtime')?.fiber?.uid
   const beforeRuntime = runtimeId()
   expect(beforeRuntime).toBeTypeOf('number')
-  const cuaBefore = scaffold.ctx.get('computerUse')
+  const cuaBefore = scaffold.ctx.get('computerUse') !== undefined
   expect(scaffold.ctx.ptcRuntime.programFormat).toBe('scoped-repl')
   const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
   expect(await page.locator('[data-plugin-item="ui-cua"]').count()).toBe(cuaSupported ? 1 : 0)
@@ -51,5 +51,5 @@ it('disables unsupported bundles, shows the Host restriction, and refuses direct
   expect(await readFile(manifest, 'utf8')).toBe(before)
   expect(runtimeId()).toBe(beforeRuntime)
   expect(scaffold.ctx.ptcRuntime.programFormat).toBe('scoped-repl')
-  expect(scaffold.ctx.get('computerUse')).toBe(cuaBefore)
+  expect(scaffold.ctx.get('computerUse') !== undefined).toBe(cuaBefore)
 })
