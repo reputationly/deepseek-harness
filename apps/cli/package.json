@@ -123,7 +123,7 @@
     "@deepseek-ai/dsh-office-frame-forwarding-bundle": "workspace:*",
     "@deepseek-ai/dsh-session-auto-resume": "workspace:*",
     "@deepseek-ai/dsh-client-ui-exec-host": "workspace:*",
-    "@michengai/dsh-codex-pet": "https://raw.githubusercontent.com/reputationly/dsh-codex-pet/dd3cca954ac5d0a6ab70f6d70e365b789c7592d8/michengai-dsh-codex-pet-1.1.1-suanli.3.tgz",
+    "@michengai/dsh-codex-pet": "https://raw.githubusercontent.com/reputationly/dsh-codex-pet/832976d07216fe3eeb6decc7ac2daa993d2c1108/michengai-dsh-codex-pet-1.1.7-suanli.1.tgz",
     "@q253595422/dsh-imagegen-video": "https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/94e080860dabe08afa027c2c962025584dddb375/q253595422-dsh-imagegen-video-1.35.0-suanli.4.tgz"
   },
   "devDependencies": {
