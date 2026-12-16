@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-api-gateway-status",
   "description": "Host Remote namespace reporting whether the configured model gateway answers for the stored key",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.3",
   "publishConfig": {
     "access": "public"
   },

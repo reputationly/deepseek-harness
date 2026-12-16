@@ -33,6 +33,12 @@ if (clientVersion === undefined) throw new Error('desktop build: the client envi
 /** Inline the one public build value the Node entry reads; every other variable stays a runtime lookup. */
 const clientVersionDefine = { 'process.env.DSH_CLIENT_VERSION': JSON.stringify(clientVersion) }
 
+/** Installed release version from packaging; unbundled development launches show the product version. */
+const applicationVersion = process.env.DSH_DESKTOP_BUILD_VERSION?.trim() || clientVersion
+const applicationVersionDefine = {
+  'process.env.DSH_DESKTOP_APPLICATION_VERSION': JSON.stringify(applicationVersion),
+}
+
 /** Inline the product gateway so the packaged shell can write it into the profile without shipping brand.json. */
 const brandGatewayDefine = { 'process.env.DSH_BRAND_GATEWAY': JSON.stringify(JSON.stringify(GATEWAY)) }
 
@@ -115,7 +121,7 @@ export default defineConfig([
     entry: { [name]: `lib/types/${name}.js` },
     plugins: [packagedImportsPlugin(preloadImports)],
     // Preloads carry their own copy of the shell copy, so they need the same brand values as the main entry.
-    define: { ...brandNameDefine, ...brandGatewayDefine },
+    define: { ...brandNameDefine, ...brandGatewayDefine, ...applicationVersionDefine },
     outDir: 'lib',
     format: 'cjs' as const,
     codeSplitting: false,

@@ -1,6 +1,6 @@
 /** `generate_speech`: read text aloud with the catalog's speech model and save the audio in the Session workspace. */
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
+import { defineTool, type ToolDefinition, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-suanli-model-catalog'
 import { publishArtifact, resolveParameters, workspaceOf } from './common.ts'
 import { outputOf, typeOf, type MediaValue } from './media.ts'
@@ -20,10 +20,11 @@ interface SpeechArgs {
 }
 
 /**
+ * Build the `generate_speech` definition.
  * @param ctx - plugin context.
  * @returns the `generate_speech` tool.
  */
-export function speechTool(ctx: Context) {
+export function speechTool(ctx: Context): ToolDefinition {
   return defineTool({
     name: 'generate_speech',
     description,

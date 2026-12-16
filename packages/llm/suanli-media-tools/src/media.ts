@@ -3,7 +3,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { CapabilityEntry, CapabilityMode } from '@deepseek-ai/dsh-suanli-model-catalog/types'
 import type { MediaFailureReason, MediaOperation } from '@deepseek-ai/dsh-suanli-media-tasks/types'
-import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
+import { defineTool, type ToolDefinition, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type {} from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-suanli-model-catalog'
@@ -87,7 +87,7 @@ const musicDescription = 'Generate a piece of music from a description of its st
  * @param userTextHashOf - projected direct-user prompt-hash reader.
  * @returns the tool.
  */
-export function videoTool(ctx: Context, pending: PendingTasks, userTextHashOf: UserTextHashOf) {
+export function videoTool(ctx: Context, pending: PendingTasks, userTextHashOf: UserTextHashOf): ToolDefinition {
   return defineTool({
     name: 'generate_video',
     description: videoDescription,
@@ -127,7 +127,7 @@ export function videoTool(ctx: Context, pending: PendingTasks, userTextHashOf: U
  * @param userTextHashOf - projected direct-user prompt-hash reader.
  * @returns the tool.
  */
-export function musicTool(ctx: Context, pending: PendingTasks, userTextHashOf: UserTextHashOf) {
+export function musicTool(ctx: Context, pending: PendingTasks, userTextHashOf: UserTextHashOf): ToolDefinition {
   return defineTool({
     name: 'generate_music',
     description: musicDescription,
@@ -152,7 +152,11 @@ export function musicTool(ctx: Context, pending: PendingTasks, userTextHashOf: U
  * Output schema, model text, and card metadata both tools share.
  * @returns the output definition.
  */
-export function outputOf() {
+export function outputOf(): ReturnType<typeof createOutput> {
+  return createOutput()
+}
+
+function createOutput() {
   return {
     schema: {
       type: 'object',

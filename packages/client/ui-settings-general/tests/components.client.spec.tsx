@@ -332,6 +332,24 @@ describe('current version', () => {
     expect(view.container.textContent).toBe('')
   })
 
+  it('prefers the installed Desktop release version over the bundled Harness version', () => {
+    vi.stubEnv('DSH_CLIENT_VERSION', '0.3.0-rc.3')
+    const translate: TriggerContentProps['t'] = (key, params) => {
+      let text = (en as Record<string, string>)[key] ?? key
+      for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value))
+      return text
+    }
+    render(
+      <CurrentVersionRow
+        {...kit}
+        t={translate}
+        useChannel={inactiveUseChannel}
+        applicationVersion="0.3.0-rc.3.ov.202612160919"
+      />,
+    )
+    expect(screen.getByText('Current version: 0.3.0-rc.3.ov.202612160919')).toBeTruthy()
+  })
+
   it('unlocks the nightly channel after 5 clicks and confirmation while keeping Cancel focused first', async () => {
     vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
     const store = createSnapshotStore<import('../src/client/desktop-channel-source.ts').DesktopChannelSnapshot>({

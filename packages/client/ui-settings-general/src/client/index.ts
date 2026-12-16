@@ -41,7 +41,7 @@ import { DesktopChannelSource, type DesktopChannelSnapshot } from './desktop-cha
 import { DesktopPowerRow, type DesktopPowerRowInjected } from './DesktopPowerRow.tsx'
 import { DesktopPowerSource } from './desktop-power-source.ts'
 import type { DesktopPowerBridge } from '../types.ts'
-import { DesktopChannelRow, DesktopChannelToast } from './DesktopChannelRow.tsx'
+import { DesktopChannelToast } from './DesktopChannelRow.tsx'
 import { DesktopUpdateSource } from './desktop-update-source.ts'
 import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
 import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.tsx'
@@ -104,6 +104,14 @@ export function apply(ctx: ClientContext): void {
       },
     }),
   }, DeveloperToolsRow))
+  const connection = ctx.get('connection') as ConnectionHandle
+  const carrier = (globalThis as typeof globalThis & {
+    dshDesktop?: {
+      protocolVersion: number; updates?: DesktopUpdateBridge; power?: DesktopPowerBridge
+      applicationVersion?: string
+    }
+  }).dshDesktop
+  const applicationVersion = carrier?.protocolVersion === 1 ? carrier.applicationVersion : undefined
   // Version information follows the core preferences; Desktop binds hidden 5-click channel unlock.
   const inactiveChannel = createSnapshotStore<DesktopChannelSnapshot>({ failed: false })
   let channel: DesktopChannelSource | undefined
@@ -117,14 +125,11 @@ export function apply(ctx: ClientContext): void {
       return {
         hooks: { channel: desktopChannel?.store ?? inactiveChannel },
         ...(desktopChannel === undefined ? {} : { unlock: () => desktopChannel.unlockNightly() }),
+        ...(applicationVersion === undefined || applicationVersion === '' ? {} : { applicationVersion }),
       }
     },
   }, CurrentVersionRow))
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')
-  const connection = ctx.get('connection') as ConnectionHandle
-  const carrier = (globalThis as typeof globalThis & {
-    dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge; power?: DesktopPowerBridge }
-  }).dshDesktop
   const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)
   ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')
   const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined
@@ -146,10 +151,7 @@ export function apply(ctx: ClientContext): void {
     const desktopChannel = new DesktopChannelSource(channelBridge)
     channel = desktopChannel
     ctx.effect(() => () => { desktopChannel.dispose() }, 'ui-settings-general: desktop channel')
-    ctx.slots.inject('settings.general.group.updates.item', () => ctx.slots.register({
-      name: 'settings.general.group.updates.item', id: 'desktop-update-channel', order: 100, locale: NS,
-      inject: () => ({ hooks: { channel: desktopChannel.store }, select: (value: 'nightly' | 'stable' | 'develop') => desktopChannel.select(value) }),
-    }, DesktopChannelRow))
+    // This fork hides the update-channel selector; the hidden version-row unlock and channel toast remain.
     ctx.slots.inject('shell.overlay', () => ctx.slots.register({
       name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,
       inject: () => ({ hooks: { channel: desktopChannel.store },

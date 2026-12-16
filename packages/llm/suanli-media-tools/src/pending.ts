@@ -192,11 +192,7 @@ export function fingerprint(session: string, cwd: string, request: MediaSubmitRe
     .digest('hex')
 }
 
-/**
- * Open the unsettled-task store on first use: the storage domain when the Host mounts one, process memory otherwise.
- * @param ctx - plugin context.
- * @returns the store.
- */
+/** Hash saved artifact bytes. */
 function artifactHash(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex')
 }
@@ -206,6 +202,11 @@ function artifactKey(cwd: string, path: string): string {
   return `${normalize(resolve(cwd))}\n${normalize(resolve(path))}`
 }
 
+/**
+ * Open the unsettled-task store on first use: the storage domain when the Host mounts one, process memory otherwise.
+ * @param ctx - plugin context.
+ * @returns the store.
+ */
 export function pendingTasks(ctx: Context): PendingTasks {
   const memory = new Map<string, StoredTask>()
   const artifactMemory = new Map<string, StoredArtifact>()

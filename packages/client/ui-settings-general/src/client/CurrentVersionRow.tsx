@@ -11,6 +11,8 @@ const UNLOCK_CLICKS_REQUIRED = 5
 export interface CurrentVersionRowInjected {
   hooks: { channel: DesktopChannelSource['store'] }
   unlock?: () => Promise<void>
+  /** Installed Desktop build version; Web keeps using the build's DSH_CLIENT_VERSION. */
+  applicationVersion?: string
 }
 
 /** Props for CurrentVersionRow in Web (inactive channel store, no unlock) and Desktop (live channel store + unlock). */
@@ -24,7 +26,7 @@ export type CurrentVersionRowProps =
  * @param props - runtime share, localized copy, and channel observation with optional Desktop unlock controls.
  * @returns the current release label and confirmation modal, or nothing when build metadata is absent.
  */
-export function CurrentVersionRow({ t, useChannel, unlock }: CurrentVersionRowProps) {
+export function CurrentVersionRow({ t, useChannel, unlock, applicationVersion }: CurrentVersionRowProps) {
   const snapshot = useChannel(value => value)
   const [clicks, setClicks] = useState(0)
   const [confirming, setConfirming] = useState(false)
@@ -35,7 +37,9 @@ export function CurrentVersionRow({ t, useChannel, unlock }: CurrentVersionRowPr
     if (unlock === undefined) return
     void unlock()
   }, [unlock])
-  const version = process.env.DSH_CLIENT_VERSION
+  const version = applicationVersion === undefined || applicationVersion === ''
+    ? process.env.DSH_CLIENT_VERSION
+    : applicationVersion
   if (version === undefined) return null
   const state = snapshot.state
   const canUnlock = unlock !== undefined

@@ -18,7 +18,7 @@ import type { DeveloperToolsRowInjected } from '../src/client/DeveloperToolsRow.
 import { HostReleasePrompt, type HostReleasePromptInjected } from '../src/client/HostReleasePrompt.tsx'
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
 import type { CurrentVersionRowInjected } from '../src/client/CurrentVersionRow.tsx'
-import type { DesktopChannelRowInjected, DesktopChannelToastInjected } from '../src/client/DesktopChannelRow.tsx'
+import type { DesktopChannelToastInjected } from '../src/client/DesktopChannelRow.tsx'
 import type { DesktopChannelBridge } from '../src/types.ts'
 import { GeneralSection } from '../src/client/GeneralSection.tsx'
 import { SettingsDocumentAction } from '../src/client/SettingsDocumentAction.tsx'
@@ -219,7 +219,7 @@ describe('ui-settings-general apply', () => {
     }
   })
 
-  it('removes the Desktop channel row and shell subscription when its plugin unloads', async ({ mock, start }) => {
+  it('hides the Desktop update channel row but keeps its hidden unlock, toast, and cleanup', async ({ mock, start }) => {
     const unsubscribe = vi.fn()
     let state = { channel: 'stable' as 'nightly' | 'stable' | 'develop', unlocked: false, changing: false }
     const save = vi.fn(async (channel: 'nightly' | 'stable' | 'develop') => {
@@ -229,34 +229,34 @@ describe('ui-settings-general apply', () => {
     const channels: DesktopChannelBridge = { get: async () => state, set: save, unlockNightly: () => save('nightly'),
       subscribe: () => unsubscribe }
     const open = vi.fn(async () => {})
-    vi.stubGlobal('dshDesktop', { protocolVersion: 1, updates: { channels,
-      status: async () => ({ phase: 'idle' }), open, subscribe: () => () => {} } })
+    vi.stubGlobal('dshDesktop', { protocolVersion: 1, applicationVersion: '0.3.0-rc.3.ov.202612160919',
+      updates: { channels, status: async () => ({ phase: 'idle' }), open, subscribe: () => () => {} } })
     onTestFinished(() => { vi.unstubAllGlobals() })
     const { c } = await client(mock, start)
-    const versionRow = c.ctx.slots.entries('settings.general.group.updates.item').find(row => row.options.id === 'current-version')!
+    const ownUpdatesRows = c.ctx.slots.entries('settings.general.group.updates.item').filter(row => row.locale === NS)
+    expect(ownUpdatesRows.map(row => row.options.id)).toEqual(['current-version'])
+    expect(c.ctx.slots.entries('settings.general.group.updates.item').some(row => row.options.id === 'desktop-update-channel')).toBe(false)
+    expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-channel-toast')).toBe(true)
+    const versionRow = ownUpdatesRows[0]!
     const versionInjected = versionRow.inject!()
     const versionHooks = versionInjected.hooks as CurrentVersionRowInjected['hooks']
     const unlock = versionInjected.unlock as CurrentVersionRowInjected['unlock']
+    expect(versionInjected.applicationVersion).toBe('0.3.0-rc.3.ov.202612160919')
     expect(versionHooks.channel).toBeDefined()
     expect(unlock).toBeDefined()
     await unlock!()
     expect(save).toHaveBeenCalledWith('nightly')
-    const row = c.ctx.slots.entries('settings.general.group.updates.item').find(row => row.options.id === 'desktop-update-channel')!
-    expect(row.options.order).toBe(100)
-    expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-channel-toast')).toBe(true)
-    const select = row.inject!().select as DesktopChannelRowInjected['select']
-    await select('stable')
-    expect(save).toHaveBeenCalledWith('stable')
     const toast = c.ctx.slots.entries('shell.overlay').find(entry => entry.options.id === 'desktop-channel-toast')!
     const injected = toast.inject!()
     const hooks = injected.hooks as DesktopChannelToastInjected['hooks']
     const dismiss = injected.dismiss as DesktopChannelToastInjected['dismiss']
     const openConfiguration = injected.openConfiguration as DesktopChannelToastInjected['openConfiguration']
+    expect(hooks.channel.getSnapshot().notice?.outcome).toBe('applied')
+    const notice = hooks.channel.getSnapshot().notice!
+    dismiss(notice.sequence)
+    expect(hooks.channel.getSnapshot().notice).toBeUndefined()
     openConfiguration()
     expect(open).toHaveBeenCalledOnce()
-    expect(hooks.channel.getSnapshot().notice?.outcome).toBe('applied')
-    dismiss(2)
-    expect(hooks.channel.getSnapshot().notice).toBeUndefined()
     await c.unload(SELF)
     await c.flush()
     expect(unsubscribe).toHaveBeenCalledOnce()

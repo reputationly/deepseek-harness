@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The slide studio turns a request such as "make me a 10-page product launch deck" into a designed, editable deck. Stage one generates one style-consistent design draft per page through the deployment's own MaaS image gateway; stage two measures each page's pixel skeleton, writes page HTML, assembles `web/index.html`, compares it against the draft, and compiles a native editable `.pptx`. A right-sidebar panel shows the drafts, a live HTML canvas, a draft-versus-build curtain comparison, and the offline HTML and PPTX exports. The plugin carries its own skill and artwork, resolves its image credential through `ctx.credentials`, and contacts no third-party account, relay, or credit system.
+The slide studio turns a request such as "make me a 10-page product launch deck" into a designed, editable deck. Stage one generates one style-consistent design draft per page through the deployment's MaaS image gateway; stage two measures each page's pixel skeleton, writes page HTML, assembles `web/index.html`, compares it against the draft, and compiles an editable `.pptx`. A right-sidebar panel shows the drafts, HTML canvas, draft comparison, and HTML and PPTX exports. The plugin carries its own skill and artwork, resolves its image credential through `ctx.credentials`, and contacts no third-party account, relay, or credit system.
 
 -----
 

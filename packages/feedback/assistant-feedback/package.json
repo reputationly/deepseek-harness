@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-assistant-feedback",
   "description": "Host namespace submitting assistant feedback and its redacted conversation snapshot to the deployment's new-api site",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.3",
   "publishConfig": {
     "access": "public"
   },

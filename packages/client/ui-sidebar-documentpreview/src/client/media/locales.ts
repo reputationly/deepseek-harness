@@ -10,6 +10,7 @@ export const zh = {
 /** Media renderer dictionary keys. */
 export type MediaPreviewKey = keyof typeof zh
 
+/** English media preview labels. */
 export const en = {
   title: 'Media',
   preview: 'Media preview: {name}',
@@ -25,6 +26,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
+/** Japanese media preview labels. */
 export const ja = {
   title: 'メディア',
   preview: 'メディアプレビュー: {name}',
@@ -33,6 +35,7 @@ export const ja = {
   unsupported: 'メディアプレビューは利用できません。',
 } satisfies Record<keyof typeof en, string>
 
+/** Spanish media preview labels. */
 export const es = {
   title: 'Multimedia',
   preview: 'Vista previa multimedia: {name}',
@@ -41,6 +44,7 @@ export const es = {
   unsupported: 'La vista previa multimedia no está disponible.',
 } satisfies Record<keyof typeof en, string>
 
+/** French media preview labels. */
 export const fr = {
   title: 'Média',
   preview: 'Aperçu du média : {name}',
@@ -49,6 +53,7 @@ export const fr = {
   unsupported: 'L’aperçu multimédia est indisponible.',
 } satisfies Record<keyof typeof en, string>
 
+/** German media preview labels. */
 export const de = {
   title: 'Medien',
   preview: 'Medienvorschau: {name}',
@@ -57,6 +62,7 @@ export const de = {
   unsupported: 'Die Medienvorschau ist nicht verfügbar.',
 } satisfies Record<keyof typeof en, string>
 
+/** Russian media preview labels. */
 export const ru = {
   title: 'Медиа',
   preview: 'Просмотр медиа: {name}',
@@ -65,6 +71,7 @@ export const ru = {
   unsupported: 'Просмотр медиа недоступен.',
 } satisfies Record<keyof typeof en, string>
 
+/** Portuguese media preview labels. */
 export const pt = {
   title: 'Mídia',
   preview: 'Pré-visualização de mídia: {name}',

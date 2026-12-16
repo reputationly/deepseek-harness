@@ -2973,7 +2973,7 @@ export interface Config extends Omit<ProtocolConfig, 'models'>, ModelListingConf
 export interface Config extends ProtocolConfig, ModelListingConfig {
   /** Credential reference resolved per request; defaults to DEEPSEEK_API_KEY. */
   apiKeyEnv: Volatile<string>
-  /** Provider name shown in model menus and settings; defaults to DeepSeek. */
+  /** Provider name shown in model menus and settings; defaults to DeepSeek API. */
   displayName: string
   /**
    * Path of the model listing on this endpoint (default `/models`). A gateway that serves an

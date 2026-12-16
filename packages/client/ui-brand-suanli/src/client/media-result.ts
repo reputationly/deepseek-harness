@@ -42,6 +42,7 @@ export interface ResultReview {
 }
 
 /**
+ * Normalize the recorded vision-model review.
  * @param value - candidate review.
  * @returns the review, or undefined for anything else.
  */
