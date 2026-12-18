@@ -68,6 +68,8 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
   // This fork no longer ships the IM assistant; profiles from earlier releases drop it on load
   // ([upgrade guide](../../../../docs/upgrade-guide/v0.3.0-rc.2/im-connect-retired/guide.md)).
   '@michengai/dsh-im-connect',
+  // Superseded by the in-repo slide workbench; the local 0.1.0 requirements reject DSH 0.3.0 prereleases.
+  '@suanli/dsh-slide',
 ])
 
 /** The bundle list a `dsh plugin` init uses for a name with no shipped template. */

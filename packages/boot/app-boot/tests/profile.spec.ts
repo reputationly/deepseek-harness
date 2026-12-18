@@ -410,7 +410,7 @@ describe('loadProfile', () => {
 
   it.each([
     '@deepseek-ai/dsh-experimental-schedule-bundle', '@deepseek-ai/dsh-experimental-agent-team-profile',
-    '@deepseek-ai/dsh-deepseek-chat-import',
+    '@deepseek-ai/dsh-deepseek-chat-import', '@suanli/dsh-slide',
   ])('removes retired %s and keeps the rest of an application-owned manifest', (retired) => {
     const anchor = stageInstallation({
       '@deepseek-ai/dsh-base': { patch: '[]\n' },

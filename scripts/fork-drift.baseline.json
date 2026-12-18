@@ -1,9 +1,9 @@
 {
   "note": "Fork drift ceilings recorded after an alignment review. --write-baseline resets them to the measured totals; see .agents/skills/dsh-fork-align-upstream.",
-  "measuredAt": "2026-12-18T02:04:51.472Z",
+  "measuredAt": "2026-12-18T06:29:22.111Z",
   "forkRef": "master",
   "upstreamRef": "upstream/master",
-  "mergeBaseTag": "dsh-v0.3.0-rc.3",
+  "mergeBaseTag": "dsh-v0.3.0-rc.4",
   "totals": {
     "upstreamOwnedFiles": 545,
     "upstreamOwnedAdded": 6261,
