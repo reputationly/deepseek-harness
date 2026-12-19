@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs'
 import { posix, resolve } from 'node:path'
-import { inc, maxSatisfying, rsort } from 'semver'
+import { inc, maxSatisfying, rsort, satisfies } from 'semver'
 import {
   buildRegistryIndex,
   resolveNpmPackageLock,
@@ -110,6 +110,42 @@ function acceptSyntheticReleases<T extends object>(manifest: T): T {
     }
   }
   return cloned
+}
+
+/**
+ * Let external packages whose DSH range accepts a prerelease working version under DSH's `includePrerelease` rules
+ * match that version in npm, whose default semver check skips prereleases on other major/minor/patch tuples.
+ * @param index - Registry metadata containing the working release.
+ * @param version - Workspace version being resolved.
+ * @returns Registry metadata with matching external DSH ranges widened to accept `version`.
+ */
+export function withWorkingPrereleaseAccepted(index: RegistryIndex, version: string): RegistryIndex {
+  const output = new Map(index)
+  for (const [name, versions] of index) {
+    if (isDshPackage(name)) continue
+    let changed = false
+    const accepted = new Map([...versions].map(([releaseVersion, manifest]) => {
+      const fields = manifest as MutableRegistryManifest
+      let manifestChanged = false
+      let cloned: MutableRegistryManifest | undefined
+      for (const field of DEPENDENCY_FIELDS) {
+        const dependencies = fields[field]
+        if (dependencies === undefined) continue
+        for (const [dep, range] of Object.entries(dependencies)) {
+          if (!isDshPackage(dep)) continue
+          if (satisfies(version, range) || !satisfies(version, range, { includePrerelease: true })) continue
+          cloned ??= structuredClone(fields)
+          const target = cloned[field]
+          if (target !== undefined) target[dep] = `${range} || ${version}`
+          manifestChanged = true
+        }
+      }
+      if (manifestChanged) changed = true
+      return [releaseVersion, (cloned ?? manifest) as typeof manifest] as const
+    }))
+    if (changed) output.set(name, accepted)
+  }
+  return output
 }
 
 /**
@@ -367,7 +403,7 @@ async function main(): Promise<void> {
   const release = buildRegistryIndex(root)
   assertRequiredPeerDeclared(release, SHARED_EXTERNAL_PACKAGE)
   const shared = await resolveNpmPackageLock(
-    withNewerExternalRelease(release, SHARED_EXTERNAL_PACKAGE),
+    withNewerExternalRelease(withWorkingPrereleaseAccepted(release, version), SHARED_EXTERNAL_PACKAGE),
     { [DSH_PACKAGE]: version },
     NPM_HANG_GUARD_MS,
     'npm resolution hang guard',
