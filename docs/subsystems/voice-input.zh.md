@@ -8,7 +8,7 @@
 
 `SpeechProviderId` 为注册标识添加类型品牌。`SpeechProviderInfo` 携带显示名称、支持的 `languages` 语言提示及 `host-local` 或 `cloud` 处理位置。`SpeechRequest` 包含 WAV 字节和可选的 Provider、语言选择；`resolve()` 生成捕获一个 Provider 实例的 `SpeechSpec`。缺失的 Provider 或不支持的语言会报错；替换或撤销会使已解析的任务失效。音频不会回退到其他 Provider。
 
-`defaultProvider: auto` 在录音前选择 `autoOrder` 中第一个无需准备即可录音的已注册 Provider；没有时选择第一个既不是 `unavailable` 也不是 `failed` 的。Bundle 把 [DeepSeek 云端 Provider](../../packages/experimental/speech-to-text-deepseek/README.zh.md) 排在 SenseVoice 之前，因此已登录 DeepSeek 账号或配置了 DeepSeek API Key 时使用云端识别。云端 Provider 用 `ctx.deepseekAuth` 发放的凭据把录音发送到 `/v1/tools/asr`，账号登录优先于 API Key；两者都没有时处于带 `sign-in-required` 的 `unavailable`。服务自行判断语言，因此云端 Provider 只声明 `auto`；未列出已保存语言的 Provider 收到 `auto`。可预期的失败通过 Remote 携带 `SpeechFailureCode`，供界面本地化恢复提示。
+`defaultProvider: auto` 在录音前选择 `autoOrder` 中第一个无需准备即可录音的已注册 Provider；没有时选择第一个既不是 `unavailable` 也不是 `failed` 的。可选 Bundle 固定设置 `defaultProvider: sensevoice-local`，仅注册本地 SenseVoice Provider；[DeepSeek 云端 Provider](../../packages/experimental/speech-to-text-deepseek/README.zh.md) 仍可按需显式组合。组合后，云端 Provider 用 `ctx.deepseekAuth` 发放的凭据把录音发送到 `/v1/tools/asr`，账号登录优先于 API Key；两者都没有时处于带 `sign-in-required` 的 `unavailable`。服务自行判断语言，因此云端 Provider 只声明 `auto`；未列出已保存语言的 Provider 收到 `auto`。可预期的失败通过 Remote 携带 `SpeechFailureCode`，供界面本地化恢复提示。
 
 `SpeechProvider.transcribe()` 接收完整的 `SpeechInput` 与 `AbortSignal`。`Transcript` 返回纯文本 `text`、`audioSeconds` 和 `inferenceSeconds`。Provider 响应取消，并在注销完成前结束其任务。本地 Provider 串行执行调用、限制队列，并独立于 Session 管理工作进程生命周期。
 

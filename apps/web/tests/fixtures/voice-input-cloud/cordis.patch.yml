@@ -14,6 +14,13 @@
   config:
     step: done
     completion: completed
-# Automatic selection then has only the cloud recognizer to choose.
+# Enable the cloud recognizer and automatic selection for this cloud-dictation scenario.
+- id: speech-to-text
+  config:
+    defaultProvider: auto
+    autoOrder: [deepseek-asr, sensevoice-local]
+- insert:
+    - id: speech-to-text-deepseek
+      name: '@deepseek-ai/dsh-speech-to-text-deepseek'
 - id: speech-to-text-sensevoice
   disabled: true
