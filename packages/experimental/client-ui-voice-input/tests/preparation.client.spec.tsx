@@ -218,6 +218,29 @@ it('locks source changes while a preparation request is pending and hides them d
   expect(screen.queryByLabelText(zh.sourceChoice)).toBeNull()
 })
 
+it('omits Automatic when only one explicit provider is registered and lets a stale saved provider switch to it', async () => {
+  const store = createSnapshotStore<SpeechReadiness>({ connected: true, error: null, catalog: {
+    selection: { mode: 'explicit', providerId: id, language: 'auto' }, maxAudioBytes: 100, maxDurationSeconds: 120,
+    providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: ['auto', 'zh'], preparation: { phase: 'ready' } }],
+  } })
+  const configure = vi.fn<VoiceInputProps['configure']>(async () => {})
+  const props = { useSpeechReadiness: bindSnapshotSelector(store), configure, t,
+    useMicrophoneDevice: bindSnapshotSelector(createSnapshotStore({ id: '', label: '' })),
+    selectMicrophone: vi.fn(), createRecording: () => new Recording(() => {}),
+    prepare: vi.fn(async () => {}), cancelPreparation: vi.fn(async () => {}),
+    useAccountSignIn: bindSnapshotSelector(createSnapshotStore(false)), signIn: vi.fn() }
+  render(<VoicePreparation {...props} />)
+  const picker = screen.getByLabelText<HTMLSelectElement>(zh.provider)
+  expect(within(picker).getAllByRole<HTMLOptionElement>('option').map(option => option.value)).toEqual([id])
+  act(() => {
+    const current = store.getSnapshot()
+    store.set({ ...current, catalog: { ...current.catalog!, selection: { mode: 'explicit', providerId: 'deepseek-asr' as SpeechProviderId, language: 'auto' } } })
+  })
+  expect(picker.value).toBe('deepseek-asr')
+  fireEvent.change(picker, { target: { value: id } })
+  await waitFor(() => { expect(configure).toHaveBeenCalledWith({ providerId: id }) })
+})
+
 it('gives each speech recognition language a distinct localized name', () => {
   for (const dictionary of [zh, en, ja, es, fr, de, ru, pt]) {
     const names = [
