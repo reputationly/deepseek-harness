@@ -1256,6 +1256,9 @@ importers:
       '@deepseek-ai/dsh-session-store':
         specifier: workspace:*
         version: link:../../packages/core/session-store
+      '@deepseek-ai/dsh-speech-to-text-deepseek':
+        specifier: workspace:*
+        version: link:../../packages/experimental/speech-to-text-deepseek
       '@deepseek-ai/dsh-subprocess-local':
         specifier: workspace:*
         version: link:../../packages/subprocess/subprocess-local
@@ -16358,9 +16361,6 @@ importers:
       '@deepseek-ai/dsh-experimental-speech-to-text-sensevoice':
         specifier: workspace:*
         version: link:../speech-to-text-sensevoice
-      '@deepseek-ai/dsh-speech-to-text-deepseek':
-        specifier: workspace:*
-        version: link:../speech-to-text-deepseek
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

@@ -175,7 +175,9 @@ export function VoicePreparation({ useSpeechReadiness, useAccountSignIn, signIn,
       <label>{props.t('provider')}<select value={catalog.selection.mode === 'auto' ? 'auto' : catalog.selection.providerId}
         disabled={!readiness.connected || saving}
         onChange={(event) => { void configure({ providerId: event.target.value === 'auto' ? 'auto' : event.target.value as SpeechProviderId }) }}>
-        <option value="auto">{props.t('providerAuto')}</option>
+        {(catalog.selection.mode === 'auto' || catalog.providers.length > 1) && <option value="auto">{props.t('providerAuto')}</option>}
+        {catalog.selection.mode === 'explicit' && selected === undefined
+          && <option value={catalog.selection.providerId} disabled>{catalog.selection.providerId}</option>}
         {catalog.providers.map(provider => <option key={provider.id} value={provider.id}>{providerLabel(provider, props.t)}</option>)}
       </select></label>
       {selected && <p className={css.selectionHint} role="status">

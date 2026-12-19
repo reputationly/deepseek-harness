@@ -8,6 +8,7 @@ import {
   buildDualDshRegistry,
   MAX_RESOLUTION_WORK_UNITS,
   withNewerExternalRelease,
+  withWorkingPrereleaseAccepted,
 } from './verify-npm-install-layout.ts'
 
 function validLayout(): NpmPackageLock {
@@ -42,6 +43,29 @@ function validLayout(): NpmPackageLock {
 }
 
 describe('npm install layout verifier', () => {
+  it('widens external DSH ranges that accept a prerelease working version under includePrerelease without accepting incompatible ranges', () => {
+    type Manifest = { name: string; version: string; dependencies: Record<string, string>; peerDependencies: Record<string, string> }
+    const index: RegistryIndex = new Map<string, ReadonlyMap<string, Manifest>>([
+      ['@deepseek-ai/dsh', new Map([['0.3.0-rc.4', { name: '@deepseek-ai/dsh', version: '0.3.0-rc.4', dependencies: {}, peerDependencies: {} }]])],
+      ['compat', new Map([['1.0.0', { name: 'compat', version: '1.0.0', dependencies: {}, peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.2-rc.1 <0.4.0-0', react: '^18.2.0' } }]])],
+      ['incompat', new Map([['1.0.0', { name: 'incompat', version: '1.0.0', dependencies: {}, peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.2-rc.1 <0.3.0-0' } }]])],
+    ])
+
+    const accepted = withWorkingPrereleaseAccepted(index, '0.3.0-rc.4')
+
+    expect(accepted.get('compat')?.get('1.0.0')?.peerDependencies).toEqual({
+      '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.2-rc.1 <0.4.0-0 || 0.3.0-rc.4',
+      react: '^18.2.0',
+    })
+    expect(accepted.get('incompat')?.get('1.0.0')?.peerDependencies).toEqual({
+      '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.2-rc.1 <0.3.0-0',
+    })
+    expect(index.get('compat')?.get('1.0.0')?.peerDependencies).toEqual({
+      '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.2-rc.1 <0.4.0-0',
+      react: '^18.2.0',
+    })
+  })
+
   it('lets an external package that names DSH packages accept both synthetic releases', () => {
     type Manifest = { name: string; version: string; dependencies: Record<string, string>; peerDependencies: Record<string, string> }
     const index: RegistryIndex = new Map<string, ReadonlyMap<string, Manifest>>([
