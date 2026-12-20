@@ -42,7 +42,7 @@ import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLoc
 import type { DesktopMessages } from './locale.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { desktopManualUpdate } from './update-channel.ts'
-import { clearInstallerDirectory, createManualInstall, readFeedDirectory } from './update-manual-install.ts'
+import { clearInstallerDirectory, createManualInstall, readFeedChannel, readFeedDirectory } from './update-manual-install.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { prepareDesktopUpdateWindow } from './update-window.ts'
 import { DesktopCommandManager } from './command-management.ts'
@@ -723,6 +723,9 @@ async function main(): Promise<void> {
   const updateFeedDirectory = manualInstall
     ? await readFeedDirectory(process.resourcesPath, async path => readFile(path, 'utf8'))
     : undefined
+  const updateFeedChannel = manualInstall
+    ? await readFeedChannel(process.resourcesPath, async path => readFile(path, 'utf8'))
+    : undefined
   const installerDirectory = process.platform === 'win32'
     ? join(app.getPath('temp'), `${app.getName()}-update`)
     : app.getPath('downloads')
@@ -735,13 +738,16 @@ async function main(): Promise<void> {
   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
   const initialChannel = await channelSettings.load()
   let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
+  const effectiveInitialChannel = initialChannel.kind === 'ready'
+    ? (updateFeedChannel ?? initialChannel.channel)
+    : null
   channelState = {
-    channel: initialChannel.kind === 'ready' ? initialChannel.channel : null,
-    unlocked: initialChannel.kind === 'ready' ? initialChannel.unlocked : false,
+    channel: effectiveInitialChannel,
+    unlocked: initialChannel.kind === 'ready' ? (initialChannel.unlocked || updateFeedChannel === 'nightly') : false,
     changing: false,
     ...(initialChannel.kind === 'error' ? { error: configurationFailure(initialChannel.error) } : {}),
   }
-  const updateChannel = initialChannel.kind === 'ready' ? initialChannel.channel : 'stable'
+  const updateChannel = effectiveInitialChannel ?? updateFeedChannel ?? 'stable'
   let cachedBundledDshVersion: string | undefined
   const readBundledDshVersion = (): string =>
     cachedBundledDshVersion ??= app.isPackaged ? readDesktopRuntime(resources.dsh).release.version : app.getVersion()

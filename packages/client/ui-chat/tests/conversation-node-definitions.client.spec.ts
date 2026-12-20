@@ -557,6 +557,25 @@ describe('built-in conversation node Definitions', () => {
     expect([...view.nodes.values()].some(item => item.kind === 'tool-call' && item.groupTree === 'turn')).toBe(true)
   })
 
+  it('pins running media generation tool calls to turn so placeholder cards render outside collapsed tool summaries', () => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      at(3, 'tool/call', {
+        turn: 1, step: 1, callId: 'call-img', name: 'generate_image', arguments: '{"prompt":"blue cat"}',
+      }),
+      at(4, 'tool/call', {
+        turn: 1, step: 1, callId: 'call-read', name: 'read', arguments: '{}',
+      }),
+    ])
+    const view = snapshot(value)
+    const nodes = [...view.nodes.values()].filter(item => item.kind === 'tool-call')
+    const imgNode = nodes.find(item => item.id === 'call-img')
+    const readNode = nodes.find(item => item.id === 'call-read')
+    expect(imgNode?.groupTree).toBe('turn')
+    expect(readNode?.groupTree).toBeUndefined()
+  })
+
   it('orders the opening User before its process control and later steering', () => {
     const steering = textMessage('steer-1', 'change direction')
     const value = assembler([

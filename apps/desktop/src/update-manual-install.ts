@@ -350,3 +350,23 @@ export async function readFeedDirectory(
   const match = /^url:\s*(\S+)\s*$/mu.exec(text)
   return match?.[1]
 }
+
+/**
+ * Read the update channel declared in `app-update.yml` for unsigned manual-install builds.
+ * @param resourcesPath - packaged `Resources` directory.
+ * @param readFile - file reader, injected so tests need no packaged app.
+ * @returns the declared channel, or `undefined` when absent or invalid.
+ */
+export async function readFeedChannel(
+  resourcesPath: string,
+  readFile: (path: string) => Promise<string>,
+): Promise<'nightly' | 'stable' | 'develop' | undefined> {
+  let text: string
+  try {
+    text = await readFile(`${resourcesPath}/app-update.yml`)
+  } catch {
+    return undefined
+  }
+  const match = /^channel:\s*(nightly|stable|develop)\s*$/mu.exec(text)
+  return match?.[1] as 'nightly' | 'stable' | 'develop' | undefined
+}

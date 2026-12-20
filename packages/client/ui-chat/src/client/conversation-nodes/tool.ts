@@ -18,6 +18,9 @@ declare module '../contract/chat-nodes.ts' {
 
 const MAX_DEPTH = 256
 
+/** Media generation tools that render a live placeholder card directly in the chat turn while running. */
+const LIVE_PINNED_MEDIA_TOOLS = new Set(['generate_image', 'generate_video', 'generate_music', 'generate_speech'])
+
 /**
  * Fold State of one root Tool call. Dispatch updates mutate it in place and return the same object, as the
  * [Assembler update rule](../../../../../../docs/subsystems/conversation.md)
@@ -367,10 +370,11 @@ export const toolDefinition: ConversationNodeDefinition<ToolState> = {
     const visibility = preparing && interruptedAt !== undefined ? 'hidden' : 'visible'
     const location = contextLocation(context)
     const data = current?.data.root === projected ? current.data : { root: projected } satisfies ToolChatData
-    const pinned = 'kind' in projected && projected.kind === 'tool-result'
+    const livePinned = !('kind' in projected) && LIVE_PINNED_MEDIA_TOOLS.has(projected.name)
+    const resultPinned = 'kind' in projected && projected.kind === 'tool-result'
       && typeof projected.meta === 'object' && projected.meta !== null && !Array.isArray(projected.meta)
       && (projected.meta as Record<string, unknown>).keepTurnOpen === true
-    const groupTree = pinned ? 'turn' as const : undefined
+    const groupTree = livePinned || resultPinned ? 'turn' as const : undefined
     if (current?.data === data && current.anchorSeq === anchor
       && current.visibility === visibility && current.location === location && current.groupTree === groupTree) return current
     return chatNode(context, 'tool-call', anchor, data, { visibility, location, groupTree })
