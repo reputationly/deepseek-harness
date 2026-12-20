@@ -309,7 +309,7 @@ export function VideoPanel(props: VideoPanelProps) {
     const hit = list.find(item => item.model === catalogModel || item.label === model || item.model === model)
     return hit?.capabilities
   }, [props.gatewayVideoModels, catalogModel, model])
-  const unknownModel = model !== '' && catalog.family === 'unknown' && liveCaps === undefined
+  const unknownModel = model !== '' && catalog.family === 'unknown'
 
   // Modes this model actually supports, so the picker cannot offer a mode the
   // provider will reject (e.g. wan2.2-t2v is text-only).
