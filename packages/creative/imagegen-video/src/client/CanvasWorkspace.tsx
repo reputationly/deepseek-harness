@@ -1240,11 +1240,12 @@ export function CanvasWorkspace(props: CanvasWorkspaceProps): React.JSX.Element 
   // would show values the selected model rejects.
   const composerVideoCatalog = useMemo(() => describeVideoModel(composerVideoModel), [composerVideoModel])
   const composerLiveCaps = useMemo(() => {
+    if (composerRenderer === 'code') return undefined
     const list = props.gatewayVideoModels
     if (list === undefined || list.length === 0) return undefined
     const hit = list.find(item => item.model === composerVideoModel || item.label === composerVideoModel)
     return hit?.capabilities
-  }, [props.gatewayVideoModels, composerVideoModel])
+  }, [composerRenderer, props.gatewayVideoModels, composerVideoModel])
   const composerAspectOptions = useMemo<string[]>(() => {
     if (composerLiveCaps?.aspectRatios !== undefined && composerLiveCaps.aspectRatios.length > 0) return [...composerLiveCaps.aspectRatios]
     return composerVideoCatalog.aspectRatios.length > 0 ? [...composerVideoCatalog.aspectRatios] : ['16:9', '9:16', '1:1']
