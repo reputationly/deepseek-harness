@@ -329,6 +329,7 @@ async function submitOne(
   const waited = typeof ctx.suanliMedia.waitWithProgress === 'function'
     ? await ctx.suanliMedia.waitWithProgress(submitted.taskId, 'generate_image', IMAGE_WAIT_MS, onProgress, signal)
     : await ctx.suanliMedia.wait(submitted.taskId, 'generate_image', IMAGE_WAIT_MS)
+  signal?.throwIfAborted()
   if (!waited.ok) throw failure('Image', waited.reason, waited.detail)
   if (waited.status.url === undefined) throw failure('Image', waited.status.state === 'failed' ? 'rejected' : 'no-artifact', waited.status.error)
   return waited.status.url
