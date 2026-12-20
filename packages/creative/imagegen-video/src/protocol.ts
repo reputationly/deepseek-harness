@@ -1442,6 +1442,8 @@ export interface VideoGenerateRequest {
   prompt: string
   /** Aspect ratio as '16:9' / '9:16' / '1:1' / '4:3' / '3:4'. */
   aspectRatio: string
+  /** Optional live gateway catalog parameter limits so video planning cannot widen past them. */
+  catalogLimits?: Pick<GatewayModelCapabilities, 'aspectRatios' | 'resolutions' | 'durations'>
   /** Output resolution tier. */
   resolution: VideoResolution
   /** Clip length in seconds. */

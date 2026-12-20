@@ -476,6 +476,13 @@ export function VideoPanel(props: VideoPanelProps) {
       aspectRatio,
       resolution,
       seconds,
+      ...liveCaps === undefined ? {} : {
+        catalogLimits: {
+          ...liveCaps.aspectRatios === undefined ? {} : { aspectRatios: liveCaps.aspectRatios },
+          ...liveCaps.resolutions === undefined ? {} : { resolutions: liveCaps.resolutions },
+          ...liveCaps.durations === undefined ? {} : { durations: liveCaps.durations },
+        },
+      },
       ...planFirst ? { plan: true } : {},
       // A previewed plan is sent back so the render matches what the user saw:
       // the chat model is not deterministic, so planning again would submit a

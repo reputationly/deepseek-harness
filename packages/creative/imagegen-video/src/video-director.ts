@@ -317,27 +317,38 @@ function finalize(raw: RawPlan, input: VideoPlanInput, source: VideoPlanSource, 
   }
 
   // --- seconds -------------------------------------------------------------
+  const allowedDurations = input.catalogLimits?.durations !== undefined && input.catalogLimits.durations.length > 0
+    ? input.catalogLimits.durations
+    : undefined
   const requested = clampVideoSeconds(input.seconds)
-  const planned = raw.seconds === undefined ? requested : clampToFamilySeconds(raw.seconds, entry)
-  // Only narrow. A planner that asks for longer than the user chose would
-  // silently increase render time and cost.
-  const seconds = Math.max(1, Math.min(planned, requested))
+  const rawPlanned = raw.seconds === undefined ? requested : clampToFamilySeconds(raw.seconds, entry)
+  let seconds = Math.max(1, Math.min(rawPlanned, requested))
+  if (allowedDurations !== undefined && !allowedDurations.includes(seconds)) {
+    const eligible = allowedDurations.filter(s => s <= requested)
+    seconds = eligible.length > 0 ? eligible[eligible.length - 1]! : (allowedDurations[0] ?? requested)
+  }
   if (seconds !== requested) notes.push(`时长按镜头节奏收紧为 ${seconds}s（原 ${requested}s）`)
 
   // --- aspect --------------------------------------------------------------
+  const allowedAspects = input.catalogLimits?.aspectRatios !== undefined && input.catalogLimits.aspectRatios.length > 0
+    ? input.catalogLimits.aspectRatios
+    : entry.aspectRatios
   let aspectRatio = input.aspectRatio.trim() === '' ? '16:9' : input.aspectRatio.trim()
   const wantedAspect = (raw.aspectRatio ?? '').trim()
-  if (wantedAspect !== '' && wantedAspect !== aspectRatio && (entry.aspectRatios.length === 0 || entry.aspectRatios.includes(wantedAspect))) {
+  if (wantedAspect !== '' && wantedAspect !== aspectRatio && (allowedAspects.length === 0 || allowedAspects.includes(wantedAspect))) {
     // The planner may re-orient a vertical subject, but never past what the
-    // family accepts.
+    // model's catalog or family accepts.
     aspectRatio = wantedAspect
     notes.push(`画幅调整为 ${wantedAspect}`)
   }
 
   // --- resolution ----------------------------------------------------------
+  const allowedResolutions = input.catalogLimits?.resolutions !== undefined && input.catalogLimits.resolutions.length > 0
+    ? input.catalogLimits.resolutions as readonly VideoResolution[]
+    : entry.resolutions
   let resolution: VideoResolution = input.resolution
   const wantedResolution = (raw.resolution ?? '').trim().toUpperCase()
-  if (wantedResolution !== '' && wantedResolution !== resolution && entry.resolutions.includes(wantedResolution as VideoResolution)) {
+  if (wantedResolution !== '' && wantedResolution !== resolution && allowedResolutions.includes(wantedResolution as VideoResolution)) {
     // The plan may drop to a cheaper tier when the clip is a draft, never raise.
     // The order is the catalogue's, so a new tier cannot rank differently here.
     if (resolutionRank(wantedResolution as VideoResolution) < resolutionRank(resolution)) {
