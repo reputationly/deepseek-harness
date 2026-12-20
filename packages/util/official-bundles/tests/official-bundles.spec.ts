@@ -49,7 +49,7 @@ describe('Shipped profile templates', () => {
         bundles: [
           '@deepseek-ai/dsh-base',
           '@deepseek-ai/dsh-web-app',
-          '@michengai/dsh-codex-pet',
+          '@deepseek-ai/dsh-codex-pet',
           '@deepseek-ai/dsh-imagegen-video',
           '@deepseek-ai/dsh-experimental-session-search',
           '@deepseek-ai/dsh-timeline',
@@ -72,7 +72,7 @@ describe('Shipped profile templates', () => {
       expect(HIDDEN_BUNDLES.has(name)).toBe(true)
     }
     for (const name of [
-      '@michengai/dsh-codex-pet',
+      '@deepseek-ai/dsh-codex-pet',
       '@deepseek-ai/dsh-imagegen-video',
       '@deepseek-ai/dsh-experimental-session-search',
       '@deepseek-ai/dsh-timeline',

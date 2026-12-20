@@ -123,7 +123,7 @@
     "@deepseek-ai/dsh-office-frame-forwarding-bundle": "workspace:*",
     "@deepseek-ai/dsh-session-auto-resume": "workspace:*",
     "@deepseek-ai/dsh-client-ui-exec-host": "workspace:*",
-    "@michengai/dsh-codex-pet": "https://raw.githubusercontent.com/reputationly/dsh-codex-pet/832976d07216fe3eeb6decc7ac2daa993d2c1108/michengai-dsh-codex-pet-1.1.7-suanli.1.tgz",
+    "@deepseek-ai/dsh-codex-pet": "workspace:*",
     "@deepseek-ai/dsh-imagegen-video": "workspace:*"
   },
   "devDependencies": {

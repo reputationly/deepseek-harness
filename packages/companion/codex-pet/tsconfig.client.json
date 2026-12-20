@@ -1,0 +1,54 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo",
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": [
+    "src/client",
+    "src/activity.ts",
+    "src/client.tsx",
+    "src/companion-api.ts",
+    "src/creation.ts",
+    "src/global-overlay.tsx",
+    "src/library-store.ts",
+    "src/model.ts",
+    "src/notification-tray.tsx",
+    "src/notifications.ts",
+    "src/pending-status.ts",
+    "src/pet-locales.ts",
+    "src/session-compat.ts",
+    "src/settings-icon.ts",
+    "src/sprite-clock.ts",
+    "src/styles.ts",
+    "src/ui-locales.ts",
+    "src/ui.tsx",
+    "src/locales/de.ts",
+    "src/locales/es.ts",
+    "src/locales/en.ts",
+    "src/locales/zh.ts",
+    "src/locales/fr.ts",
+    "src/locales/ru.ts",
+    "src/locales/pt.ts",
+    "src/locales/ja.ts"
+  ],
+  "references": [
+    {
+      "path": "../../api/session-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/ui-primitives"
+    },
+    {
+      "path": "../../client/ui-session"
+    },
+    {
+      "path": "../../client/ui-workspace/tsconfig.client.json"
+    }
+  ]
+}

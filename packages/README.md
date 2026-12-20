@@ -60,6 +60,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`web/`](web/README.md) | Web capability family: seam, search/fetch providers, model-facing web tools |
 | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
 | [`creative/`](creative/README.md) | Creative workbench: image, video, music, voice, canvas, gallery and templates |
+| [`companion/`](companion/README.md) | Companion: Codex pet overlay, notifications, settings, sprites and pet-creation skill |
 | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |
 | [`spill/`](spill/README.md) | Spill capability family: storage seam, local impl, tool-result spill policy |
 | [`todo/`](todo/README.md) | The model-facing `todo_write` tool and opt-in stale-list update reminders |
