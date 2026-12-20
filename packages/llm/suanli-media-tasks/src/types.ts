@@ -51,7 +51,7 @@ export interface MediaCallProgress {
   /** Tool call id that owns this generation. */
   readonly callId: string
   /** Operation being executed. */
-  readonly operation: MediaOperation
+  readonly operation: MediaOperation | 'generate_speech'
   /** Current stage shown in the inline chat placeholder card. */
   readonly stage: 'preparing' | 'queued' | 'generating' | 'saving'
   /** Completion percentage 0..100 when reported by the gateway or multi-item loop. */
