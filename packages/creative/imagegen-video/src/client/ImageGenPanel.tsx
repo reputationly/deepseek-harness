@@ -1303,14 +1303,37 @@ export function ImageGenPanel(props: {
    *  because the hook reports validation warnings through it. */
   const editReferenceUploadLimit = EDIT_REFERENCE_LIMIT
   const refs = useEditReferences(setError, { limit: editReferenceUploadLimit })
-  const sendGeneratedImageToEdit = useCallback(async (image: GeneratedImage): Promise<void> => {
+  const sendGeneratedImageToEdit = useCallback((image: GeneratedImage): void => {
+    const dataUrl = srcOf(image)
+    refs.replace({
+      dataUrl,
+      name: `edit-source.${extensionOf(image.mime)}`,
+      bytes: Math.ceil(dataUrl.length * 3 / 4),
+    })
+    setWorkspace('normal')
+    setTab('edit')
+  }, [refs])
+  const sendUrlImageToEdit = useCallback(async (image: HistoryImageDragPayload, promptText?: string): Promise<void> => {
+    setWorkspace('normal')
+    setTab('edit')
+    if (promptText !== undefined && promptText.trim() !== '') setPrompt(promptText)
     try {
-      const response = await fetch(srcOf(image))
+      const response = await fetch(image.url)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const blob = await response.blob()
-      const file = new File([blob], `edit-source.${extensionOf(image.mime)}`, { type: image.mime })
-      refs.add([file])
-      setWorkspace('normal')
-      setTab('edit')
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onerror = () => { reject(new Error('read failed')) }
+        reader.onload = () => { resolve(typeof reader.result === 'string' ? reader.result : '') }
+        reader.readAsDataURL(blob)
+      })
+      if (dataUrl !== '') {
+        refs.replace({
+          dataUrl,
+          name: image.name,
+          bytes: blob.size,
+        })
+      }
     } catch {
       setError(tt('edit.historyDropFailed'))
     }
@@ -4945,10 +4968,7 @@ export function ImageGenPanel(props: {
                 if (payload.target === 'video') {
                   void sendHistoryImageToVideo({ url: payload.url, mime: payload.mime ?? 'image/png', name: payload.name }, payload.prompt)
                 } else {
-                  setWorkspace('normal')
-                  setTab('edit')
-                  void addHistoryImageReference({ url: payload.url, mime: payload.mime ?? 'image/png', name: payload.name })
-                  if (payload.prompt !== undefined && payload.prompt.trim() !== '') setPrompt(payload.prompt)
+                  void sendUrlImageToEdit({ url: payload.url, mime: payload.mime ?? 'image/png', name: payload.name }, payload.prompt)
                 }
               }}
               onOpenSettings={() => { openSettings() }}
@@ -5523,7 +5543,7 @@ export function ImageGenPanel(props: {
                         <button
                           type="button"
                           className={css.resultHandoffButton}
-                          onClick={() => { void sendGeneratedImageToEdit(image) }}
+                          onClick={() => { sendGeneratedImageToEdit(image) }}
                         >
                           {tt('handoff.editImage')}
                         </button>
