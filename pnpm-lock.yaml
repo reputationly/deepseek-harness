@@ -5218,6 +5218,9 @@ importers:
       '@deepseek-ai/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
+      '@deepseek-ai/dsh-suanli-media-tasks':
+        specifier: workspace:*
+        version: link:../../llm/suanli-media-tasks
       '@deepseek-ai/dsh-suanli-model-catalog':
         specifier: workspace:*
         version: link:../../llm/suanli-model-catalog

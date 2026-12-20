@@ -19,8 +19,8 @@ import {
 } from './defaults.ts'
 import { MediaTaskClient, transportFor } from './tasks.ts'
 import type {
-  MediaCancelResult, MediaDownloadResult, MediaOperation, MediaStatusResult, MediaSubmitRequest, MediaSubmitResult,
-  MediaInspectRequest, MediaInspectResult, MediaSpeakRequest, MediaTransport,
+  MediaCallProgress, MediaCancelResult, MediaDownloadResult, MediaOperation, MediaStatusResult, MediaSubmitRequest,
+  MediaSubmitResult, MediaInspectRequest, MediaInspectResult, MediaSpeakRequest, MediaTaskStatus, MediaTransport,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -67,6 +67,7 @@ export class SuanliMediaTasksService extends TypertRemoteService {
 
   private readonly ref: CredentialRef
   private readonly client: MediaTaskClient
+  private readonly callProgress = new Map<string, MediaCallProgress>()
 
   /**
    * @param ctx - Host context carrying the credential provider and the Typert registry.
@@ -90,6 +91,55 @@ export class SuanliMediaTasksService extends TypertRemoteService {
         return stored?.value
       },
     })
+    ctx.effect(() => () => { this.callProgress.clear() })
+  }
+
+  /**
+   * Record live progress for one in-flight chat generation tool call.
+   * @param progress - current stage and optional gateway percentage.
+   */
+  reportCallProgress(progress: MediaCallProgress): void {
+    this.callProgress.set(progress.callId, progress)
+  }
+
+  /**
+   * Drop live progress once a tool call finishes or aborts.
+   * @param callId - tool call id to clear.
+   */
+  clearCallProgress(callId: string): void {
+    this.callProgress.delete(callId)
+  }
+
+  /**
+   * Poll one task until it finishes while forwarding intermediate gateway observations.
+   * @param taskId - gateway task id.
+   * @param operation - operation that submitted it.
+   * @param timeoutMs - how long the caller will wait.
+   * @param onProgress - called on each status poll.
+   * @returns the terminal observation, or why the wait ended early.
+   */
+  async waitWithProgress(
+    taskId: string,
+    operation: MediaOperation,
+    timeoutMs: number,
+    onProgress?: (status: MediaTaskStatus) => void,
+    signal?: AbortSignal,
+  ): Promise<MediaStatusResult> {
+    return await this.client.wait(taskId, transportFor(operation), {
+      timeoutMs,
+      signal: signal ?? new AbortController().signal,
+      ...onProgress === undefined ? {} : { onProgress },
+    })
+  }
+
+  /**
+   * Read the live progress of one active chat generation tool call, if still running.
+   * @param callId - tool call id.
+   * @returns the latest progress snapshot, or `null` when none is active.
+   */
+  @Remote
+  async readCallProgress(callId: string): Promise<MediaCallProgress | null> {
+    return this.callProgress.get(callId) ?? null
   }
 
   /**

@@ -43,12 +43,35 @@ export interface MediaSubmitRequest {
 /** Terminal or in-flight state of one task. */
 export type MediaTaskState = 'running' | 'succeeded' | 'failed' | 'cancelled'
 
+/** Sub-phase of an in-flight task when the gateway distinguishes queueing from generation. */
+export type MediaTaskPhase = 'queued' | 'running'
+
+/** Live progress reported for one active chat generation tool call. */
+export interface MediaCallProgress {
+  /** Tool call id that owns this generation. */
+  readonly callId: string
+  /** Operation being executed. */
+  readonly operation: MediaOperation | 'generate_speech'
+  /** Current stage shown in the inline chat placeholder card. */
+  readonly stage: 'preparing' | 'queued' | 'generating' | 'saving'
+  /** Completion percentage 0..100 when reported by the gateway or multi-item loop. */
+  readonly progress?: number
+  /** 1-based current item index when generating multiple items. */
+  readonly current?: number
+  /** Total items requested in this call. */
+  readonly total?: number
+  /** Epoch milliseconds when this call started. */
+  readonly startedAt: number
+}
+
 /** One task observation. */
 export interface MediaTaskStatus {
   /** Gateway task id. */
   readonly taskId: string
   /** Normalized state. */
   readonly state: MediaTaskState
+  /** Whether an in-flight task is still queued or actively generating. */
+  readonly phase?: MediaTaskPhase
   /** Artifact URL the gateway reported, when the task succeeded. */
   readonly url?: string
   /** Completion percentage the gateway reported, when it reports one. */

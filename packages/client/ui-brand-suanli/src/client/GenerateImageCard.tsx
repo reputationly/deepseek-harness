@@ -2,11 +2,13 @@
 import { useCallback, useState } from 'react'
 import {
   Button, IconCheckOutlineRegular, IconCopyOutlineRegular, IconDownloadOutlineRegular, IconRefreshOutlineRegular,
-  TextShimmer, useClipboardCopy,
+  useClipboardCopy,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsRenderFactories, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { imageResultOf, type ImageResult } from './image-result.ts'
+import { MediaGeneratingPlaceholder, MediaTypeBadge, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
+import placeholderCss from './MediaGeneratingPlaceholder.module.css'
 import css from './GenerateImageCard.module.css'
 
 
@@ -26,6 +28,7 @@ export interface GenerateImageCardInjected {
   /** True while the creative workbench is loaded and switched on. */
   hooks: { creativeReady: HostObservable<boolean> }
   openInCreative: OpenInCreative
+  readProgress?: ReadMediaProgress | undefined
 }
 
 export type GenerateImageCardProps = ToolCallViewProps & PropsRenderFactories & InjectFace<GenerateImageCardInjected> & {
@@ -40,7 +43,15 @@ export type GenerateImageCardProps = ToolCallViewProps & PropsRenderFactories & 
 export function GenerateImageCard(props: GenerateImageCardProps) {
   const { t } = props
   if (props.phase !== 'result') {
-    return <div className={css.card}><TextShimmer active><span className={css.title}>{t('image.generating')}</span></TextShimmer></div>
+    return (
+      <MediaGeneratingPlaceholder
+        kind="image"
+        callId={props.callId ?? ''}
+        args={props.block.args}
+        readProgress={props.readProgress}
+        t={t}
+      />
+    )
   }
   const { block } = props
   const result = block.isError ? null : imageResultOf(block.meta)
@@ -89,8 +100,11 @@ function GeneratedImages({ result, props }: { result: ImageResult; props: Genera
     inputActions.setDraft(t('image.regenerate-request', { prompt: result.prompt, settings: facts }))
     inputActions.submit()
   }, [inputActions, t, result.prompt, facts])
-  return <div className={css.card}>
-    <p className={css.title}>{t('image.generated', { count: result.images.length })}</p>
+  return <div className={css.card} data-media-result="image">
+    <div className={placeholderCss.resultHeader}>
+      <MediaTypeBadge kind="image" t={t} />
+      <p className={css.title}>{t('image.generated', { count: result.images.length })}</p>
+    </div>
     <p className={css.detail}>{facts}</p>
     {result.review !== undefined && (
       <p className={css.detail} data-verdict={result.review.verdict}>{t(`review.${result.review.verdict}`, { reason: result.review.reason })}</p>

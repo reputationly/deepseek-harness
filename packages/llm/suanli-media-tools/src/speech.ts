@@ -1,6 +1,8 @@
 /** `generate_speech`: read text aloud with the catalog's speech model and save the audio in the Session workspace. */
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool, type ToolDefinition, type ToolExecution } from '@deepseek-ai/dsh-tools'
+import type {} from '@deepseek-ai/dsh-suanli-media-tasks'
+import type { MediaCallProgress } from '@deepseek-ai/dsh-suanli-media-tasks/types'
 import type {} from '@deepseek-ai/dsh-suanli-model-catalog'
 import { publishArtifact, resolveParameters, workspaceOf } from './common.ts'
 import { outputOf, typeOf, type MediaValue } from './media.ts'
@@ -58,20 +60,35 @@ async function speak(ctx: Context, args: SpeechArgs, exec: ToolExecution): Promi
   const modelLabel = state.candidates.find(candidate => candidate.model === model)?.label ?? model
   const base = { prompt: args.text, model, modelLabel }
   const cwd = await workspaceOf(ctx, exec)
-  const parameters = await resolveParameters(ctx, entry, [[VOICE, args.voice]], exec)
-  if (parameters === undefined) return { ...base, status: 'cancelled', parameters: [], media: [] }
-  exec.signal.throwIfAborted()
-  const { path, data } = await publishArtifact(ctx, 'Speech', cwd,
-    async (target) => {
-      const spoken = await ctx.suanliMedia.speak({ model, input: args.text, params: parameters }, target)
-      exec.signal.throwIfAborted()
-      return spoken
-    },
-    bytes => typeOf(bytes, 'music').extension)
-  return {
-    ...base,
-    status: 'generated',
-    parameters: Object.entries(parameters).map(([key, value]) => ({ key, value })),
-    media: [{ path, mediaType: typeOf(data, 'music').mediaType }],
+  const startedAt = Date.now()
+  const callId = String(exec.callId)
+  let done = false
+  const report = (patch: Omit<MediaCallProgress, 'callId' | 'operation' | 'startedAt'>): void => {
+    if (done || exec.signal.aborted) return
+    ctx.suanliMedia.reportCallProgress?.({ callId, operation: 'generate_speech', startedAt, ...patch })
+  }
+  report({ stage: 'preparing' })
+  try {
+    const parameters = await resolveParameters(ctx, entry, [[VOICE, args.voice]], exec)
+    if (parameters === undefined) return { ...base, status: 'cancelled', parameters: [], media: [] }
+    exec.signal.throwIfAborted()
+    report({ stage: 'generating' })
+    const { path, data } = await publishArtifact(ctx, 'Speech', cwd,
+      async (target) => {
+        const spoken = await ctx.suanliMedia.speak({ model, input: args.text, params: parameters }, target)
+        exec.signal.throwIfAborted()
+        report({ stage: 'saving', progress: 100 })
+        return spoken
+      },
+      bytes => typeOf(bytes, 'music').extension)
+    return {
+      ...base,
+      status: 'generated',
+      parameters: Object.entries(parameters).map(([key, value]) => ({ key, value })),
+      media: [{ path, mediaType: typeOf(data, 'music').mediaType }],
+    }
+  } finally {
+    done = true
+    ctx.suanliMedia.clearCallProgress?.(callId)
   }
 }

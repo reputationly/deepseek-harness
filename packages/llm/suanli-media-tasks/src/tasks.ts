@@ -4,7 +4,7 @@ import type {
   MediaInspectResult,
   MediaSpeakRequest,
   MediaCancelResult, MediaDownloadResult, MediaFailureReason, MediaOperation, MediaStatusResult,
-  MediaSubmitRequest, MediaSubmitResult, MediaTaskState, MediaTransport,
+  MediaSubmitRequest, MediaSubmitResult, MediaTaskPhase, MediaTaskState, MediaTaskStatus, MediaTransport,
 } from './types.ts'
 
 /** Paths one transport uses on an OpenAI-compatible gateway. */
@@ -37,6 +37,8 @@ export interface MediaTaskClientOptions {
 const SUCCEEDED = new Set(['success', 'succeeded', 'SUCCESS', 'completed', 'COMPLETED'])
 /** Gateway status words that mean a task failed. */
 const FAILED = new Set(['failure', 'failed', 'FAILURE', 'CANCELLED', 'CANCELED', 'cancelled', 'canceled'])
+/** Gateway status words that mean a task is queued before generation starts. */
+const QUEUED = new Set(['queued', 'QUEUED', 'pending', 'PENDING', 'submitted', 'SUBMITTED', 'waiting', 'WAITING', 'in_queue', 'IN_QUEUE', 'not_start', 'NOT_START'])
 
 /**
  * Normalize one gateway status word.
@@ -49,6 +51,16 @@ export function normalizeState(raw: unknown): MediaTaskState {
   if (SUCCEEDED.has(value)) return 'succeeded'
   if (FAILED.has(value)) return 'failed'
   return 'running'
+}
+
+/**
+ * Distinguish queued vs active generation for an in-flight gateway status word.
+ * @param raw - status as the gateway reported it.
+ * @returns `'queued'` while waiting in queue, otherwise `'running'`.
+ */
+export function normalizePhase(raw: unknown): MediaTaskPhase {
+  if (typeof raw !== 'string') return 'running'
+  return QUEUED.has(raw.trim()) ? 'queued' : 'running'
 }
 
 /** Transport one operation submits through. */
@@ -166,7 +178,9 @@ export class MediaTaskClient {
     const answer = await this.call('GET', `${this.options.paths[transport].collection}/${encodeURIComponent(taskId)}`, undefined, signal)
     if (!answer.ok) return answer
     const payload = answer.value
-    const state = normalizeState(statusOf(payload))
+    const rawStatus = statusOf(payload)
+    const state = normalizeState(rawStatus)
+    const phase = state === 'running' ? normalizePhase(rawStatus) : undefined
     const error = errorOf(payload)
     const progress = progressOf(payload)
     return {
@@ -174,6 +188,7 @@ export class MediaTaskClient {
       status: {
         taskId,
         state,
+        ...phase === undefined ? {} : { phase },
         ...artworkOf(payload),
         ...progress === undefined ? {} : { progress },
         ...error === undefined ? {} : { error },
@@ -191,7 +206,11 @@ export class MediaTaskClient {
   async wait(
     taskId: string,
     transport: MediaTransport,
-    options: { readonly timeoutMs: number; readonly signal: AbortSignal },
+    options: {
+      readonly timeoutMs: number
+      readonly signal: AbortSignal
+      readonly onProgress?: (status: MediaTaskStatus) => void
+    },
   ): Promise<MediaStatusResult> {
     const sleep = this.options.sleep ?? ((ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms) }))
     const deadline = Date.now() + options.timeoutMs
@@ -199,6 +218,7 @@ export class MediaTaskClient {
       if (options.signal.aborted) return { ok: false, reason: 'cancelled' }
       const answer = await this.status(taskId, transport, options.signal)
       if (!answer.ok) return answer
+      options.onProgress?.(answer.status)
       if (answer.status.state !== 'running') return answer
       if (Date.now() >= deadline) return { ok: false, reason: 'timed-out', detail: `task ${taskId} was still running` }
       await sleep(this.options.pollIntervalMs)

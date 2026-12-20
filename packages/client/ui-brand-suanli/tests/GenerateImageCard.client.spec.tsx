@@ -23,7 +23,16 @@ const META = {
   images: [{ path: '/w/generated/cat.png', attachment: ATTACHMENT }],
 }
 
-function mount(over: { phase?: 'start' | 'result'; meta?: unknown; isError?: boolean; text?: string; creative?: boolean; ready?: boolean } = {}) {
+function mount(over: {
+  phase?: 'start' | 'result'
+  args?: unknown
+  meta?: unknown
+  isError?: boolean
+  text?: string
+  creative?: boolean
+  ready?: boolean
+  readProgress?: GenerateImageCardProps['readProgress']
+} = {}) {
   const openInCreative = vi.fn(() => over.creative ?? true)
   const useCreativeReady = (select: (ready: boolean) => boolean) => select(over.ready ?? true)
   const inputActions = { setDraft: vi.fn(), submit: vi.fn() }
@@ -31,24 +40,50 @@ function mount(over: { phase?: 'start' | 'result'; meta?: unknown; isError?: boo
     <div data-testid="gallery">{input.images.map(image => image.label).join(',')}</div>)
   const loadImage = vi.fn(async () => 'blob:cat')
   const block = {
-    kind: 'tool-result', seq: 1, time: 1, callId: 'c1', name: 'generate_image', args: {}, call: null, callTime: null,
+    kind: 'tool-result', seq: 1, time: 1, callId: 'c1', name: 'generate_image', args: over.args ?? {}, call: null, callTime: null,
     content: over.text === undefined ? [] : [{ type: 'text', text: over.text }], isError: over.isError ?? false,
     meta: over.meta, subCalls: [],
   }
   const props = {
-    phase: over.phase ?? 'result', block, t, inputActions, renderFactorySlot, loadImage, openInCreative, useCreativeReady,
+    callId: 'c1', phase: over.phase ?? 'result', block, t, inputActions, renderFactorySlot, loadImage, openInCreative, useCreativeReady,
+    readProgress: over.readProgress,
   } as unknown as GenerateImageCardProps
-  render(<GenerateImageCard {...props} />)
-  return { inputActions, renderFactorySlot, loadImage, openInCreative }
+  const view = render(<GenerateImageCard {...props} />)
+  return { inputActions, renderFactorySlot, loadImage, openInCreative, view }
 }
 
-it('shows progress while the call runs', () => {
-  mount({ phase: 'start' })
+it('shows placeholder tile, ETA, prompt preview, and live progress while the call runs', async () => {
+  const readProgress = vi.fn(async () => ({
+    callId: 'c1', operation: 'generate_image' as const, stage: 'generating' as const,
+    progress: 42, current: 1, total: 2, startedAt: Date.now(),
+  }))
+  const { view } = mount({
+    phase: 'start',
+    args: { prompt: '海边咖啡馆人像', count: 2, aspect_ratio: '9:16' },
+    readProgress,
+  })
   expect(screen.getAllByText('正在生成图片…').length).toBeGreaterThan(0)
+  expect(screen.getByText('预计需要 10–60 秒')).toBeTruthy()
+  expect(screen.getByText('海边咖啡馆人像')).toBeTruthy()
+  await vi.waitFor(() => { expect(screen.getByText('生成中 42%')).toBeTruthy() })
+  expect(view.container.querySelectorAll('[data-tile-state]').length).toBe(2)
+  expect(screen.getByText('排队中')).toBeTruthy()
 })
 
-it('shows the generated images with model, parameters, and actions', () => {
-  const { renderFactorySlot } = mount({ meta: META })
+it('reads prompt, count, and aspect_ratio from PartialArguments views', () => {
+  const partialArgs = {
+    text: (k: string) => (k === 'prompt' ? '霓虹雨夜街头' : k === 'aspect_ratio' ? '16:9' : undefined),
+    value: (k: string) => (k === 'count' ? 3 : undefined),
+  }
+  const { view } = mount({ phase: 'start', args: partialArgs })
+  expect(screen.getByText('霓虹雨夜街头')).toBeTruthy()
+  expect(view.container.querySelectorAll('[data-tile-state]').length).toBe(3)
+})
+
+it('shows the generated images with type badge, model, parameters, and actions', () => {
+  const { renderFactorySlot, view } = mount({ meta: META })
+  expect(screen.getByText('图片')).toBeTruthy()
+  expect(view.container.querySelector('[data-media-result="image"]')).not.toBeNull()
   expect(screen.getByText('已生成 1 张图片')).toBeTruthy()
   expect(screen.getByText('MiniMax H3 Image · 9:16 · 2K')).toBeTruthy()
   expect(screen.getByTestId('gallery').textContent).toBe('cat.png')

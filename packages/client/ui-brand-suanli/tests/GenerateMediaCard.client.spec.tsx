@@ -24,7 +24,16 @@ const VIDEO = {
   media: [{ path: '/w/generated/sunset.mp4', mediaType: 'video/mp4' }],
 }
 
-function mount(over: { tool?: string; phase?: 'start' | 'result'; meta?: unknown; isError?: boolean; text?: string; fail?: boolean } = {}) {
+function mount(over: {
+  tool?: string
+  phase?: 'start' | 'result'
+  args?: Record<string, unknown>
+  meta?: unknown
+  isError?: boolean
+  text?: string
+  fail?: boolean
+  readProgress?: GenerateMediaCardProps['readProgress']
+} = {}) {
   const inputActions = { setDraft: vi.fn(), submit: vi.fn() }
   const loadMedia = vi.fn(async () => {
     if (over.fail === true) throw new Error('refused')
@@ -33,22 +42,62 @@ function mount(over: { tool?: string; phase?: 'start' | 'result'; meta?: unknown
   const openFile = vi.fn()
   const toolName = over.tool ?? 'generate_video'
   const block = {
-    kind: 'tool-result', seq: 1, time: 1, callId: 'c1', name: toolName, args: {}, call: null, callTime: null,
+    kind: 'tool-result', seq: 1, time: 1, callId: 'c1', name: toolName, args: over.args ?? {}, call: null, callTime: null,
     content: over.text === undefined ? [] : [{ type: 'text', text: over.text }], isError: over.isError ?? false,
     meta: over.meta, subCalls: [],
   }
-  const props = { phase: over.phase ?? 'result', toolName, block, t, inputActions, loadMedia, openFile } as unknown as GenerateMediaCardProps
+  const props = {
+    callId: 'c1', phase: over.phase ?? 'result', toolName, block, t, inputActions, loadMedia, openFile,
+    readProgress: over.readProgress,
+  } as unknown as GenerateMediaCardProps
   const view = render(<GenerateMediaCard {...props} />)
   return { inputActions, loadMedia, openFile, view }
 }
 
-it('shows video progress while the call runs', () => {
-  mount({ phase: 'start' })
+it('shows video placeholder tile and queued/generating progress while the call runs', async () => {
+  const readProgress = vi.fn(async () => ({
+    callId: 'c1', operation: 'generate_video' as const, stage: 'queued' as const, startedAt: Date.now(),
+  }))
+  const { view } = mount({
+    phase: 'start',
+    args: { prompt: '纸船在湖面漂流', aspect_ratio: '16:9' },
+    readProgress,
+  })
+  expect(screen.getByText('视频')).toBeTruthy()
   expect(screen.getAllByText('正在生成视频…').length).toBeGreaterThan(0)
+  expect(screen.getByText('预计需要 1–5 分钟')).toBeTruthy()
+  expect(screen.getByText('纸船在湖面漂流')).toBeTruthy()
+  await vi.waitFor(() => { expect(screen.getAllByText('排队中').length).toBeGreaterThan(0) })
+  expect(view.container.querySelector('[data-media-placeholder="video"]')).not.toBeNull()
+})
+
+it('shows music and speech placeholder tiles with type badges and prompt/text previews', () => {
+  const musicView = mount({
+    tool: 'generate_music',
+    phase: 'start',
+    args: { prompt: '夏日海风轻音乐' },
+  }).view
+  expect(screen.getByText('音乐')).toBeTruthy()
+  expect(screen.getByText('预计需要 30–120 秒')).toBeTruthy()
+  expect(screen.getByText('夏日海风轻音乐')).toBeTruthy()
+  expect(musicView.container.querySelector('[data-media-placeholder="music"]')).not.toBeNull()
+  musicView.unmount()
+
+  const speechView = mount({
+    tool: 'generate_speech',
+    phase: 'start',
+    args: { text: '欢迎使用蒜狸小助手' },
+  }).view
+  expect(screen.getByText('语音')).toBeTruthy()
+  expect(screen.getByText('预计需要 5–20 秒')).toBeTruthy()
+  expect(screen.getByText('欢迎使用蒜狸小助手')).toBeTruthy()
+  expect(speechView.container.querySelector('[data-media-placeholder="speech"]')).not.toBeNull()
 })
 
 it('reads the file only when the user plays it, then shows a player with fullscreen controls', async () => {
   const { loadMedia, view } = mount({ meta: VIDEO })
+  expect(screen.getByText('视频')).toBeTruthy()
+  expect(view.container.querySelector('[data-media-result="video"]')).not.toBeNull()
   expect(screen.getByText('MiniMax H3 · 9:16 · 768P · 10')).toBeTruthy()
   expect(loadMedia).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: '播放视频' }))
