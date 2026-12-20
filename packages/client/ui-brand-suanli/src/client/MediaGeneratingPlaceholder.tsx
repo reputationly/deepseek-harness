@@ -1,16 +1,19 @@
-/** Dynamic iridescent placeholder card shown while generate_image or generate_video is running in chat. */
+/** Dynamic iridescent placeholder card and media-type badge for chat image/video/music/speech generation. */
 import { useEffect, useState } from 'react'
 import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { MediaCallProgress } from '@deepseek-ai/dsh-suanli-media-tasks/types'
 import css from './MediaGeneratingPlaceholder.module.css'
 
+/** Media kinds rendered by inline chat generation cards. */
+export type PlaceholderMediaKind = 'image' | 'video' | 'music' | 'speech'
+
 /** Reads live progress for an active chat generation tool call, or returns null when unavailable. */
 export type ReadMediaProgress = (callId: string) => Promise<MediaCallProgress | null>
 
-/** Props for the in-progress image/video placeholder card. */
+/** Props for the in-progress media placeholder card. */
 export interface MediaGeneratingPlaceholderProps {
-  readonly kind: 'image' | 'video'
+  readonly kind: PlaceholderMediaKind
   readonly callId: string
   readonly args?: unknown
   readonly readProgress?: ReadMediaProgress | undefined
@@ -24,11 +27,13 @@ const MAX_TILES = 4
 
 /**
  * Parse a ratio hint (e.g. `"16:9"`, `"9:16"`, `"竖屏"`) into placeholder tile dimensions.
- * @param kind - `'image'` or `'video'`.
+ * @param kind - media kind.
  * @param raw - raw `aspect_ratio` argument, if provided.
  * @returns CSS width and height in pixels.
  */
-function tileDimensions(kind: 'image' | 'video', raw: unknown): { readonly width: number; readonly height: number } {
+function tileDimensions(kind: PlaceholderMediaKind, raw: unknown): { readonly width: number; readonly height: number } {
+  if (kind === 'music') return { width: 280, height: 132 }
+  if (kind === 'speech') return { width: 280, height: 118 }
   const defaultSize = kind === 'video' ? { width: 280, height: 158 } : { width: 216, height: 216 }
   if (typeof raw !== 'string') return defaultSize
   const text = raw.trim().toLowerCase()
@@ -60,22 +65,25 @@ function argsRecordOf(raw: unknown): Readonly<Record<string, unknown>> | undefin
 }
 
 /**
- * Extract the prompt string from raw tool arguments.
+ * Extract the best human-readable prompt/text summary from raw tool arguments.
  * @param args - tool call arguments.
- * @returns trimmed prompt, or empty string.
+ * @returns trimmed prompt, script text, or lyrics; or empty string.
  */
 function promptOf(args: Readonly<Record<string, unknown>> | undefined): string {
-  const raw = args?.['prompt']
-  return typeof raw === 'string' ? raw.trim() : ''
+  for (const key of ['prompt', 'text', 'lyrics'] as const) {
+    const raw = args?.[key]
+    if (typeof raw === 'string' && raw.trim() !== '') return raw.trim()
+  }
+  return ''
 }
 
 /**
  * Extract the requested image count from raw tool arguments.
- * @param kind - `'image'` or `'video'`.
+ * @param kind - media kind.
  * @param args - tool call arguments.
  * @returns clamped tile count between 1 and {@link MAX_TILES}.
  */
-function tileCountOf(kind: 'image' | 'video', args: Readonly<Record<string, unknown>> | undefined): number {
+function tileCountOf(kind: PlaceholderMediaKind, args: Readonly<Record<string, unknown>> | undefined): number {
   if (kind !== 'image') return 1
   const raw = args?.['count']
   const parsed = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : 1
@@ -96,16 +104,35 @@ function formatElapsed(seconds: number): string {
 }
 
 /**
- * Minimal stroke icon for image or video placeholders.
+ * Minimal stroke icon distinguishing image, video, music, and speech cards.
  * @param props - media kind and icon size.
  * @returns inline SVG element.
  */
-function MediaIcon({ kind, size }: { readonly kind: 'image' | 'video'; readonly size: number }) {
+export function MediaIcon({ kind, size }: { readonly kind: PlaceholderMediaKind; readonly size: number }) {
   if (kind === 'video') {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
         <polygon points="10 9.2 15.5 12 10 14.8" fill="currentColor" stroke="none" />
+      </svg>
+    )
+  }
+  if (kind === 'music') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 17.5V6.5l10-2v11" />
+        <circle cx="6.5" cy="17.5" r="2.5" />
+        <circle cx="16.5" cy="15.5" r="2.5" />
+      </svg>
+    )
+  }
+  if (kind === 'speech') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5.5 10.5a6.5 6.5 0 0 0 13 0" />
+        <path d="M12 17v4" />
+        <path d="M8.5 21h7" />
       </svg>
     )
   }
@@ -115,6 +142,20 @@ function MediaIcon({ kind, size }: { readonly kind: 'image' | 'video'; readonly 
       <circle cx="8.5" cy="9.5" r="1.5" />
       <path d="M21 16l-5.2-5.2a1.2 1.2 0 0 0-1.7 0L6 19" />
     </svg>
+  )
+}
+
+/**
+ * Compact media-type pill badge distinguishing image, video, music, and speech cards.
+ * @param props - media kind and translation function.
+ * @returns styled badge element.
+ */
+export function MediaTypeBadge({ kind, t }: { readonly kind: PlaceholderMediaKind; readonly t: TranslateNS<'gatewayStatus'> }) {
+  return (
+    <span className={css.badge} data-media-kind={kind}>
+      <MediaIcon kind={kind} size={12} />
+      <span>{t(`media.kind.${kind}`)}</span>
+    </span>
   )
 }
 
@@ -189,7 +230,7 @@ export function MediaGeneratingPlaceholder(props: MediaGeneratingPlaceholderProp
   return (
     <div className={css.wrapper} data-media-placeholder={kind} data-stage={stage}>
       <div className={css.header}>
-        <span className={css.headerIcon}><MediaIcon kind={kind} size={14} /></span>
+        <MediaTypeBadge kind={kind} t={t} />
         <TextShimmer active><span className={css.title}>{t(`${kind}.generating`)}</span></TextShimmer>
         <span className={css.eta}>{t(`${kind}.eta`)}</span>
       </div>
@@ -211,6 +252,7 @@ export function MediaGeneratingPlaceholder(props: MediaGeneratingPlaceholderProp
             <div
               key={itemNum}
               className={css.tile}
+              data-media-kind={kind}
               data-tile-state={tileState}
               style={{ width: `${String(size.width)}px`, height: `${String(size.height)}px` }}
               role="status"

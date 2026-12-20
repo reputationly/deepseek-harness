@@ -70,8 +70,10 @@ it('shows placeholder tile, ETA, prompt preview, and live progress while the cal
   expect(screen.getByText('排队中')).toBeTruthy()
 })
 
-it('shows the generated images with model, parameters, and actions', () => {
-  const { renderFactorySlot } = mount({ meta: META })
+it('shows the generated images with type badge, model, parameters, and actions', () => {
+  const { renderFactorySlot, view } = mount({ meta: META })
+  expect(screen.getByText('图片')).toBeTruthy()
+  expect(view.container.querySelector('[data-media-result="image"]')).not.toBeNull()
   expect(screen.getByText('已生成 1 张图片')).toBeTruthy()
   expect(screen.getByText('MiniMax H3 Image · 9:16 · 2K')).toBeTruthy()
   expect(screen.getByTestId('gallery').textContent).toBe('cat.png')

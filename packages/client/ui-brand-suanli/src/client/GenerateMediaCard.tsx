@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Button, IconCheckOutlineRegular, IconCopyOutlineRegular, IconDownloadOutlineRegular, IconRefreshOutlineRegular,
-  TextShimmer, useClipboardCopy,
+  useClipboardCopy,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { mediaResultOf, type MediaResult, type MediaResultItem } from './media-result.ts'
-import { MediaGeneratingPlaceholder, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
+import { MediaGeneratingPlaceholder, MediaTypeBadge, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
+import placeholderCss from './MediaGeneratingPlaceholder.module.css'
 import css from './GenerateMediaCard.module.css'
 
 /** Reads one saved file of the call's Session as a Blob. */
@@ -32,19 +33,16 @@ export function GenerateMediaCard(props: GenerateMediaCardProps) {
   const { t } = props
   const kind = props.toolName === 'generate_video' ? 'video' : props.toolName === 'generate_speech' ? 'speech' : 'music'
   if (props.phase !== 'result') {
-    if (kind === 'video') {
-      const args = props.phase === 'start' ? props.block.args : undefined
-      return (
-        <MediaGeneratingPlaceholder
-          kind="video"
-          callId={props.callId ?? ''}
-          args={args}
-          readProgress={props.readProgress}
-          t={t}
-        />
-      )
-    }
-    return <div className={css.card}><TextShimmer active><span className={css.title}>{t(`${kind}.generating`)}</span></TextShimmer></div>
+    const args = props.phase === 'start' ? props.block.args : undefined
+    return (
+      <MediaGeneratingPlaceholder
+        kind={kind}
+        callId={props.callId ?? ''}
+        args={args}
+        readProgress={props.readProgress}
+        t={t}
+      />
+    )
   }
   const { block } = props
   const result = block.isError ? null : mediaResultOf(block.meta)
@@ -74,8 +72,11 @@ function GeneratedMedia({ result, kind, props }: { result: MediaResult; kind: 'v
     inputActions.setDraft(t(`${kind}.regenerate-request`, { prompt: result.prompt, settings: facts }))
     inputActions.submit()
   }, [inputActions, t, kind, result.prompt, facts])
-  return <div className={css.card}>
-    <p className={css.title}>{t(`${kind}.generated`)}</p>
+  return <div className={css.card} data-media-result={kind}>
+    <div className={placeholderCss.resultHeader}>
+      <MediaTypeBadge kind={kind} t={t} />
+      <p className={css.title}>{t(`${kind}.generated`)}</p>
+    </div>
     <p className={css.detail}>{facts}</p>
     {result.review !== undefined && (
       <p className={css.detail} data-verdict={result.review.verdict}>{t(`review.${result.review.verdict}`, { reason: result.review.reason })}</p>

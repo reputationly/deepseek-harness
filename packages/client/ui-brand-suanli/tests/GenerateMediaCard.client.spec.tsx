@@ -63,6 +63,7 @@ it('shows video placeholder tile and queued/generating progress while the call r
     args: { prompt: '纸船在湖面漂流', aspect_ratio: '16:9' },
     readProgress,
   })
+  expect(screen.getByText('视频')).toBeTruthy()
   expect(screen.getAllByText('正在生成视频…').length).toBeGreaterThan(0)
   expect(screen.getByText('预计需要 1–5 分钟')).toBeTruthy()
   expect(screen.getByText('纸船在湖面漂流')).toBeTruthy()
@@ -70,8 +71,33 @@ it('shows video placeholder tile and queued/generating progress while the call r
   expect(view.container.querySelector('[data-media-placeholder="video"]')).not.toBeNull()
 })
 
+it('shows music and speech placeholder tiles with type badges and prompt/text previews', () => {
+  const musicView = mount({
+    tool: 'generate_music',
+    phase: 'start',
+    args: { prompt: '夏日海风轻音乐' },
+  }).view
+  expect(screen.getByText('音乐')).toBeTruthy()
+  expect(screen.getByText('预计需要 30–120 秒')).toBeTruthy()
+  expect(screen.getByText('夏日海风轻音乐')).toBeTruthy()
+  expect(musicView.container.querySelector('[data-media-placeholder="music"]')).not.toBeNull()
+  musicView.unmount()
+
+  const speechView = mount({
+    tool: 'generate_speech',
+    phase: 'start',
+    args: { text: '欢迎使用蒜狸小助手' },
+  }).view
+  expect(screen.getByText('语音')).toBeTruthy()
+  expect(screen.getByText('预计需要 5–20 秒')).toBeTruthy()
+  expect(screen.getByText('欢迎使用蒜狸小助手')).toBeTruthy()
+  expect(speechView.container.querySelector('[data-media-placeholder="speech"]')).not.toBeNull()
+})
+
 it('reads the file only when the user plays it, then shows a player with fullscreen controls', async () => {
   const { loadMedia, view } = mount({ meta: VIDEO })
+  expect(screen.getByText('视频')).toBeTruthy()
+  expect(view.container.querySelector('[data-media-result="video"]')).not.toBeNull()
   expect(screen.getByText('MiniMax H3 · 9:16 · 768P · 10')).toBeTruthy()
   expect(loadMedia).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: '播放视频' }))

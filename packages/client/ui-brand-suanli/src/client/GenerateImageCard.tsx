@@ -7,7 +7,8 @@ import {
 import type { HostObservable, InjectFace, PropsRenderFactories, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { imageResultOf, type ImageResult } from './image-result.ts'
-import { MediaGeneratingPlaceholder, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
+import { MediaGeneratingPlaceholder, MediaTypeBadge, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
+import placeholderCss from './MediaGeneratingPlaceholder.module.css'
 import css from './GenerateImageCard.module.css'
 
 
@@ -100,8 +101,11 @@ function GeneratedImages({ result, props }: { result: ImageResult; props: Genera
     inputActions.setDraft(t('image.regenerate-request', { prompt: result.prompt, settings: facts }))
     inputActions.submit()
   }, [inputActions, t, result.prompt, facts])
-  return <div className={css.card}>
-    <p className={css.title}>{t('image.generated', { count: result.images.length })}</p>
+  return <div className={css.card} data-media-result="image">
+    <div className={placeholderCss.resultHeader}>
+      <MediaTypeBadge kind="image" t={t} />
+      <p className={css.title}>{t('image.generated', { count: result.images.length })}</p>
+    </div>
     <p className={css.detail}>{facts}</p>
     {result.review !== undefined && (
       <p className={css.detail} data-verdict={result.review.verdict}>{t(`review.${result.review.verdict}`, { reason: result.review.reason })}</p>

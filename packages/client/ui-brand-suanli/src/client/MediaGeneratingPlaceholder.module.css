@@ -1,4 +1,4 @@
-/* WorkBuddy-inspired iridescent pastel placeholder card for in-chat image & video generation. */
+/* WorkBuddy-inspired iridescent pastel placeholder card & media-type badges for chat generation. */
 
 .wrapper {
   display: flex;
@@ -8,7 +8,8 @@
   padding: 4px 0;
 }
 
-.header {
+.header,
+.resultHeader {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -16,12 +17,65 @@
   min-width: 0;
 }
 
-.headerIcon {
+.badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--dsw-alias-label-secondary);
+  gap: 4px;
   flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  border: 1px solid transparent;
+}
+
+.badge[data-media-kind='image'] {
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.11);
+  border-color: rgba(14, 165, 233, 0.22);
+}
+
+.badge[data-media-kind='video'] {
+  color: #4338ca;
+  background: rgba(99, 102, 241, 0.11);
+  border-color: rgba(99, 102, 241, 0.22);
+}
+
+.badge[data-media-kind='music'] {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.22);
+}
+
+.badge[data-media-kind='speech'] {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.24);
+}
+
+:global([data-theme='dark']) .badge[data-media-kind='image'] {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+:global([data-theme='dark']) .badge[data-media-kind='video'] {
+  color: #a5b4fc;
+  background: rgba(129, 140, 248, 0.16);
+  border-color: rgba(129, 140, 248, 0.28);
+}
+
+:global([data-theme='dark']) .badge[data-media-kind='music'] {
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+:global([data-theme='dark']) .badge[data-media-kind='speech'] {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.28);
 }
 
 .title {
@@ -65,6 +119,40 @@
   animation: mediaAuroraFlow 6.5s ease-in-out infinite;
 }
 
+.tile[data-media-kind='video'] {
+  background: linear-gradient(
+    135deg,
+    #eaeaff 0%,
+    #e4f3ff 30%,
+    #f3e8ff 60%,
+    #fcecf6 85%,
+    #eaeaff 100%
+  );
+  background-size: 280% 280%;
+}
+
+.tile[data-media-kind='music'] {
+  background: linear-gradient(
+    135deg,
+    #e3fbf2 0%,
+    #e6f7ff 32%,
+    #edf0ff 64%,
+    #e3fbf2 100%
+  );
+  background-size: 280% 280%;
+}
+
+.tile[data-media-kind='speech'] {
+  background: linear-gradient(
+    135deg,
+    #fef5e7 0%,
+    #fceef5 34%,
+    #ebf3ff 68%,
+    #fef5e7 100%
+  );
+  background-size: 280% 280%;
+}
+
 .tile::after {
   content: '';
   position: absolute;
@@ -101,6 +189,39 @@
   );
   background-size: 280% 280%;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:global([data-theme='dark']) .tile[data-media-kind='video'] {
+  background: linear-gradient(
+    135deg,
+    #1f233b 0%,
+    #1a2a3a 32%,
+    #291f3b 65%,
+    #1f233b 100%
+  );
+  background-size: 280% 280%;
+}
+
+:global([data-theme='dark']) .tile[data-media-kind='music'] {
+  background: linear-gradient(
+    135deg,
+    #162e29 0%,
+    #182a36 35%,
+    #222238 68%,
+    #162e29 100%
+  );
+  background-size: 280% 280%;
+}
+
+:global([data-theme='dark']) .tile[data-media-kind='speech'] {
+  background: linear-gradient(
+    135deg,
+    #2f271c 0%,
+    #2d1f2a 35%,
+    #1d2638 68%,
+    #2f271c 100%
+  );
+  background-size: 280% 280%;
 }
 
 :global([data-theme='dark']) .tile::after {
