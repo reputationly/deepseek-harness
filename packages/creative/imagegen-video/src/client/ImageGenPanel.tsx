@@ -4346,7 +4346,7 @@ export function ImageGenPanel(props: {
                     aria-label={tt('panel.title')}
                     className={css.modeTabs}
                   >
-                    {MODE_TABS.map((item) => {
+                    {MODE_TABS.map((item, index) => {
                       const selected = tab === item
                       const disabled = outputFormat === 'gif' && item !== 'text'
                       return (
@@ -4355,10 +4355,21 @@ export function ImageGenPanel(props: {
                           type="button"
                           role="tab"
                           aria-selected={selected}
+                          tabIndex={tabIndexFor(selected)}
                           data-active={selected ? 'true' : undefined}
                           className={css.modeTabButton}
                           disabled={disabled}
                           title={disabled ? tt('params.gifLocksMode') : tt(MODE_LABEL_KEYS[item])}
+                          onKeyDown={(event) => {
+                            onTablistKeyDown(event, {
+                              count: MODE_TABS.length,
+                              index,
+                              select: (nextIndex) => {
+                                const next = MODE_TABS[nextIndex]
+                                if (next !== undefined && !(outputFormat === 'gif' && next !== 'text')) setTab(next)
+                              },
+                            })
+                          }}
                           onClick={() => { setTab(item) }}
                         >
                           {tt(MODE_LABEL_KEYS[item])}

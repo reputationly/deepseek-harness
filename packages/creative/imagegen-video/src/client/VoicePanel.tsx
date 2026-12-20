@@ -591,7 +591,7 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
         {entry.purpose === 'design' ? <button type="button" className={css.smallButton} onClick={() => { void saveTakeAsVoice(entry, audio.candidate, true) }}>{tt('voice.action.performTts3')}</button> : null}
         {onAddTakeToCanvas !== undefined ? <button type="button" className={css.smallButton} onClick={() => onAddTakeToCanvas(id)}>{tt('voice.action.toCanvas')}</button> : null}
         {entry.purpose !== 'speech-bgm' ? <button type="button" className={css.smallButton} disabled={musicHistory.length === 0} title={musicHistory.length === 0 ? tt('voice.bgm.noMusic') : undefined} onClick={() => { setBgmTake(id); setBgmEntryId(''); setBgmVolume('25'); setMixingTake(null); setError(null) }}>{tt('voice.action.addMusic')}</button> : null}
-        <button type="button" className={css.smallButton} onClick={() => { setMixingTake(id); setMixVideoIndex(''); setBgmTake(null) }}>{tt('voice.action.toVideo')}</button>
+        <button type="button" className={css.smallButton} onClick={() => { setMixingTake(id); setBgmTake(null) }}>{tt('voice.action.toVideo')}</button>
       </div>
     </div>
   }
