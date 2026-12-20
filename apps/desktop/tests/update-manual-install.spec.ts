@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  clearInstallerDirectory, createManualInstall, readFeedDirectory, selectInstallerAsset, type ManualInstallOptions,
+  clearInstallerDirectory, createManualInstall, readFeedChannel, readFeedDirectory, selectInstallerAsset, type ManualInstallOptions,
 } from '../src/update-manual-install.ts'
 
 const created: string[] = []
@@ -125,6 +125,19 @@ describe('readFeedDirectory', () => {
 
   it('reports no feed when the build carries no update source', async () => {
     await expect(readFeedDirectory('/res', async () => { throw new Error('ENOENT') })).resolves.toBeUndefined()
+  })
+})
+
+describe('readFeedChannel', () => {
+  it('reads the declared channel from packaged app-update.yml', async () => {
+    await expect(readFeedChannel('/res', async () => `provider: generic\nurl: ${FEED}\nchannel: nightly\n`))
+      .resolves.toBe('nightly')
+  })
+
+  it('returns undefined when channel is absent or invalid', async () => {
+    await expect(readFeedChannel('/res', async () => `provider: generic\nurl: ${FEED}\n`)).resolves.toBeUndefined()
+    await expect(readFeedChannel('/res', async () => 'channel: beta\n')).resolves.toBeUndefined()
+    await expect(readFeedChannel('/res', async () => { throw new Error('ENOENT') })).resolves.toBeUndefined()
   })
 })
 

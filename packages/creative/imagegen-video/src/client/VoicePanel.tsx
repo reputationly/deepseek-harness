@@ -86,7 +86,15 @@ function fileVideoTarget(video: VideoHistoryEntry): MusicVideoTarget | undefined
   }
 }
 
-export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId, onFocusHandled, onSelectedChange, onHistoryChanged, historySyncToken, musicHistory = [], videoHistory = [], initialVideoUrl, onInitialVideoHandled, onVideoProduced }: VoicePanelProps) {
+function modelLabel(model: SpeechModel): string {
+  return model === 'tts3' ? 'Drama 3' : 'Breeze'
+}
+
+export function VoicePanel({
+  api, active = true, onAddTakeToCanvas, focusEntryId, onFocusHandled, onSelectedChange,
+  onHistoryChanged, historySyncToken, musicHistory = [], videoHistory = [],
+  initialVideoUrl, onInitialVideoHandled, onVideoProduced,
+}: VoicePanelProps) {
   const [mode, setMode] = useState<VoiceMode>('speak')
   const [voices, setVoices] = useState<VoiceRecord[]>([])
   const [tasks, setTasks] = useState<SpeechTaskSummary[]>([])
@@ -263,7 +271,7 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
     await submitSpeech({ purpose: 'design', model: 'tts2', text: trialLine, instructions: designDescription, candidates: 3 })
   }
 
-  const onCloneMediaChange = (next: MediaSlotValue | null): void => {
+  const onCloneMediaChange = useCallback((next: MediaSlotValue | null): void => {
     savedCloneVoiceRef.current = undefined
     setCloneMedia(next)
     if (next === null) return
@@ -271,7 +279,7 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
     // or local file does not — never leave the previous clip's transcript on it.
     setRefText(next.transcript ?? '')
     if (cloneName.trim() === '') setCloneName(next.name.replace(/\.[^.]+$/, ''))
-  }
+  }, [cloneName])
 
   const saveClone = async (): Promise<VoiceRecord | undefined> => {
     if (cloneAudio === '') { setError(tt('voice.error.needCloneAudio')); return undefined
@@ -384,7 +392,13 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
     const parsed = parseVoiceScript(input)
     const nextCast = autoCast(parsed)
     setCast(nextCast)
-    setLines(parsed.map(line => ({ ...line, ...nextCast[line.role] !== undefined ? { voiceId: nextCast[line.role].voiceId, model: nextCast[line.role].model, presetId: nextCast[line.role].presetId } : {} })))
+    setLines(parsed.map((line) => {
+      const castEntry = nextCast[line.role]
+      return {
+        ...line,
+        ...castEntry === undefined ? {} : { voiceId: castEntry.voiceId, model: castEntry.model, presetId: castEntry.presetId },
+      }
+    }))
   }, [script, autoCast])
 
   const importScriptFile = async (file: File | undefined): Promise<void> => {
@@ -396,14 +410,26 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
       const nextCast = autoCast(timed)
       setCast(nextCast)
       setScript(timed.map(line => `${line.role}：${line.text}`).join('\n'))
-      setLines(timed.map(line => ({ ...line, ...nextCast[line.role] !== undefined ? { voiceId: nextCast[line.role].voiceId, model: nextCast[line.role].model, presetId: nextCast[line.role].presetId } : {} })))
+      setLines(timed.map((line) => {
+        const castEntry = nextCast[line.role]
+        return {
+          ...line,
+          ...castEntry === undefined ? {} : { voiceId: castEntry.voiceId, model: castEntry.model, presetId: castEntry.presetId },
+        }
+      }))
       if (parsed.warnings.length > 0) setNotice(parsed.warnings.join(' '))
     } else {
       setScript(text)
       const parsed = parseVoiceScript(text)
       const nextCast = autoCast(parsed)
       setCast(nextCast)
-      setLines(parsed.map(line => ({ ...line, ...nextCast[line.role] !== undefined ? { voiceId: nextCast[line.role].voiceId, model: nextCast[line.role].model, presetId: nextCast[line.role].presetId } : {} })))
+      setLines(parsed.map((line) => {
+        const castEntry = nextCast[line.role]
+        return {
+          ...line,
+          ...castEntry === undefined ? {} : { voiceId: castEntry.voiceId, model: castEntry.model, presetId: castEntry.presetId },
+        }
+      }))
     }
   }
 
@@ -412,7 +438,7 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
     setCast((current) => {
       const next = { ...current }
       for (const role of roles) {
-        if (next[role] === undefined) next[role] = { voiceId: '', model: role === '旁白' ? 'tts3' : 'tts3', presetId: '' }
+        if (next[role] === undefined) next[role] = { voiceId: '', model: 'tts3', presetId: '' }
       }
       return next
     })
@@ -539,7 +565,11 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
 
   const saveVoiceEdit = async (voice: VoiceRecord): Promise<void> => {
     try {
-      const updated = await api.voiceUpdate(voice.id, { name: editName, tags: editTags.split(/[，,]/).map(tag => tag.trim()).filter(Boolean), refText: editRefText })
+      const updated = await api.voiceUpdate(voice.id, {
+        name: editName,
+        tags: editTags.split(/[，,]/).map(tag => tag.trim()).filter(Boolean),
+        refText: editRefText,
+      })
       setVoices(await api.voiceList().catch(() => updated))
       setEditingVoice(null)
     } catch (caught) { setError(errorMessage(caught)) }
@@ -766,13 +796,15 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
                   {voices.map(voice => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
                 <select className={css.input} value={cast[role]?.model ?? 'tts3'} onChange={event => updateCasting(role, { model: event.target.value === 'tts2' ? 'tts2' : 'tts3' })}>
-                  <option value="tts3">tts3 · Drama 3</option>
-                  <option value="tts2">tts2 · Breeze</option>
+                  <option value="tts3">Drama 3</option>
+                  <option value="tts2">Breeze</option>
                 </select>
               </div>
               {(voices.find(voice => voice.id === cast[role]?.voiceId)?.presets.length ?? 0) > 0 ? <select className={css.input} value={cast[role]?.presetId ?? ''} onChange={event => updateCasting(role, { presetId: event.target.value })}>
                 <option value="">{tt('voice.preset.none')}</option>
-                {voices.find(voice => voice.id === cast[role]?.voiceId)?.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+                {voices.find(voice => voice.id === cast[role]?.voiceId)?.presets.map(preset => (
+                  <option key={preset.id} value={preset.id}>{preset.name}</option>
+                ))}
               </select> : null}
               {(cast[role]?.voiceId ?? '') === '' && autoVoices[role] !== undefined ? <div className={css.cardActions}>
                 <span className={css.hint}>{tt('voice.drama.autoLocked', { line: autoVoices[role].lineNumber })}</span>
@@ -836,7 +868,10 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
               <textarea className={css.textarea} value={editRefText} onChange={event => setEditRefText(event.target.value)} />
               <div className={css.cardActions}><button type="button" className={css.smallButton} onClick={() => { void saveVoiceEdit(voice) }}>{tt('voice.action.save')}</button><button type="button" className={css.linkButton} onClick={() => setEditingVoice(null)}>{tt('voice.action.cancelEdit')}</button></div>
             </> : <>
-              <div className={css.historyTitleRow}><strong>{voice.name}</strong><span>{sourceLabel(voice.source)} · {voice.duration.toFixed(1)}s</span></div>
+              <div className={css.historyTitleRow}>
+                <strong>{voice.name}</strong>
+                <span>{sourceLabel(voice.source)} · {voice.duration.toFixed(1)}s</span>
+              </div>
               <audio controls preload="metadata" src={voice.url} className={css.voicePlayer} />
               <div className={css.historyMeta}>{voice.tags.join(' · ') || tt('voice.library.noTags')} · {voice.sampleRate / 1000}kHz</div>
               <div className={css.hint}>{tt('voice.library.refText')}：{voice.refText}</div>
@@ -850,7 +885,9 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
               </div>
               <div className={css.field}>
                 <label className={css.label}>{tt('voice.library.presets')}</label>
-                {voice.presets.map(preset => <div key={preset.id} className={css.historyMeta}><strong>{preset.name}</strong> · {preset.direction}</div>)}
+                {voice.presets.map(preset => (
+                  <div key={preset.id} className={css.historyMeta}><strong>{preset.name}</strong> · {preset.direction}</div>
+                ))}
                 {voice.source !== 'builtin' ? <div className={css.advancedGrid}>
                   <input className={css.input} value={presetDrafts[voice.id]?.name ?? ''} onChange={event => setPresetDrafts(current => ({ ...current, [voice.id]: { name: event.target.value, direction: current[voice.id]?.direction ?? '' } }))} placeholder={tt('voice.preset.name')} />
                   <input className={css.input} value={presetDrafts[voice.id]?.direction ?? ''} onChange={event => setPresetDrafts(current => ({ ...current, [voice.id]: { name: current[voice.id]?.name ?? '', direction: event.target.value } }))} placeholder={tt('voice.preset.direction')} />
@@ -871,14 +908,25 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
         <div><h2 className={css.voiceStageTitle}>{tt('voice.results')}</h2><div className={css.hint}>{tt('voice.stage.hint')}</div></div>
       </div>
       <div className={css.stageScroll}>
-        {tasks.length > 0 ? <div className={css.taskList}>{tasks.slice(0, 5).map(task => <div key={task.id} className={css.taskRow} data-status={task.status}>
-          <div><strong>{statusLabel(task.status)}</strong> · {task.request.model} · {task.request.text.slice(0, 34)}</div>
-          {task.error !== undefined ? <div className={css.hint}>{task.error}</div> : null}
-          {task.status === 'queued' || task.status === 'running' ? <button type="button" className={css.linkButton} onClick={() => { void api.voiceTaskCancel(task.id).then(refreshTasks).catch(caught => setError(errorMessage(caught))) }}>{tt('voice.action.cancelTask')}</button> : null}
-        </div>)}</div> : null}
+        {tasks.length > 0 ? <div className={css.taskList}>{tasks.slice(0, 5).map(task => (
+          <div key={task.id} className={css.taskRow} data-status={task.status}>
+            <div><strong>{statusLabel(task.status)}</strong> · {modelLabel(task.request.model)} · {task.request.text.slice(0, 34)}</div>
+            {task.error !== undefined ? <div className={css.hint}>{task.error}</div> : null}
+            {task.status === 'queued' || task.status === 'running' ? <button type="button" className={css.linkButton} onClick={() => { void api.voiceTaskCancel(task.id).then(refreshTasks).catch(caught => setError(errorMessage(caught))) }}>{tt('voice.action.cancelTask')}</button> : null}
+          </div>
+        ))}</div> : null}
         {selectedEntry === undefined ? <div className={css.emptyState}><div className={css.emptyTitle}>{tt('voice.empty.title')}</div><div className={css.hint}>{tt('voice.empty.hint')}</div></div> : <article key={selectedEntry.id} className={css.resultCard}>
-          <div className={css.historyTitleRow}><h3 className={css.resultTitle}>{selectedEntry.title}</h3><span className={css.historyTime}>{new Date(selectedEntry.createdAt).toLocaleTimeString()}</span></div>
-          <div className={css.historyMeta}>{selectedEntry.purpose === 'drama-final' ? tt('voice.kind.dramaFinal') : selectedEntry.model} · {selectedEntry.roles !== undefined && selectedEntry.roles.length > 0 ? selectedEntry.roles.join(' / ') : selectedEntry.voiceId !== undefined ? tt('voice.take.cloned') : tt('voice.take.noReference')}</div>
+          <div className={css.historyTitleRow}>
+            <h3 className={css.resultTitle}>{selectedEntry.title}</h3>
+            <span className={css.historyTime}>{new Date(selectedEntry.createdAt).toLocaleTimeString()}</span>
+          </div>
+          <div className={css.historyMeta}>
+            {selectedEntry.purpose === 'drama-final' ? tt('voice.kind.dramaFinal') : modelLabel(selectedEntry.model)}
+            {' · '}
+            {selectedEntry.roles !== undefined && selectedEntry.roles.length > 0
+              ? selectedEntry.roles.join(' / ')
+              : selectedEntry.voiceId !== undefined ? tt('voice.take.cloned') : tt('voice.take.noReference')}
+          </div>
           {selectedEntry.warnings?.map(warning => <div key={warning} className={css.warning}>{warning}</div>)}
           {selectedEntry.audios.map(audio => renderTake(selectedEntry, audio))}
         </article>}
@@ -887,7 +935,11 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
         <div className={css.label}>{tt('voice.mix.title')}</div>
         <select className={css.input} value={mixVideoIndex} onChange={event => setMixVideoIndex(event.target.value)}>
           <option value="">{tt('voice.mix.choose')}</option>
-          {videoHistory.map((video, index) => <option key={video.id} value={String(index)}>{video.prompt.slice(0, 42)} · {new Date(video.createdAt).toLocaleDateString()}</option>)}
+          {videoHistory.map((video, index) => (
+            <option key={video.id} value={String(index)}>
+              {video.prompt.slice(0, 42)} · {new Date(video.createdAt).toLocaleDateString()}
+            </option>
+          ))}
         </select>
         <div className={css.cardActions}>
           {(['mix', 'replace'] as const).map(kind => <button key={kind} type="button" className={css.smallButton} disabled={mixVideoIndex === '' || mixBusy !== null} onClick={() => {
