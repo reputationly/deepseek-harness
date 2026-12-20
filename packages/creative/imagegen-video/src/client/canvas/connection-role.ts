@@ -153,6 +153,18 @@ function isVideoTarget(node: Pick<CanvasNode, 'type' | 'metadata'> | undefined):
   return node.type === 'config' && (meta?.mediaKind === 'video' || meta?.configKind === 'video')
 }
 
+function isAudioSourceNode(node: Pick<CanvasNode, 'type' | 'metadata'>): boolean {
+  if ((node.type as string) === 'audio') return true
+  if (node.type !== 'file') return false
+  const meta = node.metadata as Record<string, unknown> | undefined
+  if (meta?.fileKind === 'audio') return true
+  const asset = meta?.asset as { mime?: unknown } | undefined
+  if (typeof asset?.mime === 'string' && asset.mime.toLowerCase().startsWith('audio/')) return true
+  const file = meta?.file as { mime?: unknown } | undefined
+  if (typeof file?.mime === 'string' && file.mime.toLowerCase().startsWith('audio/')) return true
+  return false
+}
+
 function isVoiceNode(node: Pick<CanvasNode, 'type' | 'metadata'>): boolean {
   const meta = node.metadata as Record<string, unknown> | undefined
   return meta?.audioKind === 'voice' || meta?.source === 'voice' || typeof meta?.voiceTakeId === 'string'
@@ -178,7 +190,7 @@ export function inferEdgeSemantics(
     const meta = source.metadata as Record<string, unknown> | undefined
     return meta?.annotation === undefined ? 'prompt' : 'input'
   }
-  if (source.type === 'audio') return isVoiceNode(source) ? 'voice' : 'audio'
+  if (isAudioSourceNode(source)) return isVoiceNode(source) ? 'voice' : 'audio'
   if (source.type === 'video') return 'video'
   if (source.type === 'image') {
     if (isVideoTarget(target)) {
