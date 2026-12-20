@@ -1177,6 +1177,7 @@ export function ImageGenPanel(props: {
   const [musicVideoTarget, setMusicVideoTarget] = useState<MusicVideoTarget | undefined>()
   /** One-shot image handoff into Video studio (pre-fills I2V first frame + prompt). */
   const [videoInitialFrame, setVideoInitialFrame] = useState<{ dataUrl: string; name: string; prompt?: string } | undefined>()
+  const [voiceInitialVideoUrl, setVoiceInitialVideoUrl] = useState<string | undefined>()
   const sendImageToVideo = useCallback((dataUrl: string, name: string, promptText?: string): void => {
     setVideoInitialFrame({ dataUrl, name, ...promptText !== undefined && promptText.trim() !== '' ? { prompt: promptText } : {} })
     setWorkspace('normal')
@@ -5053,6 +5054,8 @@ export function ImageGenPanel(props: {
               historySyncToken={audioHistorySyncToken}
               musicHistory={musicHistory}
               videoHistory={videoHistory}
+              initialVideoUrl={voiceInitialVideoUrl}
+              onInitialVideoHandled={() => { setVoiceInitialVideoUrl(undefined) }}
               onVideoProduced={acceptMixedVideo}
             />
           ) : null}
@@ -5080,7 +5083,10 @@ export function ImageGenPanel(props: {
                     ...clip.title === undefined ? {} : { title: clip.title },
                   })
                 }}
-                onSendToVoice={() => { setWorkspace('voice') }}
+                onSendToVoice={(clip) => {
+                  setVoiceInitialVideoUrl(clip.url)
+                  setWorkspace('voice')
+                }}
                 conversationBusyKey={addingToConversation === null ? null : String(addingToConversation)}
               />
             </section>

@@ -36,6 +36,9 @@ interface VoicePanelProps {
   /** Used by the shared audio picker when a reference comes from music history. */
   musicHistory?: readonly MusicHistoryEntry[]
   videoHistory?: VideoHistoryEntry[]
+  /** One-shot video clip URL handed off from the Video studio for dubbing/mixing. */
+  initialVideoUrl?: string
+  onInitialVideoHandled?: () => void
   onVideoProduced?: (video: { url: string; mime: string; duration?: number; canvasId?: string; title?: string }) => void
 }
 
@@ -83,7 +86,7 @@ function fileVideoTarget(video: VideoHistoryEntry): MusicVideoTarget | undefined
   }
 }
 
-export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId, onFocusHandled, onSelectedChange, onHistoryChanged, historySyncToken, musicHistory = [], videoHistory = [], onVideoProduced }: VoicePanelProps) {
+export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId, onFocusHandled, onSelectedChange, onHistoryChanged, historySyncToken, musicHistory = [], videoHistory = [], initialVideoUrl, onInitialVideoHandled, onVideoProduced }: VoicePanelProps) {
   const [mode, setMode] = useState<VoiceMode>('speak')
   const [voices, setVoices] = useState<VoiceRecord[]>([])
   const [tasks, setTasks] = useState<SpeechTaskSummary[]>([])
@@ -145,6 +148,14 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
   const [mixingTake, setMixingTake] = useState<string | null>(null)
   const [mixVideoIndex, setMixVideoIndex] = useState('')
   const [mixBusy, setMixBusy] = useState<'mix' | 'replace' | null>(null)
+  useEffect(() => {
+    if (initialVideoUrl === undefined) return
+    const idx = videoHistory.findIndex(entry => entry.videos.some(clip => clip.url === initialVideoUrl))
+    if (idx >= 0) {
+      setMixVideoIndex(String(idx))
+    }
+    onInitialVideoHandled?.()
+  }, [initialVideoUrl, videoHistory, onInitialVideoHandled])
   // 给语音加配乐（音乐历史 → 新语音成品）
   const [bgmTake, setBgmTake] = useState<string | null>(null)
   const [bgmEntryId, setBgmEntryId] = useState('')
