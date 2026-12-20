@@ -738,13 +738,16 @@ async function main(): Promise<void> {
   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
   const initialChannel = await channelSettings.load()
   let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
+  const effectiveInitialChannel = initialChannel.kind === 'ready'
+    ? (updateFeedChannel ?? initialChannel.channel)
+    : null
   channelState = {
-    channel: initialChannel.kind === 'ready' ? initialChannel.channel : null,
-    unlocked: initialChannel.kind === 'ready' ? initialChannel.unlocked : false,
+    channel: effectiveInitialChannel,
+    unlocked: initialChannel.kind === 'ready' ? (initialChannel.unlocked || updateFeedChannel === 'nightly') : false,
     changing: false,
     ...(initialChannel.kind === 'error' ? { error: configurationFailure(initialChannel.error) } : {}),
   }
-  const updateChannel = updateFeedChannel ?? (initialChannel.kind === 'ready' ? initialChannel.channel : 'stable')
+  const updateChannel = effectiveInitialChannel ?? updateFeedChannel ?? 'stable'
   let cachedBundledDshVersion: string | undefined
   const readBundledDshVersion = (): string =>
     cachedBundledDshVersion ??= app.isPackaged ? readDesktopRuntime(resources.dsh).release.version : app.getVersion()
