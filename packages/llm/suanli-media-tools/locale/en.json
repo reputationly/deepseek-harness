@@ -1,5 +1,6 @@
 {
   "meta": {
-    "title": "suanli-media-tools"
+    "title": "suanli-media-tools",
+    "description": "Generate images in chat from the model catalog; missing or unsupported parameters open a question card."
   }
 }

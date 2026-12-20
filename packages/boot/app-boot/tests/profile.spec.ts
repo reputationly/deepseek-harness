@@ -428,6 +428,30 @@ describe('loadProfile', () => {
     })
   })
 
+  it('migrates the creative workbench bundle name while retaining selection order', () => {
+    const anchor = stageInstallation({
+      '@deepseek-ai/dsh-base': { patch: '[]\n' },
+      '@deepseek-ai/dsh-imagegen-video': { patch: '[]\n' },
+      'custom-bundle': { patch: '[]\n' },
+    })
+    const dir = join(tmp(), 'app-profile')
+    initProfile(dir, ['@deepseek-ai/dsh-base', '@q253595422/dsh-imagegen-video', 'custom-bundle'])
+    writeProfileManifest(dir, { ...readProfileManifest('t', dir), dependencies: { 'custom-bundle': '^1.0.0' } })
+    const profile = loadProfileDirectory('t', dir, anchor)
+    expect(profile.skippedBundles).toEqual([])
+    expect(profile.layers.map(layer => layer.packageName)).toEqual([
+      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-imagegen-video', 'custom-bundle',
+    ])
+    expect(readProfileManifest('t', dir)).toMatchObject({
+      dependencies: { 'custom-bundle': '^1.0.0' },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-imagegen-video', 'custom-bundle'] } },
+    })
+    // A save after a later tool still sees the migrated name and does not duplicate it.
+    expect(loadProfileDirectory('t', dir, anchor).layers.map(layer => layer.packageName)).toEqual([
+      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-imagegen-video', 'custom-bundle',
+    ])
+  })
+
   it.each([true, false])('migrates Computer use once and retains profile permissions (Web=%s)', (web) => {
     const old = '@deepseek-ai/dsh-cua-bundle'
     const name = '@deepseek-ai/dsh-web-app'

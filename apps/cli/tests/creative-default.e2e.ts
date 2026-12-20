@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
 const installAnchor = join(root, 'apps/cli/package.json')
-const name = '@q253595422/dsh-imagegen-video'
+const name = '@deepseek-ai/dsh-imagegen-video'
 
 describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Default 创作 workbench', { retry: 0 }, () => {
   let ctx: Context
