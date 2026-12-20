@@ -219,6 +219,7 @@ export class ImageGenerationRuntime {
         resolution: request.resolution,
         seconds: request.seconds,
         model: upstream,
+        ...request.catalogLimits === undefined ? {} : { catalogLimits: request.catalogLimits },
         hasReference: request.image !== undefined
           || request.firstFrame !== undefined
           || request.lastFrame !== undefined

@@ -42,7 +42,7 @@ import {
   type VideoCatalogEntry,
 } from './video-model-catalog.ts'
 import type { ChatTarget } from './prompt-enhancer.ts'
-import type { VideoDirectorPlan, VideoMode, VideoResolution } from './protocol.ts'
+import type { GatewayModelCapabilities, VideoDirectorPlan, VideoMode, VideoResolution } from './protocol.ts'
 
 /** Who produced a plan. */
 export type VideoPlanSource = 'chat' | 'heuristic'
@@ -128,6 +128,8 @@ export interface VideoPlanInput {
   seconds: number
   /** Upstream model id, used to narrow the params to the family. */
   model: string
+  /** Optional live gateway catalog parameter limits so planning cannot widen past them. */
+  catalogLimits?: Pick<GatewayModelCapabilities, 'aspectRatios' | 'resolutions' | 'durations'>
   /** True when the request carries a reference/first frame. */
   hasReference: boolean
 }
@@ -626,7 +628,14 @@ const MAX_ADOPTED_PROMPT_CHARS = MAX_PLANNED_PROMPT_CHARS
  * @param model - the resolved upstream model id (the family is read from it).
  */
 export function adoptPlan(
-  request: { prompt: string; seconds: number; aspectRatio: string; resolution: VideoResolution; planPreview?: VideoDirectorPlan | undefined },
+  request: {
+    prompt: string
+    seconds: number
+    aspectRatio: string
+    resolution: VideoResolution
+    catalogLimits?: Pick<GatewayModelCapabilities, 'aspectRatios' | 'resolutions' | 'durations'>
+    planPreview?: VideoDirectorPlan | undefined
+  },
   model: string,
 ): VideoDirectorPlan {
   const preview = request.planPreview
@@ -641,23 +650,36 @@ export function adoptPlan(
     notes.push(`规划提示词超长，已截断到 ${MAX_ADOPTED_PROMPT_CHARS} 字符`)
   }
 
-  // Never widen: the request's own values are the ceiling, and the family's
+  // Never widen: the request's own values are the ceiling, and the catalog/family's
   // accepted set is the floor of what can be sent at all.
+  const allowedDurations = request.catalogLimits?.durations !== undefined && request.catalogLimits.durations.length > 0
+    ? request.catalogLimits.durations
+    : undefined
   const requestedSeconds = clampVideoSeconds(request.seconds)
   const plannedSeconds = typeof preview.params?.seconds === 'number' && Number.isFinite(preview.params.seconds)
     ? clampVideoSeconds(preview.params.seconds)
     : requestedSeconds
-  const seconds = Math.max(1, Math.min(plannedSeconds, requestedSeconds))
+  let seconds = Math.max(1, Math.min(plannedSeconds, requestedSeconds))
+  if (allowedDurations !== undefined && !allowedDurations.includes(seconds)) {
+    const eligible = allowedDurations.filter(s => s <= requestedSeconds)
+    seconds = eligible.length > 0 ? eligible[eligible.length - 1]! : (allowedDurations[0] ?? requestedSeconds)
+  }
   if (seconds !== requestedSeconds) notes.push(`时长按镜头节奏收紧为 ${seconds}s（原 ${requestedSeconds}s）`)
 
+  const allowedAspects = request.catalogLimits?.aspectRatios !== undefined && request.catalogLimits.aspectRatios.length > 0
+    ? request.catalogLimits.aspectRatios
+    : entry.aspectRatios
   const wantedAspect = (preview.params?.aspectRatio ?? '').trim()
   const aspectRatio = wantedAspect !== ''
-    && (entry.aspectRatios.length === 0 || entry.aspectRatios.includes(wantedAspect))
+    && (allowedAspects.length === 0 || allowedAspects.includes(wantedAspect))
     ? wantedAspect
     : request.aspectRatio
 
+  const allowedResolutions = request.catalogLimits?.resolutions !== undefined && request.catalogLimits.resolutions.length > 0
+    ? request.catalogLimits.resolutions as readonly VideoResolution[]
+    : entry.resolutions
   const wantedResolution = (preview.params?.resolution ?? '').trim().toUpperCase()
-  const resolution = entry.resolutions.includes(wantedResolution as VideoResolution)
+  const resolution = allowedResolutions.includes(wantedResolution as VideoResolution)
     && resolutionRank(wantedResolution as VideoResolution) < resolutionRank(request.resolution)
     ? wantedResolution as VideoResolution
     : request.resolution
