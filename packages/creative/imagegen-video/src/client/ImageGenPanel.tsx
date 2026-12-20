@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { Button, IconListPenOutlineRegular, Pill, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconListPenOutlineRegular, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
@@ -4340,19 +4340,32 @@ export function ImageGenPanel(props: {
               {/* generation sub-modes live inside the normal workspace */}
               {workspace === 'normal' && tab !== 'gallery' && tab !== 'video' ? (
                 <section className={css.card}>
-                  <SegmentedControl
+                  <div
                     id="dsh-imagegen-mode"
-                    value={tab as (typeof MODE_TABS)[number]}
-                    label={tt('panel.title')}
+                    role="tablist"
+                    aria-label={tt('panel.title')}
                     className={css.modeTabs}
-                    options={MODE_TABS.map(item => ({
-                      value: item,
-                      label: tt(MODE_LABEL_KEYS[item]),
-                      disabled: outputFormat === 'gif' && item !== 'text',
-                      title: outputFormat === 'gif' && item !== 'text' ? tt('params.gifLocksMode') : undefined,
-                    }))}
-                    onChange={(next) => { setTab(next) }}
-                  />
+                  >
+                    {MODE_TABS.map((item) => {
+                      const selected = tab === item
+                      const disabled = outputFormat === 'gif' && item !== 'text'
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          data-active={selected ? 'true' : undefined}
+                          className={css.modeTabButton}
+                          disabled={disabled}
+                          title={disabled ? tt('params.gifLocksMode') : tt(MODE_LABEL_KEYS[item])}
+                          onClick={() => { setTab(item) }}
+                        >
+                          {tt(MODE_LABEL_KEYS[item])}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </section>
               ) : null}
 
@@ -5314,7 +5327,7 @@ export function ImageGenPanel(props: {
                 )}
               </div>
             ) : null}
-            {!isGallery && panelTasks.length > 0 ? (
+            {!isGallery && !isVideo && panelTasks.length > 0 ? (
               <section className={css.taskTray} data-open={taskTrayOpen ? 'true' : 'false'} aria-label={tt('tasks.title')}>
                 <header className={css.taskTrayHeader}>
                   <button type="button" className={css.taskTrayToggle} aria-expanded={taskTrayOpen} onClick={() => { setTaskTrayOpen(open => !open) }}>
@@ -5565,13 +5578,15 @@ export function ImageGenPanel(props: {
                         >
                           {tt('handoff.editImage')}
                         </button>
-                        <button
-                          type="button"
-                          className={css.resultHandoffButton}
-                          onClick={() => { void sendGeneratedImageToPpt(image) }}
-                        >
-                          {tt('handoff.toPpt')}
-                        </button>
+                        {['image/png', 'image/jpeg', 'image/webp'].includes(image.mime) ? (
+                          <button
+                            type="button"
+                            className={css.resultHandoffButton}
+                            onClick={() => { void sendGeneratedImageToPpt(image) }}
+                          >
+                            {tt('handoff.toPpt')}
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className={css.resultHandoffButton}

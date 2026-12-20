@@ -1856,19 +1856,46 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--dsw-alias-radius-m);
+  background: var(--dsw-alias-bg-layer-2);
 }
 
 /* Four image modes share the config column (文生图 / 图生图 / 精确生图 /
- * 图片分层). A 2x2 grid prevents English labels from overlapping each other
- * inside the narrow 240–300px sidebar while keeping all four visible. */
-.modeTabs [role='tab'] {
+ * 图片分层). A 2x2 grid keeps all four labels legible without clipping or
+ * overlapping inside the narrow 240–300px sidebar. */
+.modeTabButton {
   min-width: 0;
-  padding-left: 8px;
-  padding-right: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--dsw-alias-radius-s);
+  background: transparent;
+  color: var(--dsw-alias-text-l2);
+  font-size: var(--dsw-alias-fs-xs);
+  font-weight: 500;
+  cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: background var(--dsw-motion-fast) var(--dsw-ease-out), color var(--dsw-motion-fast) var(--dsw-ease-out);
+}
+
+.modeTabButton:hover:not(:disabled) {
+  color: var(--dsw-alias-text-l1);
+}
+
+.modeTabButton[data-active='true'] {
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-text-l1);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.modeTabButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* --- reference image upload (edit mode) ---------------------------------------- */
