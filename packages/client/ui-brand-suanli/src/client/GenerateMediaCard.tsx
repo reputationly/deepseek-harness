@@ -7,6 +7,7 @@ import {
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { mediaResultOf, type MediaResult, type MediaResultItem } from './media-result.ts'
+import { MediaGeneratingPlaceholder, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
 import css from './GenerateMediaCard.module.css'
 
 /** Reads one saved file of the call's Session as a Blob. */
@@ -15,7 +16,12 @@ export type MediaLoader = (path: string, mediaType: string, signal: AbortSignal)
 export type MediaSaver = (url: string, name: string, mediaType: string) => Promise<void>
 
 /** Props the keyed toolview entry receives. */
-export type GenerateMediaCardProps = ToolCallViewProps & { loadMedia: MediaLoader; saveMedia: MediaSaver; t: TranslateNS<'gatewayStatus'> }
+export type GenerateMediaCardProps = ToolCallViewProps & {
+  loadMedia: MediaLoader
+  saveMedia: MediaSaver
+  readProgress?: ReadMediaProgress | undefined
+  t: TranslateNS<'gatewayStatus'>
+}
 
 /**
  * Render the call while it runs, its players once it settles, or its text when it failed.
@@ -26,6 +32,18 @@ export function GenerateMediaCard(props: GenerateMediaCardProps) {
   const { t } = props
   const kind = props.toolName === 'generate_video' ? 'video' : props.toolName === 'generate_speech' ? 'speech' : 'music'
   if (props.phase !== 'result') {
+    if (kind === 'video') {
+      const args = props.phase === 'start' ? props.block.args : undefined
+      return (
+        <MediaGeneratingPlaceholder
+          kind="video"
+          callId={props.callId ?? ''}
+          args={args}
+          readProgress={props.readProgress}
+          t={t}
+        />
+      )
+    }
     return <div className={css.card}><TextShimmer active><span className={css.title}>{t(`${kind}.generating`)}</span></TextShimmer></div>
   }
   const { block } = props
@@ -98,6 +116,14 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
   }, [loadMedia, item.path, item.mediaType])
   const name = baseName(item.path)
   const video = item.mediaType.startsWith('video/')
+  const handleDownload = useCallback(() => {
+    if (url === undefined) return
+    setDownloadError(undefined)
+    void props.saveMedia(url, name, item.mediaType).catch((error: unknown) => {
+      setDownloadError(error instanceof Error ? error.message : String(error))
+    })
+  }, [url, props, name, item.mediaType])
+  const handleOpen = useCallback(() => { openFile(item.path) }, [openFile, item.path])
   return <>
     {url !== undefined && (video
       ? <video className={css.video} src={url} controls autoPlay playsInline aria-label={name} />
@@ -111,9 +137,9 @@ function MediaPlayer({ item, props }: { item: MediaResultItem; props: GenerateMe
         </Button>
       )}
       {url !== undefined && (
-        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={() => { setDownloadError(undefined); void props.saveMedia(url, name, item.mediaType).catch((error: unknown) => { setDownloadError(error instanceof Error ? error.message : String(error)) }) }}>{t('image.download')}</Button>
+        <Button size="sm" icon={<IconDownloadOutlineRegular />} onClick={handleDownload}>{t('image.download')}</Button>
       )}
-      <Button size="sm" onClick={() => { openFile(item.path) }}>{t('media.open')}</Button>
+      <Button size="sm" onClick={handleOpen}>{t('media.open')}</Button>
     </div>
   </>
 }

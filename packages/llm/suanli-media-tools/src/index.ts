@@ -18,6 +18,7 @@ import { z as zod } from 'zod'
 import type {} from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-suanli-model-catalog'
 import type {} from '@deepseek-ai/dsh-suanli-media-tasks'
+import type { MediaCallProgress, MediaTaskStatus } from '@deepseek-ai/dsh-suanli-media-tasks/types'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-projection'
@@ -248,28 +249,52 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution,
   const cwd = await workspaceOf(ctx, exec)
   const references = await referencesOf(ctx, entry, args.reference_images ?? [], cwd, exec.signal)
 
-  const parameters = await resolveParameters(ctx, entry, [[ASPECT, args.aspect_ratio], [RESOLUTION, args.resolution]], exec, preferences, 'generate_image')
-  const base = { prompt: args.prompt, model, modelLabel }
-  if (parameters === undefined) return { ...base, status: 'cancelled' as const, parameters: [], images: [] }
-
-  await outputDirectory(cwd)
-  const images: Saved[] = []
-  const files: { url: string; mediaType: string }[] = []
-  for (let index = 0; index < count; index++) {
-    exec.signal.throwIfAborted()
-    const url = await submitOne(ctx, { model, prompt: args.prompt, references, parameters })
-    exec.signal.throwIfAborted()
-    const { saved, data } = await saveOne(ctx, url, cwd)
-    images.push(saved)
-    files.push({ url, mediaType: sniff(data) ?? 'image/png' })
+  const startedAt = Date.now()
+  const callId = String(exec.callId)
+  const report = (patch: Omit<MediaCallProgress, 'callId' | 'operation' | 'startedAt'>): void => {
+    ctx.suanliMedia.reportCallProgress?.({ callId, operation: 'generate_image', startedAt, ...patch })
   }
-  const reviewed = await review(ctx, args.prompt, files)
-  return {
-    ...base,
-    status: 'generated' as const,
-    parameters: Object.entries(parameters).map(([key, value]) => ({ key, value })),
-    images,
-    ...reviewed !== undefined ? { review: reviewed } : {},
+  report({ stage: 'preparing', current: 1, total: count })
+  try {
+    const parameters = await resolveParameters(ctx, entry, [[ASPECT, args.aspect_ratio], [RESOLUTION, args.resolution]], exec, preferences, 'generate_image')
+    const base = { prompt: args.prompt, model, modelLabel }
+    if (parameters === undefined) return { ...base, status: 'cancelled' as const, parameters: [], images: [] }
+
+    await outputDirectory(cwd)
+    const images: Saved[] = []
+    const files: { url: string; mediaType: string }[] = []
+    for (let index = 0; index < count; index++) {
+      exec.signal.throwIfAborted()
+      const current = index + 1
+      report({ stage: 'queued', current, total: count, ...count > 1 ? { progress: Math.round((index / count) * 100) } : {} })
+      const url = await submitOne(ctx, { model, prompt: args.prompt, references, parameters }, (status) => {
+        const itemPct = status.progress
+        const overall = itemPct === undefined
+          ? (count > 1 ? Math.round((index / count) * 100) : undefined)
+          : Math.round(((index + itemPct / 100) / count) * 100)
+        report({
+          stage: status.phase === 'queued' ? 'queued' : 'generating',
+          current,
+          total: count,
+          ...overall === undefined ? {} : { progress: overall },
+        })
+      })
+      exec.signal.throwIfAborted()
+      report({ stage: 'saving', current, total: count, progress: Math.round((current / count) * 100) })
+      const { saved, data } = await saveOne(ctx, url, cwd)
+      images.push(saved)
+      files.push({ url, mediaType: sniff(data) ?? 'image/png' })
+    }
+    const reviewed = await review(ctx, args.prompt, files)
+    return {
+      ...base,
+      status: 'generated' as const,
+      parameters: Object.entries(parameters).map(([key, value]) => ({ key, value })),
+      images,
+      ...reviewed !== undefined ? { review: reviewed } : {},
+    }
+  } finally {
+    ctx.suanliMedia.clearCallProgress?.(callId)
   }
 }
 
@@ -277,12 +302,14 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution,
  * Submit one image and wait for its URL.
  * @param ctx - plugin context.
  * @param request - what to submit.
+ * @param onProgress - optional callback invoked on intermediate gateway polls.
  * @returns the artifact URL.
  * @throws When the gateway produced nothing.
  */
 async function submitOne(
   ctx: Context,
   request: { model: string; prompt: string; references: readonly string[]; parameters: Readonly<Record<string, string>> },
+  onProgress?: (status: MediaTaskStatus) => void,
 ): Promise<string> {
   const size = canvasOf(request.parameters)
   const submitted = await ctx.suanliMedia.submit({
@@ -295,7 +322,9 @@ async function submitOne(
   })
   if (!submitted.ok) throw failure('Image', submitted.reason, submitted.detail)
   if (submitted.url !== undefined) return submitted.url
-  const waited = await ctx.suanliMedia.wait(submitted.taskId, 'generate_image', IMAGE_WAIT_MS)
+  const waited = typeof ctx.suanliMedia.waitWithProgress === 'function'
+    ? await ctx.suanliMedia.waitWithProgress(submitted.taskId, 'generate_image', IMAGE_WAIT_MS, onProgress)
+    : await ctx.suanliMedia.wait(submitted.taskId, 'generate_image', IMAGE_WAIT_MS)
   if (!waited.ok) throw failure('Image', waited.reason, waited.detail)
   if (waited.status.url === undefined) throw failure('Image', waited.status.state === 'failed' ? 'rejected' : 'no-artifact', waited.status.error)
   return waited.status.url

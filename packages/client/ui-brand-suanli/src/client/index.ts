@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelsFooterOwnerProps } from '@deepseek-ai/dsh-client-ui-settings-models/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-api-gateway-status/remote'
+import type {} from '@deepseek-ai/dsh-suanli-media-tasks/remote'
 import type {} from '@deepseek-ai/dsh-suanli-model-catalog/remote'
 import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -18,6 +19,7 @@ import { BrandMark, BrandName } from './Brand.tsx'
 import type { GatewayStatusFace } from './ConnectionPill.tsx'
 import { GenerateImageCard, type GenerateImageCardInjected, type OpenInCreative } from './GenerateImageCard.tsx'
 import { GenerateMediaCard, type MediaLoader, type MediaSaver } from './GenerateMediaCard.tsx'
+import type { ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
 import { ModelRolesRow, type ModelRolesView } from './ModelRolesRow.tsx'
 import { LockedKeyCard } from './LockedKeyCard.tsx'
 import { de, en, es, fr, ja, pt, ru, zh, type GatewayStatusKey } from './locales.ts'
@@ -75,6 +77,12 @@ export function apply(ctx: ClientContext): void {
   // Images generated from chat render inline, with download, prompt copy, and regenerate.
   // 「拿去精修」 hands the images to the creative workbench's image-to-image page while that workbench is on.
   const creative = (): CreativeFace | undefined => ctx.get('suanliCreative') as CreativeFace | undefined
+  const readProgress: ReadMediaProgress = async (callId) => {
+    const remote = mediaService(ctx)
+    if (remote === undefined) return null
+    const answer = await remote.readCallProgress(callId)
+    return answer.ok ? answer.value : null
+  }
   ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
     name: 'tool.call.toolview', key: 'generate_image', locale: NS,
     inject: (): GenerateImageCardInjected => ({
@@ -85,15 +93,17 @@ export function apply(ctx: ClientContext): void {
         },
       },
       openInCreative: input => creative()?.openImages(input) ?? false,
+      readProgress,
     }),
   }, GenerateImageCard))
   // Videos and music play inline once the user asks; the bytes come from the call's own Session workspace.
   for (const key of ['generate_video', 'generate_music', 'generate_speech']) {
     ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
       name: 'tool.call.toolview', key, locale: NS,
-      inject: (sessionId: SessionId): { loadMedia: MediaLoader; saveMedia: MediaSaver } => ({
+      inject: (sessionId: SessionId): { loadMedia: MediaLoader; saveMedia: MediaSaver; readProgress: ReadMediaProgress } => ({
         loadMedia: async (path, mediaType, signal) => await readWhole(ctx, sessionId, path, mediaType, signal),
         saveMedia: saveGeneratedMedia,
+        readProgress,
       }),
     }, GenerateMediaCard))
   }
@@ -169,6 +179,10 @@ function catalogService(ctx: ClientContext): ClientContext['remote']['suanliMode
   const remote = ctx.get('remote.suanliModels') as ClientContext['remote']['suanliModels'] | undefined
   if (remote === undefined) throw new Error('the model catalog service is not mounted')
   return remote
+}
+
+function mediaService(ctx: ClientContext): ClientContext['remote']['suanliMedia'] | undefined {
+  return ctx.get('remote.suanliMedia') as ClientContext['remote']['suanliMedia'] | undefined
 }
 
 /**

@@ -14,6 +14,7 @@ export type GatewayStatusKey =
   | 'roles.title' | 'roles.description' | 'roles.loading' | 'roles.failed' | 'roles.chat' | 'roles.vision' | 'roles.image' | 'roles.video' | 'roles.music' | 'roles.speech' | 'roles.chat-hint' | 'roles.default' | 'roles.unavailable' | 'roles.review' | 'roles.review-description'
   | 'image.generating' | 'image.generated' | 'image.cancelled' | 'image.failed' | 'image.download' | 'image.copy-prompt' | 'image.copied' | 'image.regenerate' | 'image.regenerate-request' | 'image.refine' | 'image.creative-unavailable'
   | 'video.generating' | 'video.generated' | 'video.failed' | 'video.regenerate-request' | 'music.generating' | 'music.generated' | 'music.failed' | 'music.regenerate-request' | 'music.instrumental' | 'speech.generating' | 'speech.generated' | 'speech.failed' | 'speech.regenerate-request' | 'media.play-video' | 'media.play-audio' | 'media.loading' | 'media.open' | 'media.unreadable' | 'media.download-failed' | 'review.match' | 'review.partial' | 'review.mismatch'
+  | 'image.eta' | 'video.eta' | 'media.stage.preparing' | 'media.stage.queued' | 'media.stage.queued-elapsed' | 'media.stage.generating' | 'media.stage.generating-percent' | 'media.stage.generating-elapsed' | 'media.stage.saving' | 'media.stage.done'
 
 /** English copy. */
 export const en: Record<GatewayStatusKey, string> = {
@@ -119,6 +120,16 @@ export const en: Record<GatewayStatusKey, string> = {
   'review.match': 'Review: matches the request. {reason}',
   'review.partial': 'Review: partly matches. {reason}',
   'review.mismatch': 'Review: does not match. {reason}',
+  'image.eta': 'Usually takes 10–60s',
+  'video.eta': 'Usually takes 1–5 min',
+  'media.stage.preparing': 'Preparing…',
+  'media.stage.queued': 'Queued',
+  'media.stage.queued-elapsed': 'Queued · {elapsed}',
+  'media.stage.generating': 'Generating',
+  'media.stage.generating-percent': 'Generating {percent}%',
+  'media.stage.generating-elapsed': 'Generating · {elapsed}',
+  'media.stage.saving': 'Saving…',
+  'media.stage.done': 'Done',
 }
 
 /** Chinese copy. */
@@ -225,6 +236,16 @@ export const zh: Record<GatewayStatusKey, string> = {
   'review.match': '审核：符合要求。{reason}',
   'review.partial': '审核：部分符合。{reason}',
   'review.mismatch': '审核：不符合要求。{reason}',
+  'image.eta': '预计需要 10–60 秒',
+  'video.eta': '预计需要 1–5 分钟',
+  'media.stage.preparing': '准备中…',
+  'media.stage.queued': '排队中',
+  'media.stage.queued-elapsed': '排队中 · {elapsed}',
+  'media.stage.generating': '生成中',
+  'media.stage.generating-percent': '生成中 {percent}%',
+  'media.stage.generating-elapsed': '生成中 · {elapsed}',
+  'media.stage.saving': '保存中…',
+  'media.stage.done': '已完成',
 }
 
 /** Japanese copy. */
@@ -331,6 +352,16 @@ export const ja: Record<GatewayStatusKey, string> = {
   'review.match': '審査：要件を満たしています。{reason}',
   'review.partial': '審査：一部満たしています。{reason}',
   'review.mismatch': '審査：要件を満たしていません。{reason}',
+  'image.eta': '通常 10〜60 秒かかります',
+  'video.eta': '通常 1〜5 分かかります',
+  'media.stage.preparing': '準備中…',
+  'media.stage.queued': '順番待ち',
+  'media.stage.queued-elapsed': '順番待ち · {elapsed}',
+  'media.stage.generating': '生成中',
+  'media.stage.generating-percent': '生成中 {percent}%',
+  'media.stage.generating-elapsed': '生成中 · {elapsed}',
+  'media.stage.saving': '保存中…',
+  'media.stage.done': '完了',
 }
 
 /** Spanish copy. */
@@ -437,6 +468,16 @@ export const es: Record<GatewayStatusKey, string> = {
   'review.match': 'Revisión: cumple la solicitud. {reason}',
   'review.partial': 'Revisión: cumple en parte. {reason}',
   'review.mismatch': 'Revisión: no cumple la solicitud. {reason}',
+  'image.eta': 'Suele tardar 10–60 s',
+  'video.eta': 'Suele tardar 1–5 min',
+  'media.stage.preparing': 'Preparando…',
+  'media.stage.queued': 'En cola',
+  'media.stage.queued-elapsed': 'En cola · {elapsed}',
+  'media.stage.generating': 'Generando',
+  'media.stage.generating-percent': 'Generando {percent}%',
+  'media.stage.generating-elapsed': 'Generando · {elapsed}',
+  'media.stage.saving': 'Guardando…',
+  'media.stage.done': 'Listo',
 }
 
 /** French copy. */
@@ -543,6 +584,16 @@ export const fr: Record<GatewayStatusKey, string> = {
   'review.match': 'Vérification : conforme à la demande. {reason}',
   'review.partial': 'Vérification : partiellement conforme. {reason}',
   'review.mismatch': 'Vérification : non conforme. {reason}',
+  'image.eta': 'Prend généralement 10–60 s',
+  'video.eta': 'Prend généralement 1–5 min',
+  'media.stage.preparing': 'Préparation…',
+  'media.stage.queued': 'En file d’attente',
+  'media.stage.queued-elapsed': 'En file d’attente · {elapsed}',
+  'media.stage.generating': 'Génération',
+  'media.stage.generating-percent': 'Génération {percent}%',
+  'media.stage.generating-elapsed': 'Génération · {elapsed}',
+  'media.stage.saving': 'Enregistrement…',
+  'media.stage.done': 'Terminé',
 }
 
 /** German copy. */
@@ -649,6 +700,16 @@ export const de: Record<GatewayStatusKey, string> = {
   'review.match': 'Prüfung: entspricht der Anfrage. {reason}',
   'review.partial': 'Prüfung: entspricht teilweise. {reason}',
   'review.mismatch': 'Prüfung: entspricht nicht der Anfrage. {reason}',
+  'image.eta': 'Dauert meist 10–60 s',
+  'video.eta': 'Dauert meist 1–5 Min.',
+  'media.stage.preparing': 'Wird vorbereitet…',
+  'media.stage.queued': 'In Warteschlange',
+  'media.stage.queued-elapsed': 'In Warteschlange · {elapsed}',
+  'media.stage.generating': 'Wird erstellt',
+  'media.stage.generating-percent': 'Wird erstellt {percent}%',
+  'media.stage.generating-elapsed': 'Wird erstellt · {elapsed}',
+  'media.stage.saving': 'Wird gespeichert…',
+  'media.stage.done': 'Fertig',
 }
 
 /** Russian copy. */
@@ -755,6 +816,16 @@ export const ru: Record<GatewayStatusKey, string> = {
   'review.match': 'Проверка: соответствует запросу. {reason}',
   'review.partial': 'Проверка: соответствует частично. {reason}',
   'review.mismatch': 'Проверка: не соответствует запросу. {reason}',
+  'image.eta': 'Обычно занимает 10–60 с',
+  'video.eta': 'Обычно занимает 1–5 мин',
+  'media.stage.preparing': 'Подготовка…',
+  'media.stage.queued': 'В очереди',
+  'media.stage.queued-elapsed': 'В очереди · {elapsed}',
+  'media.stage.generating': 'Генерация',
+  'media.stage.generating-percent': 'Генерация {percent}%',
+  'media.stage.generating-elapsed': 'Генерация · {elapsed}',
+  'media.stage.saving': 'Сохранение…',
+  'media.stage.done': 'Готово',
 }
 
 /** Portuguese copy. */
@@ -861,4 +932,14 @@ export const pt: Record<GatewayStatusKey, string> = {
   'review.match': 'Revisão: atende ao pedido. {reason}',
   'review.partial': 'Revisão: atende em parte. {reason}',
   'review.mismatch': 'Revisão: não atende ao pedido. {reason}',
+  'image.eta': 'Costuma levar 10–60 s',
+  'video.eta': 'Costuma levar 1–5 min',
+  'media.stage.preparing': 'Preparando…',
+  'media.stage.queued': 'Na fila',
+  'media.stage.queued-elapsed': 'Na fila · {elapsed}',
+  'media.stage.generating': 'Gerando',
+  'media.stage.generating-percent': 'Gerando {percent}%',
+  'media.stage.generating-elapsed': 'Gerando · {elapsed}',
+  'media.stage.saving': 'Salvando…',
+  'media.stage.done': 'Concluído',
 }

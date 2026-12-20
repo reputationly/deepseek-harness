@@ -146,17 +146,27 @@ describe('wait', () => {
     expect(calls).toHaveLength(3)
   })
 
-  it('reads the OpenAI video shape: progress, metadata url, completed', async () => {
+  it('reads the OpenAI video shape: progress, metadata url, completed, and forwards intermediate queued/running progress', async () => {
     const answers = [
       { id: 't', status: 'queued', progress: 0, metadata: { url: '' } },
       { id: 't', status: 'in_progress', progress: 43, metadata: { url: '' } },
       { id: 't', status: 'completed', progress: 100, metadata: { url: 'https://cdn.example/v.mp4' } },
     ]
+    const seen: Array<{ state: string; phase?: string | undefined; progress?: number | undefined }> = []
     const { subject } = client({ answer: () => json(answers.shift() ?? answers[answers.length - 1]) })
-    await expect(subject.wait('t', 'videos', { timeoutMs: 5_000, signal })).resolves.toEqual({
+    await expect(subject.wait('t', 'videos', {
+      timeoutMs: 5_000,
+      signal,
+      onProgress: (status) => { seen.push({ state: status.state, phase: status.phase, progress: status.progress }) },
+    })).resolves.toEqual({
       ok: true,
       status: { taskId: 't', state: 'succeeded', progress: 100, url: 'https://cdn.example/v.mp4' },
     })
+    expect(seen).toEqual([
+      { state: 'running', phase: 'queued', progress: 0 },
+      { state: 'running', phase: 'running', progress: 43 },
+      { state: 'succeeded', phase: undefined, progress: 100 },
+    ])
   })
 
   it('reports a gateway failure with its message', async () => {

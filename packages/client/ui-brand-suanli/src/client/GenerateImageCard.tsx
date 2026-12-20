@@ -2,11 +2,12 @@
 import { useCallback, useState } from 'react'
 import {
   Button, IconCheckOutlineRegular, IconCopyOutlineRegular, IconDownloadOutlineRegular, IconRefreshOutlineRegular,
-  TextShimmer, useClipboardCopy,
+  useClipboardCopy,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsRenderFactories, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { imageResultOf, type ImageResult } from './image-result.ts'
+import { MediaGeneratingPlaceholder, type ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
 import css from './GenerateImageCard.module.css'
 
 
@@ -26,6 +27,7 @@ export interface GenerateImageCardInjected {
   /** True while the creative workbench is loaded and switched on. */
   hooks: { creativeReady: HostObservable<boolean> }
   openInCreative: OpenInCreative
+  readProgress?: ReadMediaProgress | undefined
 }
 
 export type GenerateImageCardProps = ToolCallViewProps & PropsRenderFactories & InjectFace<GenerateImageCardInjected> & {
@@ -40,7 +42,16 @@ export type GenerateImageCardProps = ToolCallViewProps & PropsRenderFactories & 
 export function GenerateImageCard(props: GenerateImageCardProps) {
   const { t } = props
   if (props.phase !== 'result') {
-    return <div className={css.card}><TextShimmer active><span className={css.title}>{t('image.generating')}</span></TextShimmer></div>
+    const args = props.phase === 'start' ? props.block.args : undefined
+    return (
+      <MediaGeneratingPlaceholder
+        kind="image"
+        callId={props.callId ?? ''}
+        args={args}
+        readProgress={props.readProgress}
+        t={t}
+      />
+    )
   }
   const { block } = props
   const result = block.isError ? null : imageResultOf(block.meta)

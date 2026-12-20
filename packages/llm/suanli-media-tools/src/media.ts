@@ -2,7 +2,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { CapabilityEntry, CapabilityMode } from '@deepseek-ai/dsh-suanli-model-catalog/types'
-import type { MediaFailureReason, MediaOperation } from '@deepseek-ai/dsh-suanli-media-tasks/types'
+import type { MediaCallProgress, MediaFailureReason, MediaOperation, MediaTaskStatus } from '@deepseek-ai/dsh-suanli-media-tasks/types'
 import { defineTool, type ToolDefinition, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type {} from '@deepseek-ai/dsh-fs'
@@ -247,86 +247,104 @@ async function generate(
   const chosen = await plan(entries, preferred, cwd)
   const model = chosen.entry.model
   const base = { prompt, model, modelLabel: chosen.modelLabel }
-  const parameters = await resolveParameters(ctx, chosen.entry, requested, exec)
-  if (parameters === undefined) return { ...base, status: 'cancelled', parameters: [], media: [] }
-  const merged = { ...parameters, ...chosen.extra }
-  const { lyrics, ...rest } = merged
-  const instrumental = merged['is_instrumental'] === 'true' || merged['instrumental'] === 'true'
-  const schema = chosen.entry.paramSchema?.properties ?? {}
-  const explicitInstrumental = schema['is_instrumental'] !== undefined || schema['instrumental'] !== undefined
-  const takesLyrics = schema['lyrics'] !== undefined
-  const settled: Record<string, string> = { ...rest }
-  if (!explicitInstrumental) {
-    delete settled['is_instrumental']
-    delete settled['instrumental']
+  const startedAt = Date.now()
+  const callId = String(exec.callId)
+  const report = (patch: Omit<MediaCallProgress, 'callId' | 'operation' | 'startedAt'>): void => {
+    ctx.suanliMedia.reportCallProgress?.({ callId, operation, startedAt, ...patch })
   }
-  if (instrumental) {
-    if (!explicitInstrumental && takesLyrics) settled.lyrics = ''
-  } else if (lyrics !== undefined) {
-    settled.lyrics = lyrics
-  }
-  await outputDirectory(cwd)
-  exec.signal.throwIfAborted()
-  const request = {
-    operation,
-    model,
-    prompt,
-    ...chosen.taskType !== undefined ? { taskType: chosen.taskType } : {},
-    ...chosen.references.length > 0 ? { referenceImages: chosen.references } : {},
-    ...chosen.sourceVideo !== undefined ? { sourceVideo: chosen.sourceVideo } : {},
-    params: settled,
-  }
-  const key = fingerprint(exec.agent?.session.id ?? '', cwd, request)
-  let url: string
-  const session = exec.agent?.session.id ?? ''
-  const userTextHash = exec.agent === undefined ? undefined : userTextHashOf(exec.agent.session)
-  const identity = { session, cwd, request, ...userTextHash === undefined ? {} : { userTextHash } }
-  const legacyRequests = operation === 'generate_music'
-    ? [
-      { ...request, params: { ...request.params, instructions: prompt } },
-      { ...request, params: Object.fromEntries(Object.entries(request.params).filter(([name]) => name !== 'instructions')) },
-    ]
-    : []
-  for (const legacyRequest of legacyRequests) delete legacyRequest.taskType
-  const legacyKeys = [...new Set(legacyRequests.map(legacyRequest => fingerprint(session, cwd, legacyRequest)))]
-  let existing = await pending.find(key)
-  for (const legacyKey of legacyKeys) {
-    if (existing !== undefined) break
-    existing = await pending.find(legacyKey)
-  }
-  existing ??= await pending.find(key, identity)
-  let taskId = existing?.taskId
-  const pendingKey = existing?.key ?? key
-  const settle = async (task: string): Promise<string> => await waitFor(
-    ctx, what, task, operation, budgetMs, exec.signal,
-    async () => { await pending.forget(pendingKey) },
-  )
-  if (taskId === undefined) {
-    const submitted = await ctx.suanliMedia.submit(request)
-    if (!submitted.ok) throw failure(what, submitted.reason, submitted.detail)
-    taskId = submitted.taskId
-    if (submitted.url === undefined) await pending.remember(key, taskId, identity)
-    url = submitted.url ?? await settle(taskId)
-  } else {
-    url = await settle(taskId)
-  }
-  exec.signal.throwIfAborted()
-  const { path, data } = await saveArtifact(ctx, what, url, cwd, bytes => typeOf(bytes, role).extension)
-  await pending.forget(pendingKey)
+  report({ stage: 'preparing' })
   try {
-    if (taskId !== '') await pending.rememberArtifact(cwd, path, taskId, data)
-  } catch (error) {
-    ctx.logger.warn('suanli media tools: recording artifact task %s failed: %s', taskId, String(error))
-  }
-  const mediaType = typeOf(data, role).mediaType
-  const reviewed = role === 'video' ? await review(ctx, prompt, [{ url, mediaType }]) : undefined
-  return {
-    ...base,
-    status: 'generated',
-    parameters: Object.entries(settled).filter(([key]) => key !== 'lyrics').map(([key, value]) => ({ key, value })),
-    media: [{ path, mediaType }],
-    ...chosen.sourceVideo !== undefined ? { continuation: true as const } : {},
-    ...reviewed !== undefined ? { review: reviewed } : {},
+    const parameters = await resolveParameters(ctx, chosen.entry, requested, exec)
+    if (parameters === undefined) return { ...base, status: 'cancelled', parameters: [], media: [] }
+    const merged = { ...parameters, ...chosen.extra }
+    const { lyrics, ...rest } = merged
+    const instrumental = merged['is_instrumental'] === 'true' || merged['instrumental'] === 'true'
+    const schema = chosen.entry.paramSchema?.properties ?? {}
+    const explicitInstrumental = schema['is_instrumental'] !== undefined || schema['instrumental'] !== undefined
+    const takesLyrics = schema['lyrics'] !== undefined
+    const settled: Record<string, string> = { ...rest }
+    if (!explicitInstrumental) {
+      delete settled['is_instrumental']
+      delete settled['instrumental']
+    }
+    if (instrumental) {
+      if (!explicitInstrumental && takesLyrics) settled.lyrics = ''
+    } else if (lyrics !== undefined) {
+      settled.lyrics = lyrics
+    }
+    await outputDirectory(cwd)
+    exec.signal.throwIfAborted()
+    const request = {
+      operation,
+      model,
+      prompt,
+      ...chosen.taskType !== undefined ? { taskType: chosen.taskType } : {},
+      ...chosen.references.length > 0 ? { referenceImages: chosen.references } : {},
+      ...chosen.sourceVideo !== undefined ? { sourceVideo: chosen.sourceVideo } : {},
+      params: settled,
+    }
+    const key = fingerprint(exec.agent?.session.id ?? '', cwd, request)
+    let url: string
+    const session = exec.agent?.session.id ?? ''
+    const userTextHash = exec.agent === undefined ? undefined : userTextHashOf(exec.agent.session)
+    const identity = { session, cwd, request, ...userTextHash === undefined ? {} : { userTextHash } }
+    const legacyRequests = operation === 'generate_music'
+      ? [
+        { ...request, params: { ...request.params, instructions: prompt } },
+        { ...request, params: Object.fromEntries(Object.entries(request.params).filter(([name]) => name !== 'instructions')) },
+      ]
+      : []
+    for (const legacyRequest of legacyRequests) delete legacyRequest.taskType
+    const legacyKeys = [...new Set(legacyRequests.map(legacyRequest => fingerprint(session, cwd, legacyRequest)))]
+    let existing = await pending.find(key)
+    for (const legacyKey of legacyKeys) {
+      if (existing !== undefined) break
+      existing = await pending.find(legacyKey)
+    }
+    existing ??= await pending.find(key, identity)
+    let taskId = existing?.taskId
+    const pendingKey = existing?.key ?? key
+    const settle = async (task: string): Promise<string> => await waitFor(
+      ctx, what, task, operation, budgetMs, exec.signal,
+      async () => { await pending.forget(pendingKey) },
+      (status) => {
+        report({
+          stage: status.phase === 'queued' ? 'queued' : 'generating',
+          ...status.progress === undefined ? {} : { progress: status.progress },
+        })
+      },
+    )
+    report({ stage: 'queued' })
+    if (taskId === undefined) {
+      const submitted = await ctx.suanliMedia.submit(request)
+      if (!submitted.ok) throw failure(what, submitted.reason, submitted.detail)
+      taskId = submitted.taskId
+      if (submitted.url === undefined) await pending.remember(key, taskId, identity)
+      url = submitted.url ?? await settle(taskId)
+    } else {
+      url = await settle(taskId)
+    }
+    exec.signal.throwIfAborted()
+    report({ stage: 'saving', progress: 100 })
+    const { path, data } = await saveArtifact(ctx, what, url, cwd, bytes => typeOf(bytes, role).extension)
+    await pending.forget(pendingKey)
+    try {
+      if (taskId !== '') await pending.rememberArtifact(cwd, path, taskId, data)
+    } catch (error) {
+      ctx.logger.warn('suanli media tools: recording artifact task %s failed: %s', taskId, String(error))
+    }
+    const mediaType = typeOf(data, role).mediaType
+    const reviewed = role === 'video' ? await review(ctx, prompt, [{ url, mediaType }]) : undefined
+    return {
+      ...base,
+      status: 'generated',
+      parameters: Object.entries(settled).filter(([key]) => key !== 'lyrics').map(([key, value]) => ({ key, value })),
+      media: [{ path, mediaType }],
+      ...chosen.sourceVideo !== undefined ? { continuation: true as const } : {},
+      ...reviewed !== undefined ? { review: reviewed } : {},
+    }
+  } finally {
+    ctx.suanliMedia.clearCallProgress?.(callId)
   }
 }
 
@@ -374,6 +392,7 @@ function shutdown(signal: AbortSignal): boolean {
 async function waitFor(
   ctx: Context, what: string, taskId: string, operation: MediaOperation, budgetMs: number, signal: AbortSignal,
   settled: () => Promise<void>,
+  onProgress?: (status: MediaTaskStatus) => void,
 ): Promise<string> {
   const cancel = (): void => {
     if (shutdown(signal)) return
@@ -393,7 +412,12 @@ async function waitFor(
       signal.throwIfAborted()
       const left = deadline - Date.now()
       if (left <= 0) throw failure(what, 'timed-out', undefined)
-      const waited = await untilAborted(ctx.suanliMedia.wait(taskId, operation, Math.min(POLL_MS, left)), signal)
+      const waited = await untilAborted(
+        typeof ctx.suanliMedia.waitWithProgress === 'function'
+          ? ctx.suanliMedia.waitWithProgress(taskId, operation, Math.min(POLL_MS, left), onProgress)
+          : ctx.suanliMedia.wait(taskId, operation, Math.min(POLL_MS, left)),
+        signal,
+      )
       signal.throwIfAborted()
       if (!waited.ok) {
         if (waited.reason === 'timed-out') continue
