@@ -17,8 +17,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ImageGenApi, ImageGenApiError } from './api.ts'
 import { tt } from './helpers.ts'
 import { videoModelOptions, type ImageGenConfig, type ImageGenScope } from './settings-scope.ts'
-import type { VideoDirectorPlan, VideoGenerateRequest, VideoHistoryEntry, VideoMode, VideoTask, VideoTaskSummary } from '../protocol.ts'
+import type { GatewayModelOption, VideoDirectorPlan, VideoGenerateRequest, VideoHistoryEntry, VideoMode, VideoTask, VideoTaskSummary } from '../protocol.ts'
 import { VIDEO_ASPECT_RATIOS, VIDEO_DURATIONS, type VideoResolution } from '../protocol.ts'
+import { AspectRatioGrid, DurationControl, ParamSummaryCapsule, pureRatioLabel, ResolutionDropdown } from './VisualParamPicker.tsx'
 import { describeVideoModel, durationsOf, isLikelyVideoModelId, resolveVideoModelId } from '../video-model-catalog.ts'
 import { Select } from './Select.tsx'
 import { resolveModelChoice } from './ModelPicker.tsx'
@@ -173,6 +174,8 @@ export interface VideoPanelProps {
   /** One-click handoff from a generated video clip to Music (video-bgm) or Voice studio. */
   onSendToMusic?: (clip: { url: string; mime?: string; duration?: number; title?: string }) => void
   onSendToVoice?: (clip: { url: string; mime?: string; duration?: number; title?: string }) => void
+  /** Live gateway model options carrying `/api/v1/models/catalog` capabilities. */
+  gatewayVideoModels?: readonly GatewayModelOption[]
   onExit?: () => void
 }
 
@@ -300,7 +303,13 @@ export function VideoPanel(props: VideoPanelProps) {
     return resolveVideoModelId(model, ordered)
   }, [config, choice.channelId, model])
   const catalog = describeVideoModel(catalogModel)
-  const unknownModel = model !== '' && catalog.family === 'unknown'
+  const liveCaps = useMemo(() => {
+    const list = props.gatewayVideoModels
+    if (list === undefined || list.length === 0) return undefined
+    const hit = list.find(item => item.model === catalogModel || item.label === model || item.model === model)
+    return hit?.capabilities
+  }, [props.gatewayVideoModels, catalogModel, model])
+  const unknownModel = model !== '' && catalog.family === 'unknown' && liveCaps === undefined
 
   // Modes this model actually supports, so the picker cannot offer a mode the
   // provider will reject (e.g. wan2.2-t2v is text-only).
@@ -316,24 +325,46 @@ export function VideoPanel(props: VideoPanelProps) {
     if (!availableModes.includes(mode)) setMode(availableModes[0] ?? 'text')
   }, [availableModes, mode])
 
-  // Aspect ratios the family accepts; fall back to the panel's full list.
-  const ratios = catalog.aspectRatios.length > 0 ? catalog.aspectRatios : [...VIDEO_ASPECT_RATIOS]
+  // Prefer live capabilities from new-api `/api/v1/models/catalog`, falling back to static family rules.
+  const ratios = useMemo<readonly string[]>(() => {
+    if (liveCaps?.aspectRatios !== undefined && liveCaps.aspectRatios.length > 0) return liveCaps.aspectRatios
+    return catalog.aspectRatios.length > 0 ? catalog.aspectRatios : [...VIDEO_ASPECT_RATIOS]
+  }, [liveCaps, catalog.aspectRatios])
   useEffect(() => {
-    if (!ratios.includes(aspectRatio)) setAspectRatio(ratios[0] ?? '16:9')
-  }, [ratios, aspectRatio])
-
-  useEffect(() => {
-    if (catalog.resolutions.length > 0 && !catalog.resolutions.includes(resolution)) {
-      setResolution(catalog.resolutions[0]!)
+    if (!ratios.includes(aspectRatio)) {
+      const preferred = liveCaps?.defaultAspectRatio
+      setAspectRatio(preferred !== undefined && ratios.includes(preferred) ? preferred : (ratios[0] ?? '16:9'))
     }
-  }, [catalog.resolutions, resolution])
+  }, [ratios, aspectRatio, liveCaps])
 
-  // Durations are per family too: snapgen speaks 6/10/15 and muse only 10, so
-  // the pills come from the catalog instead of a shared constant.
-  const durations = useMemo(() => durationsOf(catalog), [catalog])
+  const resolutions = useMemo<readonly VideoResolution[]>(() => {
+    if (liveCaps?.resolutions !== undefined && liveCaps.resolutions.length > 0) {
+      return liveCaps.resolutions as readonly VideoResolution[]
+    }
+    return catalog.resolutions
+  }, [liveCaps, catalog.resolutions])
   useEffect(() => {
-    if (!durations.includes(seconds)) setSeconds(durations[0] ?? 5)
-  }, [durations, seconds])
+    if (resolutions.length > 0 && !resolutions.includes(resolution)) {
+      const preferred = liveCaps?.defaultResolution as VideoResolution | undefined
+      setResolution(preferred !== undefined && resolutions.includes(preferred) ? preferred : (resolutions[0] ?? '720P'))
+    }
+  }, [resolutions, resolution, liveCaps])
+
+  // Durations from new-api catalog (e.g. 1..20s for MiniMax-H3) or static family table.
+  const durations = useMemo(() => {
+    if (liveCaps?.durations !== undefined && liveCaps.durations.length > 0) return liveCaps.durations
+    return durationsOf(catalog)
+  }, [liveCaps, catalog])
+  useEffect(() => {
+    if (!durations.includes(seconds)) {
+      const preferred = liveCaps?.defaultDuration
+      setSeconds(preferred !== undefined && durations.includes(preferred) ? preferred : (durations[0] ?? 5))
+    }
+  }, [durations, seconds, liveCaps])
+
+  const handleResolutionChange = useCallback((next: string) => {
+    setResolution(next as VideoResolution)
+  }, [])
 
   // Poll the host queue. The task lives host-side, so this also picks up a
   // render started before the page was reloaded.
@@ -796,30 +827,41 @@ export function VideoPanel(props: VideoPanelProps) {
             </div>
 
             <div className={css.videoParam}>
+              <ParamSummaryCapsule
+                ratio={aspectRatio}
+                ratioLabel={pureRatioLabel(aspectRatio, tt('size.auto'))}
+                resolution={resolution}
+                seconds={seconds}
+              />
+            </div>
+
+            <div className={css.videoParam}>
               <span className={css.videoLabel}>{tt('video.aspectRatio')}</span>
-              <div className={css.videoPills}>
-                {ratios.map(ratio => (
-                  <button key={ratio} type="button" data-active={aspectRatio === ratio ? '' : undefined} onClick={() => { setAspectRatio(ratio) }}>{catalog.aspectLabels?.[ratio] ?? ratio}</button>
-                ))}
-              </div>
+              <AspectRatioGrid
+                options={ratios}
+                value={aspectRatio}
+                onChange={setAspectRatio}
+                autoLabel={tt('size.auto')}
+              />
             </div>
 
             <div className={css.videoParam}>
               <span className={css.videoLabel}>{tt('video.resolution')}</span>
-              <div className={css.videoPills}>
-                {catalog.resolutions.map(tier => (
-                  <button key={tier} type="button" data-active={resolution === tier ? '' : undefined} onClick={() => { setResolution(tier) }}>{tier}</button>
-                ))}
-              </div>
+              <ResolutionDropdown
+                options={resolutions}
+                value={resolution}
+                onChange={handleResolutionChange}
+                ariaLabel={tt('video.resolution')}
+              />
             </div>
 
             <div className={css.videoParam}>
-              <span className={css.videoLabel}>{tt('video.seconds')}</span>
-              <div className={css.videoPills}>
-                {durations.map(value => (
-                  <button key={value} type="button" data-active={seconds === value ? '' : undefined} onClick={() => { setSeconds(value) }}>{value}</button>
-                ))}
-              </div>
+              <DurationControl
+                label={tt('video.seconds')}
+                options={durations}
+                value={seconds}
+                onChange={setSeconds}
+              />
             </div>
           </div>) : null}
 

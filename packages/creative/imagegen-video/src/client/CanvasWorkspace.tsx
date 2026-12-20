@@ -12,7 +12,7 @@ import {
   GitBranch, Keyboard, Layers, Magnet, Map as MapIcon, Maximize, Maximize2, MousePointer2, Palette, Pencil, Plus, Redo2, Scissors, SendHorizonal, Share2, Sparkles, Star,
   Shrink, SquareDashedMousePointer, Trash2, Type, Undo2, Upload, Video, Wand2, Wallpaper,
 } from 'lucide-react'
-import type { CanvasAnnotation, CanvasAssetRef, CanvasConnection, CanvasPromptSetItem, CanvasConnectionRole, CanvasDocument, CanvasProposal, CanvasFileKind, CanvasLayerInfo, CanvasLayerPlanItem, CanvasNode, CanvasRect, CanvasStoryboard, CanvasStoryboardSource, CanvasVideoRef, CanvasSkillConfigApplyResult, CanvasSkillConfigField, CanvasSkillConfigSaveResult, CanvasSkillConfigStep, CanvasSkillConfigView, CanvasSkillDescriptor, CanvasSkillLibrary, CanvasSkillOutput, CanvasSkillRunRequest, CanvasSkillTask, CanvasSketchStroke, CanvasPoseStage, CanvasPoseRig, GenerateRequest, GenerationTask, HistoryEntry, VideoGenerateRequest, VideoHistoryEntry, VideoTaskSummary, VideoMode, VideoResolution, MusicVideoTarget } from '../protocol.ts'
+import type { CanvasAnnotation, CanvasAssetRef, CanvasConnection, CanvasPromptSetItem, CanvasConnectionRole, CanvasDocument, CanvasProposal, CanvasFileKind, CanvasLayerInfo, CanvasLayerPlanItem, CanvasNode, CanvasRect, CanvasStoryboard, CanvasStoryboardSource, CanvasVideoRef, CanvasSkillConfigApplyResult, CanvasSkillConfigField, CanvasSkillConfigSaveResult, CanvasSkillConfigStep, CanvasSkillConfigView, CanvasSkillDescriptor, CanvasSkillLibrary, CanvasSkillOutput, CanvasSkillRunRequest, CanvasSkillTask, CanvasSketchStroke, CanvasPoseStage, CanvasPoseRig, GatewayModelOption, GenerateRequest, GenerationTask, HistoryEntry, VideoGenerateRequest, VideoHistoryEntry, VideoTaskSummary, VideoMode, VideoResolution, MusicVideoTarget } from '../protocol.ts'
 import type { CanvasBundleUnresolved } from '../canvas-bundle.ts'
 import { describeVideoModel, durationsOf, VIDEO_RESOLUTIONS } from '../video-model-catalog.ts'
 // The stitch order is a SHARED rule: the host builds its ffmpeg concat list with
@@ -304,6 +304,8 @@ interface CanvasWorkspaceProps {
   tasks: GenerationTask[]
   /** Video model choices per channel (empty when no channel has video models). */
   videoGroups?: ImageModelGroup[]
+  /** Live gateway video model options carrying `/api/v1/models/catalog` capabilities. */
+  gatewayVideoModels?: readonly GatewayModelOption[]
   /** Video queue summaries, so video nodes can resolve their pending renders. */
   videoTasks?: VideoTaskSummary[]
   /**
@@ -1237,13 +1239,26 @@ export function CanvasWorkspace(props: CanvasWorkspaceProps): React.JSX.Element 
   // snapgen speaks 6/10/15 and only some aspect words, so a shared constant
   // would show values the selected model rejects.
   const composerVideoCatalog = useMemo(() => describeVideoModel(composerVideoModel), [composerVideoModel])
-  const composerAspectOptions = useMemo(() => (
-    composerVideoCatalog.aspectRatios.length > 0 ? composerVideoCatalog.aspectRatios : ['16:9', '9:16', '1:1']
-  ), [composerVideoCatalog])
-  const composerDurationOptions = useMemo(() => durationsOf(composerVideoCatalog), [composerVideoCatalog])
-  const composerResolutionOptions = useMemo<VideoResolution[]>(() => (
-    composerVideoCatalog.resolutions.length > 0 ? composerVideoCatalog.resolutions : [...VIDEO_RESOLUTIONS]
-  ), [composerVideoCatalog])
+  const composerLiveCaps = useMemo(() => {
+    const list = props.gatewayVideoModels
+    if (list === undefined || list.length === 0) return undefined
+    const hit = list.find(item => item.model === composerVideoModel || item.label === composerVideoModel)
+    return hit?.capabilities
+  }, [props.gatewayVideoModels, composerVideoModel])
+  const composerAspectOptions = useMemo<string[]>(() => {
+    if (composerLiveCaps?.aspectRatios !== undefined && composerLiveCaps.aspectRatios.length > 0) return [...composerLiveCaps.aspectRatios]
+    return composerVideoCatalog.aspectRatios.length > 0 ? [...composerVideoCatalog.aspectRatios] : ['16:9', '9:16', '1:1']
+  }, [composerLiveCaps, composerVideoCatalog])
+  const composerDurationOptions = useMemo<number[]>(() => {
+    if (composerLiveCaps?.durations !== undefined && composerLiveCaps.durations.length > 0) return [...composerLiveCaps.durations]
+    return durationsOf(composerVideoCatalog)
+  }, [composerLiveCaps, composerVideoCatalog])
+  const composerResolutionOptions = useMemo<VideoResolution[]>(() => {
+    if (composerLiveCaps?.resolutions !== undefined && composerLiveCaps.resolutions.length > 0) {
+      return [...composerLiveCaps.resolutions] as VideoResolution[]
+    }
+    return composerVideoCatalog.resolutions.length > 0 ? composerVideoCatalog.resolutions : [...VIDEO_RESOLUTIONS]
+  }, [composerLiveCaps, composerVideoCatalog])
   useEffect(() => {
     if (!composerAspectOptions.includes(composerAspect)) setComposerAspect(composerAspectOptions[0] ?? '16:9')
   }, [composerAspectOptions, composerAspect])

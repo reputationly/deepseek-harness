@@ -119,6 +119,28 @@ export interface GatewayCatalogSnapshot {
   readonly music?: readonly GatewayModelOption[]
 }
 
+/** 网关模型目录接口返回的单模型参数能力（宽高比、分辨率、时长、音频、生成方式）。 */
+export interface GatewayModelCapabilities {
+  /** 允许的宽高比列表（保持网关顺序，如 `adaptive`、`1:1`、`16:9`、`3:4`）。 */
+  readonly aspectRatios?: readonly string[]
+  /** 网关声明的默认宽高比。 */
+  readonly defaultAspectRatio?: string
+  /** 允许的清晰度/分辨率列表（如 `768P`、`2K`、`4K`）。 */
+  readonly resolutions?: readonly string[]
+  /** 网关声明的默认分辨率。 */
+  readonly defaultResolution?: string
+  /** 允许的时长列表（单位秒，升序）。 */
+  readonly durations?: readonly number[]
+  /** 网关声明的默认时长（秒）。 */
+  readonly defaultDuration?: number
+  /** 是否支持有声视频开关（`generate_audio`）。 */
+  readonly supportsAudio?: boolean
+  /** 网关声明的默认音频开关。 */
+  readonly defaultAudio?: boolean
+  /** 支持的生成方式（如 `reference`、`first-last-frame`、`text-to-video`）。 */
+  readonly modes?: readonly string[]
+}
+
 /** 状态条之外，工作台还要用的一项模型信息。 */
 export interface GatewayModelOption {
   /** 提交时 `model` 字段的取值。 */
@@ -127,6 +149,8 @@ export interface GatewayModelOption {
   readonly label: string
   /** 是否为该操作类别的默认模型。 */
   readonly isDefault: boolean
+  /** 从网关 `/api/v1/models/catalog` 提取的参数能力（宽高比、清晰度、时长等）。 */
+  readonly capabilities?: GatewayModelCapabilities
 }
 
 /** Reveal the host data directory (saved images) in the OS file manager. */

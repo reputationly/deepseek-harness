@@ -42,6 +42,7 @@ import type { ImageGenConfig, ImageGenScope, ImageModelGroup } from './settings-
 import { imageModelOptions, videoModelOptions } from './settings-scope.ts'
 import { gatewayChannel, gatewayDefaultAlias, gatewayUpstreamId } from './gateway-models.ts'
 import { DESIGN_MODEL_ID, LAYER_MODEL_ID, isLayerOnlyModel } from '../image-extra-models.ts'
+import { AspectRatioGrid, ParamSummaryCapsule, pureRatioLabel, ResolutionDropdown } from './VisualParamPicker.tsx'
 import { VideoPanel } from './VideoPanel.tsx'
 import { MusicPanel } from './MusicPanel.tsx'
 import { VoicePanel } from './VoicePanel.tsx'
@@ -210,16 +211,19 @@ const LEGACY_QUALITY_TO_RES: Record<string, string> = {
   high: '4k',
 }
 
-/** Normalize a saved size value into a current dropdown option. */
+/** Normalize a saved size value into a current option (preserving dynamic catalog ratios like 5:4, 4:5, 3:1, 1:3, adaptive). */
 function normalizeSize(value: string): string {
-  if ((SIZES as readonly string[]).includes(value)) return value
-  return LEGACY_SIZE_TO_RATIO[value] ?? 'auto'
+  const trimmed = value.trim()
+  if ((SIZES as readonly string[]).includes(trimmed)) return trimmed
+  if (trimmed === 'adaptive' || /^\d+:\d+$/.test(trimmed)) return trimmed
+  return LEGACY_SIZE_TO_RATIO[trimmed] ?? 'auto'
 }
 
-/** Normalize a saved quality value into a current dropdown option. */
+/** Normalize a saved quality value into a current option (case-insensitive for catalog tiers like 1K/2K/4K). */
 function normalizeQuality(value: string): string {
-  if ((QUALITIES as readonly string[]).includes(value)) return value
-  return LEGACY_QUALITY_TO_RES[value] ?? 'auto'
+  const lower = value.trim().toLowerCase()
+  if ((QUALITIES as readonly string[]).includes(lower)) return lower
+  return LEGACY_QUALITY_TO_RES[lower] ?? 'auto'
 }
 
 function clampPreviewScale(scale: number): number {
@@ -1465,6 +1469,43 @@ export function ImageGenPanel(props: {
   // 网关目录：宿主读取并持久化，这里只按状态渲染状态条。60 秒轮询（目录变化很少，
   // 又不能让用户手动刷才能看到新模型），刷新时把上一份快照留在界面上。
   const [gatewaySnapshot, setGatewaySnapshot] = useState<GatewayCatalogSnapshot | null>(null)
+  const activeImageCaps = useMemo(() => {
+    const list = gatewaySnapshot?.image
+    if (list === undefined || list.length === 0) return undefined
+    const hit = list.find(item => item.label === model || item.model === model) ?? list.find(item => item.isDefault) ?? list[0]
+    return hit?.capabilities
+  }, [gatewaySnapshot, model])
+  const imageAspectOptions = useMemo<readonly string[]>(() => {
+    const caps = activeImageCaps?.aspectRatios
+    if (caps !== undefined && caps.length > 0) return caps
+    return SIZES
+  }, [activeImageCaps])
+  const imageResolutionOptions = useMemo<readonly string[]>(() => {
+    const caps = activeImageCaps?.resolutions
+    if (caps !== undefined && caps.length > 0) {
+      return [...new Set(caps.map(tier => tier.trim().toLowerCase()).filter(Boolean))]
+    }
+    return QUALITIES
+  }, [activeImageCaps])
+  useEffect(() => {
+    if (!imageAspectOptions.includes(size)) {
+      const preferred = activeImageCaps?.defaultAspectRatio
+      setSize(preferred !== undefined && imageAspectOptions.includes(preferred) ? preferred : (imageAspectOptions[0] ?? '1:1'))
+    }
+  }, [imageAspectOptions, size, activeImageCaps])
+  useEffect(() => {
+    if (!imageResolutionOptions.includes(quality)) {
+      const preferred = activeImageCaps?.defaultResolution?.trim().toLowerCase()
+      setQuality(preferred !== undefined && imageResolutionOptions.includes(preferred) ? preferred : (imageResolutionOptions[0] ?? 'auto'))
+    }
+  }, [imageResolutionOptions, quality, activeImageCaps])
+  const imageResolutionLabel = useCallback((tier: string): string => {
+    if (tier === 'auto') return tt('quality.auto')
+    const capLabel = activeImageCaps?.resolutions?.find(item => item.trim().toLowerCase() === tier)
+    if (capLabel !== undefined) return capLabel
+    const key = `quality.${tier}` as ImageGenKey
+    return (QUALITIES as readonly string[]).includes(tier) ? tt(key) : tier.toUpperCase()
+  }, [activeImageCaps])
   const [gatewayRefreshing, setGatewayRefreshing] = useState(false)
   useEffect(() => {
     let cancelled = false
@@ -4765,34 +4806,30 @@ export function ImageGenPanel(props: {
                 {/* parameters */}
                 <section className={css.card}>
                   <div className={css.paramGroup}>
+                    <ParamSummaryCapsule
+                      ratio={size}
+                      ratioLabel={pureRatioLabel(size, tt('size.auto'))}
+                      {...!exactMode && !layersMode ? { resolution: imageResolutionLabel(quality) } : {}}
+                    />
+                  </div>
+                  <div className={css.paramGroup}>
                     <span className={css.paramLabel}>{tt('params.size')}</span>
-                    <div className={css.optionGrid}>
-                      {SIZES.map(option => (
-                        <Pill
-                          key={option}
-                          active={size === option}
-                          onClick={() => { setSize(option) }}
-                          className={css.optionPill}
-                        >
-                          {tt(SIZE_KEYS[option] ?? 'size.auto')}
-                        </Pill>
-                      ))}
-                    </div>
+                    <AspectRatioGrid
+                      options={imageAspectOptions}
+                      value={size}
+                      onChange={setSize}
+                      autoLabel={tt('size.auto')}
+                    />
                   </div>
                   {!exactMode && !layersMode ? (<div className={css.paramGroup}>
                     <span className={css.paramLabel}>{tt('params.quality')}</span>
-                    <div className={css.optionRow}>
-                      {QUALITIES.map(option => (
-                        <Pill
-                          key={option}
-                          active={quality === option}
-                          onClick={() => { setQuality(option) }}
-                          className={css.optionPill}
-                        >
-                          {tt(`quality.${option}` as const)}
-                        </Pill>
-                      ))}
-                    </div>
+                    <ResolutionDropdown
+                      options={imageResolutionOptions}
+                      value={quality}
+                      onChange={setQuality}
+                      labelFor={imageResolutionLabel}
+                      ariaLabel={tt('params.quality')}
+                    />
                   </div>) : null}
                   {/* Animated GIF: only offered when the selected model can answer it
                   and the run is a plain text generation. */}
@@ -4989,6 +5026,7 @@ export function ImageGenPanel(props: {
               videoGroups={videoOptions.groups}
               videoTasks={videoTasks}
               videoHistory={videoHistory}
+              {...gatewaySnapshot?.video === undefined ? {} : { gatewayVideoModels: gatewaySnapshot.video }}
               importRequest={canvasImportRequest}
               onImportRequestHandled={() => { setCanvasImportRequest(undefined) }}
               openCanvasId={openCanvasId}
@@ -5096,6 +5134,7 @@ export function ImageGenPanel(props: {
                 active={active && tab === 'video'}
                 tasks={videoTasks}
                 videoHistory={videoHistory}
+                {...gatewaySnapshot?.video === undefined ? {} : { gatewayVideoModels: gatewaySnapshot.video }}
                 onRefreshTasks={refreshVideoTasks}
                 onAddToConversation={addClipToConversation}
                 onAddToCanvas={addClipToCanvas}

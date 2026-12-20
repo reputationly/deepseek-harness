@@ -8,7 +8,7 @@
  * 一起安装的，依赖宿主内部包会让两者的版本互相绑架。
  */
 
-/** 网关地址与凭据名，来自宿主 `suanliModels.endpoint()`。 */
+import type { GatewayModelCapabilities, GatewayModelOption } from './protocol.ts'
 export interface GatewayEndpoint {
   /** 带 API 前缀的网关根，例如 `https://maas.example.com/v1`。 */
   readonly baseURL: string
@@ -300,12 +300,90 @@ export function entriesOfKind(entries: readonly GatewayEntry[], kind: string): r
 }
 
 /**
+ * 从网关目录条目的 `paramSchema` 提取单模型参数能力（宽高比、清晰度、时长、音频、生成方式）。
+ * @param entry - 目录条目。
+ * @returns 提取到的能力；没有任何已声明参数时返回 `undefined`。
+ */
+export function capabilitiesOf(entry: GatewayEntry): GatewayModelCapabilities | undefined {
+  const props = entry.paramSchema?.properties
+  if (props === undefined) return undefined
+
+  const ratioField = props['aspect_ratio'] ?? props['ratio']
+  const aspectRatios = ratioField?.enum?.map(v => v.trim()).filter(Boolean)
+  const defaultAspectRatio = ratioField?.default?.trim()
+
+  const resField = props['resolution']
+  const resolutions = resField?.enum?.map(v => v.trim()).filter(Boolean)
+  const defaultResolution = resField?.default?.trim()
+
+  const durField = props['duration']
+  let durations: number[] | undefined
+  if (durField?.enum !== undefined && durField.enum.length > 0) {
+    const parsed = durField.enum
+      .map(v => Number(v))
+      .filter(n => Number.isFinite(n) && n > 0)
+    if (parsed.length > 0) durations = [...new Set(parsed)].sort((a, b) => a - b)
+  } else if (
+    durField?.minimum !== undefined
+    && durField.maximum !== undefined
+    && Number.isFinite(durField.minimum)
+    && Number.isFinite(durField.maximum)
+    && durField.maximum >= durField.minimum
+    && durField.maximum - durField.minimum <= 60
+  ) {
+    durations = []
+    for (let s = Math.ceil(durField.minimum); s <= Math.floor(durField.maximum); s++) {
+      if (s > 0) durations.push(s)
+    }
+  }
+  const parsedDefaultDur = durField?.default !== undefined ? Number(durField.default) : Number.NaN
+  const defaultDuration = Number.isFinite(parsedDefaultDur) && parsedDefaultDur > 0 ? parsedDefaultDur : undefined
+
+  const audioField = props['generate_audio']
+  const supportsAudio = audioField !== undefined
+  const defaultAudio = supportsAudio ? audioField.default !== 'false' : undefined
+
+  const modeField = props['image_mode']
+  const modes = modeField?.enum?.map(v => v.trim()).filter(Boolean)
+
+  if (
+    (aspectRatios === undefined || aspectRatios.length === 0)
+    && (resolutions === undefined || resolutions.length === 0)
+    && (durations === undefined || durations.length === 0)
+    && !supportsAudio
+    && (modes === undefined || modes.length === 0)
+  ) {
+    return undefined
+  }
+
+  return {
+    ...aspectRatios !== undefined && aspectRatios.length > 0 ? { aspectRatios } : {},
+    ...defaultAspectRatio !== undefined && defaultAspectRatio !== '' ? { defaultAspectRatio } : {},
+    ...resolutions !== undefined && resolutions.length > 0 ? { resolutions } : {},
+    ...defaultResolution !== undefined && defaultResolution !== '' ? { defaultResolution } : {},
+    ...durations !== undefined && durations.length > 0 ? { durations } : {},
+    ...defaultDuration !== undefined ? { defaultDuration } : {},
+    ...supportsAudio ? { supportsAudio: true } : {},
+    ...defaultAudio !== undefined ? { defaultAudio } : {},
+    ...modes !== undefined && modes.length > 0 ? { modes } : {},
+  }
+}
+
+/**
  * 把条目转成状态条与模型选择器要的选项。
  * @param entries - 同一传输方式下的条目。
  * @returns 选项列表，保持目录顺序。
  */
-export function modelOptionsOf(entries: readonly GatewayEntry[]): { model: string; label: string; isDefault: boolean }[] {
-  return entries.map(entry => ({ model: entry.model, label: displayNameOf(entry), isDefault: entry.default }))
+export function modelOptionsOf(entries: readonly GatewayEntry[]): GatewayModelOption[] {
+  return entries.map((entry) => {
+    const capabilities = capabilitiesOf(entry)
+    return {
+      model: entry.model,
+      label: displayNameOf(entry),
+      isDefault: entry.default,
+      ...capabilities === undefined ? {} : { capabilities },
+    }
+  })
 }
 
 /**
