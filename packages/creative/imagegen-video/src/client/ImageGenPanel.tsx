@@ -25,7 +25,7 @@ import { useEditReferences, EDIT_REFERENCE_LIMIT, HISTORY_IMAGE_DRAG_MIME, type 
 import { ModuleTabs } from './ModuleTabs.tsx'
 import { InspirationGallery } from './InspirationGallery.tsx'
 import { CanvasWorkspace } from './CanvasWorkspace.tsx'
-import { PptWorkspace } from './PptWorkspace.tsx'
+import { PptWorkspace, type PptImport } from './PptWorkspace.tsx'
 import { ReplicaWorkspace, type ReplicaOutputSource } from './ReplicaWorkspace.tsx'
 import OutfitWorkspace from './OutfitWorkspace.tsx'
 import PromoWorkspace from './PromoWorkspace.tsx'
@@ -1303,6 +1303,18 @@ export function ImageGenPanel(props: {
    *  because the hook reports validation warnings through it. */
   const editReferenceUploadLimit = EDIT_REFERENCE_LIMIT
   const refs = useEditReferences(setError, { limit: editReferenceUploadLimit })
+  const [pptImport, setPptImport] = useState<PptImport | undefined>()
+  const sendGeneratedImageToPpt = useCallback(async (image: GeneratedImage): Promise<void> => {
+    setWorkspace('ppt')
+    try {
+      const response = await fetch(srcOf(image))
+      const blob = await response.blob()
+      const file = new File([blob], `slide-source.${extensionOf(image.mime)}`, { type: image.mime })
+      setPptImport({ id: Date.now(), file })
+    } catch {
+      setError(tt('edit.historyDropFailed'))
+    }
+  }, [])
   const sendGeneratedImageToEdit = useCallback((image: GeneratedImage): void => {
     const dataUrl = srcOf(image)
     refs.replace({
@@ -4979,7 +4991,7 @@ export function ImageGenPanel(props: {
           {workspace === 'outfit' ? <OutfitWorkspace api={api} config={gatewayConfig} scope={scope} /> : null}
 
           {workspace === 'ppt' ? (
-            <PptWorkspace api={api} active={active && workspace === 'ppt'} onImported={() => { /* no queued import to clear */ }} />
+            <PptWorkspace api={api} active={active && workspace === 'ppt'} importRequest={pptImport} onImported={() => { setPptImport(undefined) }} />
           ) : null}
 
           {workspace === 'replica' ? (
@@ -5550,7 +5562,7 @@ export function ImageGenPanel(props: {
                         <button
                           type="button"
                           className={css.resultHandoffButton}
-                          onClick={() => { setWorkspace('ppt') }}
+                          onClick={() => { void sendGeneratedImageToPpt(image) }}
                         >
                           {tt('handoff.toPpt')}
                         </button>
