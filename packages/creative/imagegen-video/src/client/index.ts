@@ -1,0 +1,289 @@
+/**
+ * Browser-half entry for the dsh-imagegen plugin — runs inside the dsh web
+ * GUI.
+ *
+ * Registers the dsh-imagegen locale dictionaries, binds the plugin's own
+ * settings scope (its bridge routes serve the namespace the official rc.6
+ * allowlist would refuse), registers the configuration page in the Settings
+ * dialog's left navigation, and mounts the two shell slots: the sidebar panel
+ * row and the keyed `main` panel. Failure policy: mount problems are logged,
+ * never thrown — the web shell fails the whole boot when a plugin apply
+ * throws, and an external plugin must not take the GUI down.
+ */
+import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
+// Type-only: pulls the locale plugin's Context merge (ctx.locale).
+import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+// Type-only: pulls the settings slot contract (settings.section).
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+// Type-only: pulls the LocaleNamespaceMap merge table.
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
+import { ImageGenApi } from './api.ts'
+import { tt, applyHostLocale } from './helpers.ts'
+import { en, ru, zh, type ImageGenKey } from './locales.ts'
+import { IMAGE_GEN_PANEL_ID, registerImageGenSlotSurface } from './slot-surface.tsx'
+import { refineImages } from './config-entry.tsx'
+import { ImageGenSettingsSection, ImageGenSettingsCardController } from './SettingsCard.tsx'
+import { IMAGE_GEN_SECTION_ID, OPEN_IMAGE_GEN_CONFIG_EVENT } from './config-entry.tsx'
+import { bindImageGenScope, type ImageGenScope } from './settings-scope.ts'
+import { hostDirectoryPicker } from './host-directory.ts'
+import type { ConversationService } from './conversation-sync.ts'
+
+/** Locale namespace this plugin owns. */
+const NS = 'dsh-imagegen'
+/** One live client UI tree per document, even if the host re-applies this module.
+ *  Without the lease a second apply leaves the first tree's portal mounted, and
+ *  the sidebar host ends up with two history panels. */
+const UI_MOUNT_LEASE_KEY = Symbol.for('dsh-imagegen.client-ui-lease')
+
+interface UiMountLease {
+  release(): void
+}
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface LocaleNamespaceMap {
+    /** dsh-imagegen surface copy. */
+    'dsh-imagegen': ImageGenKey
+  }
+}
+
+/** Required services (fiber inject waiting — the runtime must be up first). */
+/** 宿主图片卡片交给「创作」的图片。 */
+interface CreativeImages {
+  prompt: string
+  model: string
+  images: Array<{ b64: string; mime: string }>
+}
+
+export const inject = ['slots', 'locale', 'connection', 'sessions', 'conversation']
+
+// Internals re-exported for the standalone smoke test (the browser bundle is
+// the only place these are reachable from Node); not part of the contract.
+export { autoRemoveBackground, compositeAnnotatedResult, containRect, cropRaster, drawAnnotation, rectBetween, rectToPixels, removeBackground, transparencyRatio } from './image-ops.ts'
+export { addConversationAttachments, conversationInput, createConversationDrafts, releaseConversationDrafts, removeConversationAttachment } from './conversation-sync.ts'
+// #49 regression: the all-or-nothing history-group fold is invisible from the
+// outside (a rejected batch and an empty group both leave the board blank), so
+// the smoke test drives this function directly.
+export { collectHistoryGroupImages } from './ImageGenPanel.tsx'
+export { isPosterDocument, wrapPosterText } from '../poster.ts'
+export { paintPoster } from './poster-render.ts'
+
+/**
+ * Mount the studio, its sidebar entry, and the configuration page.
+ * @param ctx - client root context (services: slots, locale, connection).
+ */
+export function apply(ctx: ClientContext): void {
+  // The host locale service only knows zh/en dictionaries (its type is
+  // fixed); ru rides the untyped single-locale registration instead.
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-imagegen: dictionaries')
+  // 对话里生成的图片卡片点「拿去精修」时调这里：工作台已关闭时返回 false；
+  // 否则切到工作台的图生图页，这些图就是参考图。不写画廊：精修出的结果才进画廊。
+  // `ready` 让卡片在工作台关闭时不显示这个按钮。
+  const readyListeners = new Set<() => void>()
+  const notifyReady = (): void => { for (const listener of readyListeners) listener() }
+  ctx.provide('suanliCreative', {
+    ready: {
+      getSnapshot: (): boolean => uiDisposer !== undefined,
+      subscribe: (listener: () => void): (() => void) => {
+        readyListeners.add(listener)
+        return () => { readyListeners.delete(listener) }
+      },
+    },
+    openImages: (input: CreativeImages): boolean => {
+      if (uiDisposer === undefined) return false
+      refineImages({
+        prompt: input.prompt,
+        images: input.images.map((image, index) => ({
+          dataUrl: `data:${image.mime};base64,${image.b64}`,
+          name: `chat-image-${index + 1}.${image.mime.split('/')[1] ?? 'png'}`,
+          bytes: Math.ceil(image.b64.length * 3 / 4),
+        })),
+      })
+      const layout = ctx.get('layout') as { selectPanel: (id: string) => void } | undefined
+      layout?.selectPanel(IMAGE_GEN_PANEL_ID)
+      return true
+    },
+  })
+  // Russian ships as a language pack: the dictionary lands in this plugin's
+  // namespace, and Russian joins the shared DSH language catalog (Settings →
+  // General → Language) with per-key fallback to English for host copy.
+  // Registration order/aggregation between register(NS, 'ru', …) and
+  // addLanguage differs across host builds and a duplicate throws — these
+  // surfaces must degrade silently, never fail the GUI boot.
+  ctx.effect(() => {
+    try {
+      return ctx.locale.register(NS, 'ru', ru)
+    } catch (error) {
+      console.warn('[dsh-imagegen] ru dictionary not registered:', error)
+      return () => {}
+    }
+  }, 'dsh-imagegen: ru dictionary')
+  ctx.effect(() => {
+    try {
+      if (ctx.locale.getLocale().locales.some(locale => locale.id === 'ru')) return () => {}
+      return ctx.locale.addLanguage({ id: 'ru', label: 'Русский', fallback: 'en' })
+    } catch (error) {
+      console.warn('[dsh-imagegen] ru language not added to the catalog:', error)
+      return () => {}
+    }
+  }, 'dsh-imagegen: ru language pack')
+  // Every plugin surface renders through tt(); bridge DSH locale switches
+  // into it so the whole plugin follows the interface language.
+  ctx.effect(() => {
+    const applyLocale = (): void => { applyHostLocale(ctx.locale.getLocale().active) }
+    applyLocale()
+    return ctx.locale.subscribe(applyLocale)
+  }, 'dsh-imagegen: follow host locale')
+
+  // The host route, not the page origin, decides whether the settings bridge
+  // is reachable. A deployment commonly puts DSH behind a loopback reverse
+  // proxy (the LAN/public page authority is not a loopback hostname) while the
+  // host still receives the request from 127.0.0.1; the old page-origin gate
+  // refused those pages before they even asked. Probe the bridge and let the
+  // host's loopback fence answer: a disallowed page still lands in the
+  // unavailable state from the 403 response.
+  const scope: ImageGenScope = bindImageGenScope()
+
+  // Re-read the scope whenever the connection resets (same invalidation the
+  // official settings binder wires).
+  ctx.effect(() => {
+    const disposers = [
+      ctx.on('connection/reset', () => { void scope.load() }),
+    ]
+    return () => { for (const dispose of disposers) dispose() }
+  }, 'dsh-imagegen: settings scope invalidation')
+
+  // Plugin configuration: one staged form over the `dsh-imagegen` scope,
+  // registered as its own page in the Settings dialog's left navigation.
+  const settingsCard = new ImageGenSettingsCardController(scope)
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: IMAGE_GEN_SECTION_ID,
+    order: 16,
+    label: () => tt('entry.settings'),
+    locale: NS,
+    inject: () => settingsCard.inject(),
+  }, ImageGenSettingsSection))
+
+  // In-app "configure" prompts open the Settings dialog and select this page.
+  // The host exposes no public openSection API, so use the rendered dialog's
+  // stable accessible affordances and degrade with a warning, never a throw.
+  ctx.effect(() => {
+    const isSettingsTrigger = (button: HTMLButtonElement): boolean => {
+      const label = (button.getAttribute('aria-label') ?? button.getAttribute('title') ?? '').trim()
+      return label === '设置' || label === 'Settings' || label === 'Настройки'
+    }
+    const findSectionButton = (): HTMLButtonElement | undefined => {
+      const label = tt('entry.settings')
+      for (const dialog of document.querySelectorAll<HTMLElement>('[role="dialog"]')) {
+        for (const button of dialog.querySelectorAll<HTMLButtonElement>('nav button')) {
+          if ((button.textContent ?? '').trim() === label) return button
+        }
+      }
+      return undefined
+    }
+    const waitForSectionButton = async (timeoutMs: number): Promise<HTMLButtonElement | undefined> => {
+      const deadline = Date.now() + timeoutMs
+      while (Date.now() < deadline) {
+        const button = findSectionButton()
+        if (button !== undefined) return button
+        await new Promise<void>((resolve) => { window.setTimeout(resolve, 25) })
+      }
+      return findSectionButton()
+    }
+    const openConfig = async (): Promise<void> => {
+      try {
+        let section = findSectionButton()
+        if (section === undefined) {
+          const trigger = [...document.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')]
+            .find(isSettingsTrigger)
+          if (trigger === undefined) {
+            console.warn('[dsh-imagegen] Settings trigger not found; cannot open Image / Video settings')
+            return
+          }
+          trigger.click()
+          section = await waitForSectionButton(2500)
+        }
+        if (section === undefined) {
+          console.warn('[dsh-imagegen] Image / Video settings section not found in the Settings dialog')
+          return
+        }
+        section.click()
+      } catch (error) {
+        console.warn('[dsh-imagegen] failed to open Image / Video settings:', error)
+      }
+    }
+    const onOpenConfig = (): void => { void openConfig() }
+    window.addEventListener(OPEN_IMAGE_GEN_CONFIG_EVENT, onOpenConfig)
+    return () => { window.removeEventListener(OPEN_IMAGE_GEN_CONFIG_EVENT, onOpenConfig) }
+  }, 'dsh-imagegen: open settings section')
+
+  // The sidebar entry and studio mount once the settings scope settles; while
+  // the scope is still loading, the composition default is unknown, so nothing
+  // mounts yet. Only an unavailable scope falls back to the default (enabled).
+  let uiDisposer: (() => void) | undefined
+  let scopeDisposer: (() => void) | undefined
+  let uiLeaseReleased = false
+  let uiLease: UiMountLease
+  uiLease = {
+    release: () => {
+      if (uiLeaseReleased) return
+      uiLeaseReleased = true
+      scopeDisposer?.()
+      scopeDisposer = undefined
+      uiDisposer?.()
+      uiDisposer = undefined
+      if (Reflect.get(document, UI_MOUNT_LEASE_KEY) === uiLease) {
+        Reflect.deleteProperty(document, UI_MOUNT_LEASE_KEY)
+      }
+    },
+  }
+  const mountUi = (): void => {
+    if (uiLeaseReleased) return
+    if (uiDisposer !== undefined) return
+    const api = new ImageGenApi()
+    const sessions = ctx.get('sessions') as ISessions | undefined
+    const conversation = ctx.get('conversation') as ConversationService | undefined
+    // 「从短剧文档铺板」要用户指定一次目录：**宿主没有「当前会话」**
+    // （`SessionListState` 只有 ids / byId / phase / projectionsBySession），
+    // 所以拿不到「当前会话的 cwd」。有 workspace UI 就用它的系统目录框，
+    // 没有（headless / 精简外壳）就让用户手输路径。
+    const { pickDirectory } = hostDirectoryPicker(ctx)
+    const disposers: Array<() => void> = []
+    try {
+      // 槽位挂载：侧栏入口 + 中心列主面板都由外壳自己的座位承载，插件不再接管
+      // 中心列的 DOM（那样会盖掉会话/任务/频道，外壳改版还会白屏）。
+      disposers.push(registerImageGenSlotSurface(ctx, { api, scope, sessions, conversation, pickDirectory }))
+    } catch (error) {
+      // DOM failures degrade the studio, never the GUI.
+      console.warn('[dsh-imagegen] mount failed:', error)
+    }
+    uiDisposer = () => {
+      for (const dispose of disposers.splice(0)) dispose()
+      uiDisposer = undefined
+      notifyReady()
+    }
+    notifyReady()
+  }
+  const syncEnabled = (): void => {
+    if (uiLeaseReleased) return
+    const snapshot = scope.getSnapshot()
+    // While the scope is still loading the composition default is unknown, so
+    // mounting now could flash a studio the user has switched off.
+    if (snapshot.status === 'loading') return
+    const activeLease = Reflect.get(document, UI_MOUNT_LEASE_KEY) as UiMountLease | undefined
+    if (activeLease !== uiLease) {
+      activeLease?.release()
+      Reflect.set(document, UI_MOUNT_LEASE_KEY, uiLease)
+    }
+    const enabled = snapshot.status === 'ready'
+      ? snapshot.value?.enabled ?? true
+      : snapshot.status === 'unavailable'
+    if (enabled) mountUi()
+    else uiDisposer?.()
+  }
+  scopeDisposer = scope.subscribe(syncEnabled)
+  syncEnabled()
+  ctx.effect(() => () => { uiLease.release() }, 'dsh-imagegen: client UI mount')
+}

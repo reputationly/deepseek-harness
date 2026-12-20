@@ -32,7 +32,7 @@ kind: "package-library"
 
 ### 可选与已退役组合包
 
-`OPTIONAL_BUNDLES` 列出安装随附、供用户开启或关闭的组合包。每一项都必须是 `dsh` 应用的运行时依赖，并声明 `dsh.bundle.patch`、图标和 `./locale/*.json` 显示元信息；通常没有模板选中它们。本分支的 Web 模板另外默认选中宠物 `@michengai/dsh-codex-pet`、创作工作台 `@q253595422/dsh-imagegen-video`、会话搜索、时间线、连接器页、语音输入、幻灯片工作台与 Desktop Office 只读预览；它们在插件管理器中仍可关闭。Desktop 在早期版本创建的 profile 里各补选一次 Web 模板的组合包，用户关掉之后不会再被打开。[插件管理器](../../boot/plugin-manager/README.zh.md#use-this-package)把这些组合包报告为 `optional`。`RETIRED_BUNDLES` 列出安装不再携带的组合包；app-boot 在加载 profile 时将它们从该 profile 的组合包列表中移除，其中包括已退役的 IM 助手 `@michengai/dsh-im-connect` 以及被官方版本取代的本地幻灯片插件 `@suanli/dsh-slide`。
+`OPTIONAL_BUNDLES` 列出安装随附、供用户开启或关闭的组合包。每一项都必须是 `dsh` 应用的运行时依赖，并声明 `dsh.bundle.patch`、图标和 `./locale/*.json` 显示元信息；通常没有模板选中它们。本分支的 Web 模板另外默认选中宠物 `@michengai/dsh-codex-pet`、创作工作台 `@deepseek-ai/dsh-imagegen-video`、会话搜索、时间线、连接器页、语音输入、幻灯片工作台与 Desktop Office 只读预览；它们在插件管理器中仍可关闭。Desktop 在早期版本创建的 profile 里各补选一次 Web 模板的组合包，用户关掉之后不会再被打开。[插件管理器](../../boot/plugin-manager/README.zh.md#use-this-package)把这些组合包报告为 `optional`。`RETIRED_BUNDLES` 列出安装不再携带的组合包；app-boot 在加载 profile 时将它们从该 profile 的组合包列表中移除，其中包括已退役的 IM 助手 `@michengai/dsh-im-connect` 以及被官方版本取代的本地幻灯片插件 `@suanli/dsh-slide`。
 
 <a id="plugin-manager-lists"></a>
 ### 插件管理器列表

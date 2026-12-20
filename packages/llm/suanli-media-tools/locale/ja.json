@@ -1,5 +1,6 @@
 {
   "meta": {
-    "title": "suanli-media-tools"
+    "title": "suanli-media-tools",
+    "description": "会話内でモデルカタログに従って画像を生成します。不足または未対応のパラメーターは質問カードを表示します。"
   }
 }

@@ -7,7 +7,7 @@ const SHA_B = 'b'.repeat(40)
 const manifest = JSON.stringify({
   dependencies: {
     '@deepseek-ai/dsh-base': 'workspace:*',
-    '@q253595422/dsh-imagegen-video': `https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/${SHA_A}/q253595422-dsh-imagegen-video-1.35.0-suanli.2.tgz`,
+    '@deepseek-ai/dsh-imagegen-video': `https://raw.githubusercontent.com/reputationly/dsh-imagegen-video/${SHA_A}/q253595422-dsh-imagegen-video-1.35.0-suanli.2.tgz`,
     '@michengai/dsh-codex-pet': 'https://raw.githubusercontent.com/reputationly/dsh-codex-pet/dist/pet.tgz',
   },
 })
@@ -15,7 +15,7 @@ const manifest = JSON.stringify({
 describe('plugin freshness', () => {
   it('reads only commit-pinned raw tarballs', () => {
     expect(pinnedPlugins(manifest)).toEqual([{
-      name: '@q253595422/dsh-imagegen-video',
+      name: '@deepseek-ai/dsh-imagegen-video',
       owner: 'reputationly',
       repo: 'dsh-imagegen-video',
       sha: SHA_A,
@@ -31,7 +31,7 @@ describe('plugin freshness', () => {
   it('reports a dist branch that moved past the pin', () => {
     const pins = pinnedPlugins(manifest)
     expect(stalePlugins(pins, new Map([['reputationly/dsh-imagegen-video', SHA_B]]))).toEqual([
-      { name: '@q253595422/dsh-imagegen-video', pinned: SHA_A, head: SHA_B },
+      { name: '@deepseek-ai/dsh-imagegen-video', pinned: SHA_A, head: SHA_B },
     ])
   })
 

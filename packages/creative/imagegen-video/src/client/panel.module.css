@@ -1,0 +1,4036 @@
+/**
+ * dsh-imagegen studio styles. Scoped by the plugin's own data attributes so
+ * nothing leaks into the rest of the GUI; colors ride the dsh --dsw-* tokens
+ * and interactive controls reuse the system primitives (Button / Pill), so
+ * the studio follows the active theme (light/dark and skins) by construction.
+ * Every rule addresses the plugin's own subtree: the studio renders inside the
+ * shell's keyed `main` slot and never styles the shell's columns.
+ */
+
+/* ------------------------------------------------------------ stacking order
+ *
+ * WHY these are variables in one place: every layer used to be a literal in
+ * whichever module needed it, so two modules could pick the same number by
+ * coincidence and the winner was decided by document order. Several pairs did
+ * exactly that and only worked because the element inserted last happened to be
+ * the one that should win. A single ordered scale removes the coincidence: a
+ * new layer picks the rung for its role instead of guessing a number.
+ *
+ * HOW the numbers were chosen: they are the values these layers already had.
+ * A role that was uniquely numbered keeps its number (that is why the rungs are
+ * sparse and uneven -- 31, 35, 55, 86, 90 are all somebody's original). Only
+ * layers that genuinely shared a number were moved, and only as far as needed
+ * to keep every existing comparison intact. A rewrite that renumbered "by role"
+ * instead would silently re-stack the UI -- it did, once: the select menu fell
+ * from 1000 to 60 and rendered *under* the modal that contained it.
+ *
+ * Defined on :root so EVERY module can read it -- the modules are separate CSS
+ * Module bundles, but custom properties inherit, so one declaration here serves
+ * all of them. Rung NAMES are unique, and one name may serve several layers
+ * when they share a role (that is the point of `--z-content`); two different
+ * names must never share a number, or the coincidence is back.
+ *
+ *    0  canvas-links      connection lines, under the nodes they join
+ *    2  content           in-flow decorations inside a card, node or panel
+ *    3  content-raised    handles and badges sitting on top of content
+ *    4  hover             hover toolbars, compose badges, card overlays
+ *    5  badge             corner badges on a canvas node
+ *    6  tray              task tray and its resize handle
+ *   10  inline-popover    a small popover anchored inside a form
+ *   20  marquee           the canvas selection rectangle
+ *   21  panel-header      a panel's own header row
+ *   30  dock              canvas docks, minimap, sidebar host, panel toasts
+ *   31  dock-raised       the multi-select strip above the canvas dock
+ *   35  composer          the floating composer
+ *   40  topbar            canvas title bar and the panel's model strip
+ *   45  anchored-menu     a menu anchored to the canvas background
+ *   61  notice            the canvas error / notice toast (was 60, tied with
+ *                          the picker backdrop; the tie meant the winner
+ *                          depended on insertion order)
+ *   62  picker-backdrop   the video picker's own backdrop (was 60; it must
+ *                          cover the notice, which it only did by tree order)
+ *   70  scrim             the canvas modal scrim
+ *   71  popover-raised    the skills menu / dialog above that scrim
+ *   86  file-overlay      the full-screen file reader
+ *   90  context-menu      canvas context menu
+ *   92  diagnostics       the retained-attempt record, opened from the task
+ *                          tray: it is a studio-wide overlay, so it must cover
+ *                          everything anchored inside the studio, including
+ *                          the canvas context menu
+ *  120  modal             the settings editor backdrop
+ *  130  modal-backdrop    the template library backdrop
+ *  131  menu-raised       the model picker panel
+ *  132  menu-flyout       the model picker's cascading flyout
+ *  400  media-viewer      full-screen video preview
+ * 1000  lightbox          full-screen image preview
+ * 1005  modal-picker      the provider picker modal
+ * 1010  select-menu       any <Select> dropdown: must clear every modal that
+ *                          can contain a select
+ * 1100  guide             the host-adjacent config guide
+ * 1150  session-picker    the "which conversation gets this image" modal: it
+ *                          opens over the guide, and below every viewer so a
+ *                          preview opened from it still covers it
+ * 1200  fullscreen        the comparison full-screen view
+ */
+:root {
+  /* in-flow decorations */
+  --z-content: 2;
+  --z-content-raised: 3;
+  --z-hover: 4;
+  --z-badge: 5;
+  --z-tray: 6;
+  --z-inline-popover: 10;
+
+  /* canvas selection */
+  --z-marquee: 20;
+
+  /* panel chrome */
+  --z-panel-header: 21;
+
+  /* docks, toolbars, floating composers */
+  --z-dock: 30;
+  --z-dock-raised: 31;
+  --z-composer: 35;
+  --z-topbar: 40;
+
+  /* anchored menus and notices */
+  --z-anchored-menu: 45;
+  --z-notice: 61;
+  --z-picker-backdrop: 62;
+
+  /* popovers and their scrims */
+  --z-scrim: 70;
+  --z-popover-raised: 71;
+
+  /* canvas overlays above the scrim */
+  --z-file-overlay: 86;
+  --z-context-menu: 90;
+  --z-diagnostics: 92;
+  --z-canvas-links: 0;
+
+  /* modal surfaces */
+  --z-modal: 120;
+  --z-modal-backdrop: 130;
+  --z-menu-raised: 131;
+  --z-menu-flyout: 132;
+
+  /* full-screen viewers */
+  --z-media-viewer: 400;
+  --z-lightbox: 1000;
+  --z-modal-picker: 1005;
+  --z-select-menu: 1010;
+
+  /* host-adjacent surfaces */
+  --z-guide: 1100;
+  --z-session-picker: 1150;
+  --z-fullscreen: 1200;
+}
+
+/* --- panel frame -------------------------------------------------------------- */
+
+/* The shell does not ship a global `box-sizing: border-box` reset, so scope
+   one to the panel subtree: without it, `height: 100%` + padding grows past
+   the container and clips the footer off the bottom of the screen. */
+.panel,
+.panel *,
+.panel *::before,
+.panel *::after {
+  box-sizing: border-box;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 14px 16px 16px;
+  gap: 10px;
+  background-color: Canvas;
+  background-image:
+    linear-gradient(var(--dsw-alias-bg-base, transparent), var(--dsw-alias-bg-base, transparent)),
+    linear-gradient(var(--dsw-alias-bg-layer-1, Canvas), var(--dsw-alias-bg-layer-1, Canvas));
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+}
+
+.panelHeader {
+  position: relative;
+  z-index: var(--z-panel-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+
+.panelHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
+}
+
+/* --- connection status -------------------------------------------------------- */
+
+.connectionStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-state-error-primary, #ec1313);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.connectionStatus[data-connected='true'] {
+  border-color: var(--dsw-alias-state-success-primary);
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.connectionDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (max-width: 700px) {
+  .panelHeader {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* The module row owns the second line at narrow widths. Sharing the first
+     line with the title and connection actions squeezed its scroll box until
+     the rightmost modules were painted straight into the window edge. */
+  .panelNav {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .panelHeaderActions {
+    margin-left: auto;
+  }
+
+  .panelHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+}
+
+/* --- studio split: left history + middle generation workspace ----------------- */
+
+.studio {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.generation {
+  display: flex;
+  width: 100%;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  /* Positioning context for the children of the `display: contents` result
+     container in the video tab (the task tray is absolutely positioned against
+     its nearest positioned ancestor). */
+  position: relative;
+}
+
+/* In the video tab the result container is `display: contents`, so its children
+   become flex items of `.generation` itself. The error line must take a full
+   row under the studio rather than sitting beside it as a column; wrapping
+   makes that possible. Keyed on an explicit attribute rather than `:has()`,
+   whose support is recent and which the rest of this stylesheet avoids. */
+.generation[data-empty-result-host='true'] {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+
+/* The canvas workspace owns the full generation surface. Keep the classic
+   config/result DOM mounted so switching tabs remains instantaneous, but hide
+   those siblings while the scene graph is active. The PPT workspace is the
+   same deal: it renders its own surface and must not leave the image config
+   column sitting beside it. */
+.generation[data-workspace='canvas'],
+.generation[data-workspace='ppt'] {
+  display: flex;
+  height: 100%;
+}
+
+.generation[data-workspace='canvas'] > .config,
+.generation[data-workspace='canvas'] > .canvas,
+.generation[data-workspace='ppt'] > .config,
+.generation[data-workspace='ppt'] > .canvas {
+  display: none !important;
+}
+
+.config {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: none;
+  position: relative;
+  width: clamp(240px, var(--dsh-imagegen-config-width, 300px), 480px);
+  min-width: 240px;
+  max-width: 480px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.configHeader {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  min-height: 28px;
+}
+
+.configToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  cursor: pointer;
+}
+
+.configToggle:hover,
+.configToggle:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary);
+}
+/* A border colour change alone is invisible against the dark theme's own
+   border, so the keyboard focus needs a ring of its own rather than `outline:
+   none`. */
+.configToggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.config[data-collapsed='true'] {
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  gap: 0;
+}
+
+.config[data-collapsed='true'] .configHeader {
+  justify-content: center;
+}
+
+.config[data-collapsed='true'] > :not(.configHeader) {
+  display: none;
+}
+
+/* The cards scroll in their own scrollport; the footer stays a fixed sibling
+   below, so nothing ever hides underneath it (text and edit modes alike). */
+.configScroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l2) transparent;
+}
+
+.configScroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.configScroll::-webkit-scrollbar-thumb {
+  background: var(--dsw-alias-border-l2);
+  border-radius: 999px;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden;
+}
+
+.taskTray {
+  position: absolute;
+  z-index: var(--z-tray);
+  top: 12px;
+  right: 12px;
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, transparent);
+  box-shadow: var(--dsw-shadow-lv2);
+  backdrop-filter: blur(10px);
+}
+
+.taskTray[data-open='false'] { width: auto; max-width: calc(100% - 24px); }
+.taskTrayHeader { display: flex; align-items: stretch; min-height: 34px; color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.taskTray[data-open='false'] .taskTrayHeader { border-bottom: 0; }
+.taskTrayToggle { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; padding: 8px 10px; border: 0; color: inherit; background: transparent; cursor: pointer; font: inherit; font-size: inherit; font-weight: inherit; text-align: left; }
+.taskTrayToggle:hover { background: var(--dsw-alias-bg-layer-2); }
+.taskTrayCount { min-width: 18px; padding: 1px 5px; border-radius: 999px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); font-size: 11px; font-weight: 500; text-align: center; }
+.taskTrayChevron { margin-left: auto; color: var(--dsw-alias-label-tertiary); font-size: 12px; font-weight: 400; }
+.taskTrayClose { width: 32px; border: 0; border-left: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-tertiary); background: transparent; cursor: pointer; font: inherit; font-size: 18px; }
+.taskTrayClose:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+.taskTray[data-open='false'] .taskTrayToggle { min-height: 34px; }
+.taskRows { min-height: 0; overflow-y: auto; }
+.taskTray[data-open='false'] .taskRows { display: none; }
+.taskRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px; align-items: center; padding: 7px 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
+/* The failure reason spans the row instead of being squeezed into a cell. */
+.taskRow[data-status='failed'] { grid-template-rows: auto auto; }
+.taskRow:first-of-type { border-top: 0; }
+.taskStatus { color: var(--dsw-alias-label-tertiary); font-size: 11px; white-space: nowrap; }
+.taskRow[data-status='running'] .taskStatus { color: var(--dsw-alias-brand-primary); }
+.taskRow[data-status='failed'] .taskStatus { color: var(--dsw-alias-state-error-primary, #ec1313); }
+.taskPrompt { overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.taskRow button { padding: 2px 7px; border: 0; border-radius: var(--dsw-radius-xs); color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); cursor: pointer; font: inherit; font-size: 11px; }
+
+/* --- generation diagnostics (#38) ----------------------------------------- */
+/* The task row used to say only "失败", which is what the reporter of #38 was
+   left with: no reason, and nowhere to look. The message now rides under the
+   row, and the tray header opens the retained attempt record. */
+.taskError {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-left: 2px solid var(--dsw-alias-state-error-primary, #ec1313);
+  border-radius: 0 var(--dsw-radius-xs) var(--dsw-radius-xs) 0;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.taskTrayDiagnostics {
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-tertiary);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.taskTrayDiagnostics:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+.taskTrayDiagnostics[aria-pressed='true'] { color: var(--dsw-alias-brand-primary); }
+
+/* The video studio's copy of the diagnostics entry. It sits on the tab's own
+   toolbar rather than the image studio's task tray, because the record has to
+   be reachable when a submit failed and therefore produced no task row. */
+.videoDiagnosticsRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 10px 6px;
+}
+
+.diagnosticsPanel {
+  position: absolute;
+  z-index: var(--z-diagnostics);
+  inset: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-shadow-lv2);
+}
+
+.diagnosticsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+}
+
+.diagnosticsHeader strong { font-size: 13px; }
+.diagnosticsHeader span { margin-left: 8px; color: var(--dsw-alias-label-tertiary); font-weight: 400; }
+.diagnosticsActions { display: flex; align-items: center; gap: 6px; }
+
+.diagnosticsActions button {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.diagnosticsActions button:hover:not(:disabled) { color: var(--dsw-alias-label-primary); }
+.diagnosticsActions button:disabled { opacity: .5; cursor: default; }
+
+.diagnosticsHint {
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.diagnosticsEmpty { margin: 0; padding: 18px 12px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 1.6; }
+.diagnosticsRows { min-height: 0; overflow-y: auto; padding: 6px; }
+
+.diagnosticsRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-base);
+}
+
+.diagnosticsMeta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.diagnosticsPhase { color: var(--dsw-alias-brand-primary); font-weight: 600; }
+.diagnosticsMeta [data-status] { color: var(--dsw-alias-state-error-primary, #ec1313); font-weight: 600; }
+.diagnosticsMeta [data-error-code] { color: var(--dsw-alias-state-error-primary, #ec1313); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.diagnosticsUrl {
+  padding: 4px 7px;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.diagnosticsMessage { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+
+.diagnosticsDetail summary { color: var(--dsw-alias-label-tertiary); cursor: pointer; font-size: 11px; }
+.diagnosticsDetail pre {
+  max-height: 220px;
+  margin: 5px 0 0;
+  padding: 7px 9px;
+  overflow: auto;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.taskRow button:hover { color: var(--dsw-alias-brand-primary); }
+
+/* --- behaviour signals (self-evolution L0) -------------------------------- */
+/* The three rates are shown as three labelled numbers, never merged into one
+   score: they lead to different fixes, and a combined bar would let a broken
+   channel hide behind a healthy model. Colour is therefore per-metric state,
+   and `unknown` (a sample too small to judge) is deliberately neutral rather
+   than green. */
+.signalsFindings { display: flex; flex-direction: column; gap: 6px; padding: 4px 6px 10px; }
+.signalsFinding {
+  margin: 0;
+  padding: 6px 9px;
+  border-left: 2px solid var(--dsw-alias-border-l2);
+  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.signalsFinding[data-severity='warn'] { border-left-color: var(--dsw-alias-state-error-primary, #ec1313); }
+.signalsFinding[data-severity='watch'] { border-left-color: var(--dsw-alias-state-warn-primary, #e08b00); }
+
+.signalsRates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.signalsRates b { color: var(--dsw-alias-label-tertiary); font-weight: 400; }
+.signalsRates [data-metric='failure'] { color: var(--dsw-alias-state-error-primary, #ec1313); }
+.signalsRates [data-metric='rating'] { color: var(--dsw-alias-state-warn-primary, #e08b00); }
+
+/* A verdict on the row's outer edge, so the eye can scan the left margin. */
+.diagnosticsRow[data-verdict='warn'] { box-shadow: inset 2px 0 0 var(--dsw-alias-state-error-primary, #ec1313); }
+.diagnosticsRow[data-verdict='watch'] { box-shadow: inset 2px 0 0 var(--dsw-alias-state-warn-primary, #e08b00); }
+.diagnosticsRow[data-verdict='unknown'] { opacity: .85; }
+
+
+/* Fallback for "add this image to a conversation" when the host cannot tell us
+   which conversation is current. The user has to name the target: guessing from
+   history is how an image lands in the wrong thread. */
+.conversationPicker { position: fixed; z-index: var(--z-session-picker); inset: 0; display: grid; place-items: center; padding: 20px; background: var(--dsw-alias-bg-mask-1); }
+.conversationPickerBody { display: flex; width: min(420px, 100%); flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); }
+.conversationPickerBody h2 { margin: 0; font-size: 16px; font-weight: 650; }
+.conversationPickerBody p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.5; }
+.conversationPickerBody label { display: flex; flex-direction: column; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.conversationPickerBody select { width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); font: inherit; }
+.conversationPickerBody footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.conversationPickerBody footer button { min-height: 32px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); cursor: pointer; font: inherit; font-size: 12px; }
+.conversationPickerBody footer button:last-child { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-foreground); background: var(--dsw-alias-brand-primary); }
+.conversationPickerBody footer button:disabled { cursor: not-allowed; opacity: .5; }
+
+/* --- history surface (rendered into the shell sidebar) ----------------------- */
+
+.history {
+  display: flex;
+  flex-direction: column;
+  /* 三栏里的右栏：宽度随容器走，窄时先丢历史列（见 WP6 的容器断点）。 */
+  flex: 0 0 clamp(240px, 22%, 340px);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden;
+}
+
+.historyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  flex: none;
+}
+
+.historyHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.historyFilters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.historySearch,
+.historyFilters [data-dsh-select],
+.gallerySearch {
+  min-width: 0;
+  min-height: 29px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  font: inherit;
+  font-size: 11px;
+}
+
+.historySearch { grid-column: 1 / -1; }
+.gallerySearch { width: 156px; }
+.galleryTagInput { width: 130px; min-height: 29px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); font: inherit; font-size: 11px; }
+.galleryBulkButton { min-height: 29px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); cursor: pointer; font: inherit; font-size: 11px; }
+.galleryBulkButton:hover:not(:disabled) { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+.galleryBulkButton:disabled { opacity: .45; cursor: default; }
+
+.historyTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.historyNew {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  cursor: pointer;
+}
+
+.historyNew:hover {
+  color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.historyClear {
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.historyClear:hover {
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+  border-color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+.historyList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l2) transparent;
+}
+
+.historyList::-webkit-scrollbar {
+  width: 8px;
+}
+
+.historyList::-webkit-scrollbar-thumb {
+  background: var(--dsw-alias-border-l2);
+  border-radius: 999px;
+}
+
+.historyEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  flex: none;
+}
+
+.historyItem:hover {
+  border-color: var(--dsw-alias-border-l2);
+}
+
+.historyItem[data-active] {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.historyMain {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+/* The one thumbnail box in the merged list: an image result and a clip's poster
+   frame both land here, so the square 52×52 crop is what keeps the two kinds of
+   row aligned. A clip has no picture until the host writes a poster frame; that
+   case renders `.historyThumbPlaceholder` below, in the same 52×52 box. */
+.historyThumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--dsw-radius-sm);
+  object-fit: cover;
+  background: var(--dsw-alias-bg-base);
+  flex: none;
+}
+
+.historyThumbPlaceholder {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-3);
+  flex: none;
+}
+
+.historyInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.historyPrompt {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.historyMeta {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.historyActions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+/* Compact icon actions on each history row: chat / gallery / trash. */
+.historyIconAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.historyIconAction:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.historyIconAction:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.historyIconAction:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.historyIconAction[data-danger]:hover {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
+}
+
+/* --- cards (system-aligned rounded group chrome) ------------------------------ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: var(--dsw-alias-settings-card-fill);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-md);
+  flex: none;
+}
+
+.ecommerceWorkspace {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 0 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Config cards in the 参考布局 style: elevated white cards, head row with a
+ * count chip, hint line under the title. */
+.ecommerceSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-settings-card-fill);
+  box-shadow: none;
+}
+
+.ecommerceSection h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* The title never shrinks: at the 300px config column the head row is ~196px
+   wide, and the title and its hint together need more than that. Letting the
+   title share the squeeze pushed it below one line of "主图参考图" (70px), so
+   the heading wrapped at 42px while the hint beside it was merely clipped. */
+.ecommerceSectionTitle {
+  flex: none;
+}
+
+.ecommerceSectionHint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* A flex item defaults to `min-width: auto`, which refuses to shrink below
+     its content — that made the ellipsis above dead code, so the hint was
+     cut off mid-word with no visual cue instead of ending in "…". */
+  min-width: 0;
+}
+
+.ecommerceCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ecommerceCardHead h3 {
+  flex: 1;
+  min-width: 0;
+}
+
+.ecommerceCardCount {
+  flex: none;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 7px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ecommerceCardHint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* Upload limits are not generation failures, so they get their own quieter
+   slot instead of the red canvasError banner: same tone as a hint, but
+   tinted so the rejection is still obvious right where the files land. */
+.ecommerceCardNotice {
+  margin: 2px 0 0;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-3);
+  border-left: 2px solid var(--dsw-alias-brand-primary);
+  border-radius: var(--dsw-radius-sm);
+}
+
+.ecommerceSection input:not([type="checkbox"]), .ecommerceSection [data-dsh-select], .ecommerceSection textarea { box-sizing: border-box; width: 100%; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); font: inherit; font-size: 14px; line-height: 22px; }
+.ecommerceSection input:not([type="checkbox"]), .ecommerceSection [data-dsh-select] { height: 36px; padding: 0 10px; }
+.ecommerceSection input:not([type="checkbox"]):focus-visible, .ecommerceSection [data-dsh-select]:focus-visible, .ecommerceSection textarea:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.ecommerceSection textarea { min-height: 80px; padding: 9px 12px; resize: vertical; }
+
+.ecommerceField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ecommerceFieldLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Quiet second line under a field. The ratio lock and the compliance hint are
+   caveats rather than labels, so they sit below in the tertiary tone instead
+   of competing with the field label above them. */
+.ecommerceFieldNote {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.ecommerceParamGrid {
+  display: grid;
+  /* Deliberately two columns, not `auto-fit`: at the 248px config column an
+     auto-fit with a 132px floor collapses to ONE column, which doubles the
+     section's height and reads worse than the two-column layout it replaced —
+     the labels wrap either way, and the wrapped pair is still more compact. */
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
+}
+
+.ecommerceUploadHero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 14px;
+  border: 1.5px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  font: inherit;
+  text-align: center;
+}
+
+.ecommerceUploadHero:hover {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-label-dimmed);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.ecommerceUploadHero:focus-visible, .ecommerceAssetAdd:focus-visible, .ecommerceSlotCard:focus-visible, .ecommerceAdvancedToggle:focus-visible, .ecommerceAsset button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.ecommerceUploadHero span {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ecommerceUploadHero small {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ecommerceStructureGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ecommerceSlotCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ecommerceSlotCard:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.ecommerceSlotCard[data-active] {
+  background: var(--dsw-alias-button-ghost-active-fill);
+  border-color: var(--dsw-alias-button-ghost-active-border);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.ecommerceSlotCount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ecommerceRefRow {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.ecommerceRefRow > span {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ecommercePrimaryAction {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--dsw-radius-md);
+  font-size: 14px;
+}
+
+.previewBadge {
+  margin-left: 1px;
+  padding: 0 6px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.ecommercePlanNote {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ecommercePlanWarn {
+  padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ecommerceAssets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ecommerceAsset {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+.ecommerceAsset img {
+  width: 100%;
+  height: 44px;
+  object-fit: cover;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.ecommerceAsset [data-dsh-select] {
+  width: 100%;
+  min-width: 0;
+  padding: 2px;
+  font-size: 10px;
+}
+
+.ecommerceAsset button:not([data-dsh-select]) {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-mask-1);
+  color: var(--dsw-alias-label-primary-inverted);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ecommerceAsset button:not([data-dsh-select]):hover {
+  background: var(--dsw-alias-bg-mask-2);
+}
+
+.ecommerceAssetAdd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 78px;
+  border: 1.5px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.ecommerceAssetAdd:hover {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-label-dimmed);
+}
+
+.ecommerceAssetAdd span {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ecommerceAssetAdd small {
+  font-size: 10px;
+}
+
+.ecommerceAdvancedToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.ecommerceAdvancedToggle:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.ecommerceAdvancedChevron {
+  font-size: 11px;
+}
+
+.ecommerceAdvancedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ecommerceFooterBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ecommercePlanMini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-brand-primary);
+  border-radius: var(--dsw-radius-md);
+}
+
+.ecommercePlanMini > strong {
+  font-size: 12px;
+}
+
+.ecommercePlanList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 116px;
+  overflow-y: auto;
+}
+
+.ecommercePlanList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.ecommercePlanBack {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.ecommercePlanBack:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.ecommerceFooterHint { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+
+.ecommerceResults {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ecommerceResultsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ecommerceResultsHeader h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.ecommerceResultsHeader > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ecommerceResultsHeader span {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ecommerceResultsActions {
+  display: flex;
+  gap: 8px;
+}
+
+.ecommerceResultsEmpty {
+  padding: 32px 16px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  text-align: center;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+}
+
+.ecommerceGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 生成前预览版面: 提交前逐张展示/修改提示词。 */
+.ecommercePromptPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ecommercePromptPreview .ecommerceResultsHeader h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ecommercePromptPreview .ecommerceResultsHeader > div > span {
+  font-size: 12px;
+}
+
+.ecommercePromptList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ecommercePromptCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-settings-card-fill);
+  box-shadow: none;
+  transition: border-color 0.15s ease;
+}
+
+.ecommercePromptCard:focus-within {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent);
+}
+
+.ecommercePromptCard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.ecommercePromptBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.ecommercePromptAuto {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.ecommercePromptActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ecommercePromptPolish {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ecommercePromptPolish:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.ecommercePromptPolish:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.ecommercePromptCard textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 104px;
+  padding: 9px 12px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  resize: vertical;
+}
+
+.ecommercePromptCard textarea:focus-visible {
+  outline: none;
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+/* 套图结果左右布局:主图组独占左侧大图,其余分组纵排在右侧。 */
+.ecommerceGroups[data-split] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ecommerceGroupsSide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ecommerceGroup[data-main] .ecommerceGroupGrid {
+  grid-template-columns: 1fr;
+}
+
+.ecommerceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.ecommerceGroup > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.ecommerceGroup > header strong {
+  font-size: 13px;
+}
+
+.ecommerceGroup > header span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.ecommerceGroup > header button {
+  margin-left: auto;
+}
+
+.ecommerceGroupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+/* AI 帮写 icon button, floats at the 参数信息 card's top-right. */
+.ecommerceAiButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.ecommerceAiButton:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.ecommerceAiButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ecommerceTaskCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-3);
+  overflow: hidden;
+}
+
+.ecommerceTaskCard[data-status="failed"],
+.ecommerceTaskCard[data-status="cancelled"] {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.ecommerceTaskCard .imageCard {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+}
+
+.ecommerceTaskCard .image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ecommerceResultBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-mask-1);
+  color: var(--dsw-alias-label-primary-inverted);
+  font-size: 10px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.ecommerceTaskActions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  padding: 10px 4px 5px;
+  background: linear-gradient(transparent, var(--dsw-alias-bg-mask-1));
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.ecommerceTaskCard:hover .ecommerceTaskActions {
+  opacity: 1;
+}
+
+.ecommerceActionChip {
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-mask-2);
+  color: var(--dsw-alias-label-primary);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 18px;
+  padding: 0 6px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ecommerceActionChip:hover {
+  background: var(--dsw-alias-bg-mask-1);
+}
+
+.ecommerceActionChip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ecommerceTaskState {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  text-align: center;
+  word-break: break-all;
+}
+
+.ecommerceTaskState b {
+  font-size: 12px;
+  color: var(--dsw-alias-label-primary);
+}
+
+
+
+/* --- top navigation (mode tabs live in the panel header row) -------------------- */
+
+.topNav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: none;
+}
+
+.topNavItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.topNavItem,
+.topNavItem span {
+  white-space: nowrap;
+}
+
+.topNavItem:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.topNavItem[data-active] {
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-bg-base);
+  font-weight: 600;
+}
+
+.topNavDivider {
+  width: 1px;
+  height: 16px;
+  margin: 0 8px;
+  background: var(--dsw-alias-border-l2);
+}
+
+/* chat pane toggle + collapse */
+
+.panelHeaderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The module switcher owns a real scroll box. It must be able to shrink inside
+ * the header without pushing the chat/connection actions off screen; the nav
+ * itself scrolls horizontally once nine labels no longer fit. */
+.panelNav {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The 生图 shelf: secondary playbooks sit one level below the modality tabs,
+ * in a quiet horizontal strip so 电商 / 复刻 / 上衣 / 详情页 read as siblings
+ * rather than competing with 视频 / 音乐 / 语音 for the primary row. */
+.imagePlayNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.imagePlayNav::-webkit-scrollbar {
+  display: none;
+}
+
+.imagePlayLead {
+  flex: none;
+  padding: 0 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.imagePlayTab {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 26px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.imagePlayTab:hover,
+.imagePlayTab[aria-selected='true'] {
+  color: var(--dsw-alias-label-primary);
+}
+
+.imagePlayTab[aria-selected='true'] {
+  background: var(--dsw-alias-bg-layer-3);
+  font-weight: 500;
+}
+
+.imagePlayTab:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 1px;
+}
+
+.chatToggle {
+  /* Without these two the header's flex row squeezed the label onto two lines
+     (「对」/「话」) before the nav gave up any width of its own. */
+  flex: none;
+  white-space: nowrap;
+}
+
+/* config panel drag handle */
+
+.configResizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: var(--z-tray);
+}
+
+.configResizer:hover {
+  background: linear-gradient(90deg, transparent, var(--dsw-alias-border-l2));
+}
+
+.config[data-collapsed='true'] .configResizer {
+  display: none;
+}
+
+/* --- generation sub-modes (inside the normal workspace) ------------------------ */
+
+.modeTabs {
+  width: 100%;
+}
+
+/* Four image modes now share the config column (文生图 / 图生图 / 精确生图 /
+ * 图片分层). The primitive's default horizontal padding makes the row wider
+ * than the column, hiding the last tab. Keep the same control, just tighten
+ * the tabs so all four stay visible without horizontal scrolling. */
+.modeTabs [role='tab'] {
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* --- reference image upload (edit mode) ---------------------------------------- */
+
+.uploadBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 128px;
+  padding: 16px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: 1.5px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+
+.uploadBox:hover {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-label-dimmed);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.uploadBox:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.uploadIcon {
+  display: inline-flex;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.uploadHint {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.reference {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.referenceImage {
+  width: 100%;
+  max-height: 176px;
+  object-fit: contain;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+
+.referenceActions {
+  display: flex;
+  gap: 8px;
+}
+
+.hiddenFile {
+  display: none;
+}
+
+/* --- prompt -------------------------------------------------------------------- */
+
+.prompt {
+  width: 100%;
+  min-height: 120px;
+  /* `field-sizing: content` grows the box with the text where the engine supports
+     it (Chromium 123+); the `autoGrowPrompt` handler in ImageGenPanel covers the
+     rest, so a long prompt is readable without dragging the corner first. The
+     max keeps a pasted 5k-char prompt from pushing the generate button off screen. */
+  field-sizing: content;
+  max-height: 46vh;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.prompt:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.prompt::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.promptFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -6px;
+}
+
+.templatesButton {
+  flex: none;
+}
+
+.templatesButton svg {
+  flex: none;
+}
+
+.enhanceButton {
+  margin-left: auto;
+}
+
+.promptCount {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over the model's documented prompt limit: red + bold so the locked generate
+   button is self-explanatory (the tooltip repeats the exact limit). */
+.promptCount[data-over] {
+  color: var(--dsw-alias-state-error-primary, #e5484d);
+  font-weight: 600;
+}
+
+/* Exact design uses a prose brief plus the editable Figma-style JSON prompt. */
+.exactField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exactJson {
+  width: 100%;
+  min-height: 180px;
+  max-height: 46vh;
+  padding: 9px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+  tab-size: 2;
+}
+
+.exactJson:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.exactJson::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.layerCountInput {
+  width: 84px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+}
+
+/* --- parameter groups ----------------------------------------------------------- */
+
+.paramGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paramLabel {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.optionRow {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.optionPill {
+  justify-content: center;
+}
+
+/* GIF locks the mode, compare and count controls. The host's Pill forwards
+   `disabled` to its button but carries no disabled styling of its own, so the
+   locked state would otherwise look clickable; opacity and cursor say it
+   without introducing a colour literal. */
+.optionPill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paramHint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* GIF frame knobs: two numeric fields plus the derived loop length. */
+.gifFields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gifField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.gifField input {
+  width: 66px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+}
+
+/* --- footer: model dropdown + generate button (fixed under the scroll) -------- */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  flex: none;
+  padding: 10px 2px 0 0;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.modelWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.modelLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* Upstream lifecycle notice under the model picker.
+ *
+ * `-state-warn-primary` is the real token name in this host's theme; the
+ * plausible-looking `--dsw-alias-label-warning` does not exist and would
+ * silently fall back to inherited colour. Removed models read as an error
+ * tint via the data attribute rather than a second class, so the notice keeps
+ * one class name and the severity rides on the attribute the code already
+ * sets. */
+.modelLifecycleNotice {
+  margin: 0;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-state-warn-primary);
+  border-radius: var(--dsw-radius-sm);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-warn-primary);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.modelLifecycleNotice[data-model-lifecycle='removed'] {
+  border-color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.modelSelect {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  outline: none;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.modelSelect:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.modelSelect:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Model dropdown trigger + upward-opening menu. */
+.modelMenu {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+/* The list opens UPWARD (absolute above the trigger) so it never hides
+   behind the footer edge below. */
+.modelMenuList {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: var(--z-topbar);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  box-shadow: var(--dsw-shadow-lv2);
+  overflow: hidden;
+}
+
+.modelMenuItem {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modelMenuItem:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.modelMenuItem[data-selected] {
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.generateButton {
+  width: 100%;
+}
+
+/* Why the generate button cannot be pressed, in the wording the gateway status
+   bar uses for the same state. It sits beside the button so the reason is where
+   the user is looking, not only in the bar at the top of the studio. */
+.generateBlocked {
+  margin: 0;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.generateInner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* --- canvas states --------------------------------------------------------------- */
+
+.canvasState {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.canvasStateTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.canvasStateHint {
+  font-size: 12px;
+  max-width: 380px;
+  line-height: 1.6;
+}
+
+.canvasEmptyIcon {
+  display: inline-flex;
+  margin-bottom: 4px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.canvasError {
+  margin: 14px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-state-error-primary, #ec1313);
+  border-radius: var(--dsw-radius-md);
+  overflow-wrap: anywhere;
+  flex: none;
+}
+
+.canvasBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l2) transparent;
+}
+
+.canvasBody::-webkit-scrollbar {
+  width: 8px;
+}
+
+.canvasBody::-webkit-scrollbar-thumb {
+  background: var(--dsw-alias-border-l2);
+  border-radius: 999px;
+}
+
+.canvasMeta {
+  flex: none;
+  display: flex;
+  /* A nowrap row does not clip, it COMPRESSES: `.canvasBody` scrolls only
+     vertically, so once the parameter line outgrew a narrow panel its items
+     were squeezed below their content width, the prompt went to 0 and the rest
+     of the line painted outside the board. Wrapping instead lets each item keep
+     its own width and puts the overflow on a second line, where
+     `.historyMeta`'s existing ellipsis finally has a width to truncate against.
+     Inert while the row fits, so a wide panel lays out exactly as it did. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  /* Rows break; the gaps do not. `gap` alone would also put 8px between lines. */
+  row-gap: 4px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.canvasHistoryTag {
+  padding: 1px 8px;
+  font-size: 11px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 结果区顶部大图上方的历史提示词独立成行完整展示（支持换行、可选中文本） */
+.canvasPromptLine {
+  flex: 1 1 100%;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.canvasPromptText {
+  flex: 1 1 auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* --- result grid ----------------------------------------------------------------- */
+
+.grid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.grid[data-count='1'] .imageCard {
+  grid-area: 1 / 1 / 3 / 3;
+}
+
+.imageCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-2);
+  cursor: zoom-in;
+  min-height: 0;
+}
+
+.imageCard:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.image {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--dsw-alias-bg-base);
+}
+
+.imageCaption {
+  flex: none;
+  padding: 7px 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.download {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-mask-1);
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 999px;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  backdrop-filter: blur(4px);
+  box-shadow: var(--dsw-shadow-lv1);
+}
+
+.imageCard:hover .download {
+  opacity: 1;
+}
+
+.download:hover {
+  background: var(--dsw-alias-bg-mask-2);
+}
+
+.download:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--dsw-alias-label-primary-inverted);
+  outline-offset: 2px;
+}
+
+/* Add-to-gallery pill (top-left, mirrors .download; shows on card hover). */
+.galleryAdd {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-mask-1);
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+  backdrop-filter: blur(4px);
+  box-shadow: var(--dsw-shadow-lv1);
+}
+
+.imageCard:hover .galleryAdd {
+  opacity: 1;
+}
+
+.galleryAdd:hover {
+  background: var(--dsw-alias-bg-mask-2);
+}
+
+.galleryAdd:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--dsw-alias-label-primary-inverted);
+  outline-offset: 2px;
+}
+
+.galleryAdd:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Add-to-conversation action sits below the gallery action on hover. */
+.conversationAdd {
+  position: absolute;
+  top: 38px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-mask-1);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 0.12s;
+  backdrop-filter: blur(4px);
+  box-shadow: var(--dsw-shadow-lv1);
+}
+
+.imageCard:hover .conversationAdd,
+.conversationAdd:focus-visible {
+  opacity: 1;
+}
+
+.conversationAdd:hover {
+  background: var(--dsw-alias-bg-mask-2);
+}
+
+.conversationAdd:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--dsw-alias-label-primary-inverted);
+  outline-offset: 2px;
+}
+
+.conversationAdd:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Hover hint for the click-to-zoom behavior. */
+.zoomHint {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-mask-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.imageCard:hover .zoomHint {
+  opacity: 1;
+}
+
+/* --- spinner --------------------------------------------------------------------- */
+
+.spinner,
+.bigSpinner {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: dshImageGenSpin 800ms linear infinite;
+}
+
+.spinner {
+  width: 11px;
+  height: 11px;
+}
+
+.bigSpinner {
+  width: 30px;
+  height: 30px;
+  border-width: 3px;
+  color: var(--dsw-alias-state-business-primary);
+  margin-bottom: 6px;
+}
+
+/* --- full-screen image preview (lightbox) -------------------------------------- */
+
+/*
+ * The lightbox is a FIXED dark surface: `.lightbox` paints a dark photo mask and
+ * sits on top of whatever the app looks like. Its chrome therefore must not
+ * follow the theme's inversion — `--dsw-alias-label-primary-inverted` flips to
+ * white in a light theme while `--dsw-specific-input-major` is the theme's input
+ * background (white), so every button became white-on-white with a contrast
+ * ratio of 1.0 and only appeared once :hover swapped the background for the dark
+ * mask. Measured in headless Chromium: normal state 1.0, hover 21.0.
+ *
+ * These two are pinned to the mask instead, so the chrome reads the same in both
+ * themes. Hover still goes one step brighter than rest.
+ */
+.lightbox {
+  /*
+   * The base colour is `--dsw-static-neutral-00` (white in BOTH themes), NOT
+   * `--dsw-alias-label-primary-foreground`.
+   *
+   * `label-primary-foreground` reads like the right token — "text laid on a
+   * solid colour" — and it is the right token for text on a THEME surface. It
+   * is the wrong one here, because it is still theme-coupled: DSH resolves it
+   * to `--dsw-static-neutral-bluish-00` (#fff) on `body` and to
+   * `--dsw-static-neutral-bluish-1000` (#0f1115) on
+   * `body[data-ds-dark-theme]`. It does not mean "white"; it means "the
+   * opposite of whatever surface you are standing on", and this overlay is not
+   * standing on the theme's surface — it paints its own fixed 88%-black mask.
+   *
+   * In a dark theme that flipped the ink AND every `color-mix` base to near
+   * black, which on the dark mask measured 1.03:1 for the pill fills, 1.08:1
+   * for the rings, 1.11:1 for the hint text and 1.15:1 for the caption. Every
+   * control in the full-screen preview disappeared at once — not "too dim",
+   * but the same colour as what it sits on.
+   *
+   * A static palette step is the correct token family for artwork-relative
+   * chrome: it is defined once and does not participate in the theme
+   * inversion. White on this mask measures 16.48:1, so both themes read the
+   * same, and the light theme — which was always correct and is unchanged
+   * here, since the flipped value was already #fff — keeps its exact colours.
+   */
+  --lightbox-ink: var(--dsw-static-neutral-00);
+  --lightbox-surface: color-mix(in srgb, var(--dsw-static-neutral-00) 16%, transparent);
+  --lightbox-surface-hover: color-mix(in srgb, var(--dsw-static-neutral-00) 28%, transparent);
+  /* The ring is what makes a pill READ as a control. A translucent FILL cannot
+     do it: to reach the 3:1 non-text boundary of WCAG 1.4.11 against an 82%
+     black mask the fill has to be ~40% white, and white label text on that fill
+     drops to 3.9:1 — the boundary would be bought by losing the text. So the
+     fill stays dim (16%, 8.2:1 for its text) and the boundary moves to the
+     border, which carries no text: 52% white lands ~4.9:1 on the mask.
+     Issue #22 reported the close button as "missing"; it was a white glyph on a
+     16%-white disc on a dark mask, i.e. 1.67:1 for the disc and 2.03:1 for the
+     ring — legible ink, invisible control. */
+  --lightbox-edge: color-mix(in srgb, var(--dsw-static-neutral-00) 52%, transparent);
+  /* Icon-only circles that float straight on the photograph, with no pill row or
+     panel around them to give the shape away, get both a disc and the stronger
+     ring — they carry no text, so a strong fill costs nothing.
+
+     34% is not a taste decision; it is the only value that satisfies BOTH
+     bounds at once, measured against the worst mask (an 88%-black photo mask
+     over a white page, i.e. #1f1f1f):
+
+       fill 28%  -> glyph 6.51:1, disc 2.53:1  (disc invisible)
+       fill 34%  -> glyph 5.32:1, disc 3.10:1  (both hold)
+       fill 40%  -> glyph 4.38:1, disc 3.77:1  (glyph drops below 4.5)
+
+     The previous 40% traded the icon for the boundary: that is exactly the
+     "legible ink, invisible control" trap this pair exists to avoid, one step
+     later. The ring (55%, 5.87:1) carries the boundary anyway, so the fill
+     only has to clear the 3:1 floor itself rather than carry the whole job.
+     Kept as a separate pair instead of raising --lightbox-surface, because that
+     one is also the fill of every text-bearing pill (download / edit / copy /
+     zoom level) and of VideoPanel's clip player, which would all lose contrast
+     for no gain. Nothing here renames the existing three variables. */
+  --lightbox-control-surface: color-mix(in srgb, var(--dsw-static-neutral-00) 34%, transparent);
+  --lightbox-control-surface-hover: color-mix(in srgb, var(--dsw-static-neutral-00) 44%, transparent);
+  --lightbox-control-edge: color-mix(in srgb, var(--dsw-static-neutral-00) 55%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-lightbox);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--dsw-alias-bg-mask-photo);
+  backdrop-filter: blur(6px);
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  color: var(--lightbox-ink);
+  background: var(--lightbox-control-surface);
+  border: 1px solid var(--lightbox-control-edge);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.lightboxClose:hover {
+  background: var(--lightbox-control-surface-hover);
+}
+
+.lightboxClose:focus-visible {
+  outline: 2px solid var(--dsw-static-neutral-00);
+  outline-offset: 2px;
+}
+
+.lightboxNav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  color: var(--lightbox-ink);
+  /* Same repair as .lightboxClose: the arrows float on the photo too and were
+     the same 1.67:1 disc, so they share the control pair rather than being left
+     inconsistent with the close button. */
+  background: var(--lightbox-control-surface);
+  border: 1px solid var(--lightbox-control-edge);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.lightboxNav:hover {
+  background: var(--lightbox-control-surface-hover);
+}
+
+.lightboxNav[data-dir='prev'] {
+  left: max(20px, calc(50% - 640px));
+}
+
+.lightboxNav[data-dir='next'] {
+  right: max(20px, calc(50% - 640px));
+}
+
+.lightboxFigure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  max-width: min(1100px, calc(100vw - 160px));
+  width: min(1100px, calc(100vw - 160px));
+  height: min(820px, calc(100vh - 48px));
+  min-height: 0;
+}
+
+.lightboxStage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: auto;
+  border-radius: var(--dsw-radius-md);
+  /* The stage sits BEHIND the photo, so it keeps the mask's own darkness rather
+     than the translucent chrome surface: a light wash here would halo every
+     transparent PNG. */
+  background: var(--dsw-alias-bg-mask-2);
+  /* The other half of issue #22: when the strip reaches its end a plain wheel
+     would scroll-chain through to the workbench underneath the overlay. Contained
+     here, the wheel notch stays inside the preview. */
+  overscroll-behavior: contain;
+  /* Issue #31: the pan gesture. Without it the only way to reach the rest of a
+     zoomed photo was the scrollbar in the margin — which the reporter could not
+     grab. `grab` is also the affordance: it says the surface moves. */
+  cursor: grab;
+}
+
+.lightboxStage:active,
+.lightboxStage[data-dragging] {
+  cursor: grabbing;
+  /* A pan that selects the photo's alt text instead reads as a broken drag. */
+  user-select: none;
+}
+
+.lightboxScaleFrame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.lightboxImage {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--dsw-radius-md);
+  box-shadow: var(--dsw-elevation-prominent);
+}
+
+.lightboxTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Says out loud what the wheel does. A modifier nobody is told about is a
+   feature nobody has: the reporter asked for exactly this hint. */
+.lightboxZoomHint {
+  margin-left: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--dsw-static-neutral-00) 72%, transparent);
+  white-space: nowrap;
+}
+
+.lightboxTool,
+.lightboxZoomLevel,
+.lightboxCopy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lightbox-ink);
+  background: var(--lightbox-surface);
+  border: 1px solid var(--lightbox-edge);
+  cursor: pointer;
+}
+
+.lightboxTool,
+.lightboxZoomLevel {
+  height: 32px;
+}
+
+.lightboxTool {
+  width: 32px;
+  border-radius: 50%;
+}
+
+.lightboxZoomLevel {
+  min-width: 58px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lightboxTool:hover,
+.lightboxZoomLevel:hover,
+.lightboxCopy:hover {
+  background: var(--lightbox-surface-hover);
+}
+
+.lightboxCaptionRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lightboxCaption {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--lightbox-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lightboxCopy {
+  flex: none;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.lightboxMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lightboxIndex {
+  font-size: 12px;
+  /* Same rule as the rest of the lightbox chrome: this text sits on the dark
+     mask, so a theme-following dim colour drops to ~2.8:1 against it in a light
+     theme. Mixed from a STATIC white rather than the theme's on-solid token,
+     because that token flips to near-black in a dark theme. */
+  color: color-mix(in srgb, var(--dsw-static-neutral-00) 72%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.lightboxActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lightboxDownload,
+.lightboxEdit {
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lightbox-ink);
+  background: var(--lightbox-surface);
+  border: 1px solid var(--lightbox-edge);
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lightboxDownload:hover,
+.lightboxEdit:hover {
+  background: var(--lightbox-surface-hover);
+}
+
+.lightboxEdit {
+  color: var(--lightbox-ink);
+  background: var(--lightbox-surface);
+  border: 1px solid var(--lightbox-edge);
+  border-radius: 999px;
+}
+
+@media (max-width: 720px) {
+  .lightbox {
+    padding: 16px;
+  }
+
+  .lightboxFigure {
+    width: calc(100vw - 32px);
+    max-width: none;
+  }
+
+  .lightboxNav[data-dir='prev'] {
+    left: 20px;
+  }
+
+  .lightboxNav[data-dir='next'] {
+    right: 20px;
+  }
+
+  .lightboxCaptionRow,
+  .lightboxMeta {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .lightboxCopy,
+  .lightboxActions {
+    align-self: flex-end;
+  }
+
+  /* No modifier key on a touch screen, and no room for the hint beside the zoom
+     buttons: the gesture there is a pinch, which needs no explaining. */
+  .lightboxZoomHint {
+    display: none;
+  }
+}
+
+@keyframes dshImageGenSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Transient "added to gallery" toast, centered above the canvas bottom. */
+.galleryToast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: var(--z-dock);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-mask-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  box-shadow: var(--dsw-shadow-lv2);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  animation: dshImageGenToastIn 160ms ease-out;
+}
+
+@keyframes dshImageGenToastIn {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.conversationToast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: var(--z-dock);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 32px);
+  padding: 6px 16px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-mask-1);
+  box-shadow: var(--dsw-shadow-lv2);
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: dshImageGenToastIn 160ms ease-out;
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download, .spinner, .bigSpinner {
+    transition: none;
+    animation-duration: 1.5s;
+  }
+}
+
+/* --- gallery workspace -------------------------------------------------------- */
+.config[data-gallery='true'] .configScroll { display: flex; flex: none; overflow: visible; order: 1; }
+.config[data-gallery='true'] .galleryFilters { order: 2; flex: 1; min-height: 0; }
+.galleryFilters { padding: 18px 14px; overflow-y: auto; overflow-x: hidden; }
+.galleryFilterHeading { margin: 0 4px 10px; color: var(--dsw-alias-label-tertiary); font-size: 12px; font-weight: 600; line-height: 18px; }
+.galleryFilter { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--dsw-radius-md); color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer; font: inherit; font-size: 13px; text-align: left; }
+.galleryFilter:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.galleryFilter[data-active] { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-module-platform); font-weight: 500; }
+.galleryFilterCount { min-width: 20px; padding: 0 6px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-bg-layer-1); font-size: 11px; line-height: 16px; text-align: center; }
+.galleryFilterDivider { height: 0.5px; margin: 18px 4px; background: var(--dsw-alias-border-l2); }
+.galleryRatioList { display: flex; flex-wrap: wrap; gap: 6px; }
+.galleryRatio { min-height: 28px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer; font: inherit; font-size: 12px; line-height: 18px; }
+.galleryRatio:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.galleryRatio[data-active] { border-color: var(--dsw-alias-button-ghost-active-border); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-button-ghost-active-fill); }
+.galleryTagFilterList { display: flex; flex-wrap: wrap; gap: 6px; }
+.galleryTagFilter { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; min-height: 28px; padding: 0 9px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer; font: inherit; font-size: 12px; }
+.galleryTagFilter span:first-child { overflow: hidden; max-width: 112px; text-overflow: ellipsis; white-space: nowrap; }
+.galleryTagFilter span:last-child { color: var(--dsw-alias-label-tertiary); font-size: 10px; }
+.galleryTagFilter:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.galleryTagFilter[data-active] { border-color: var(--dsw-alias-button-ghost-active-border); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-button-ghost-active-fill); }
+.galleryFilterNote { margin: 20px 4px 0; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 18px; }
+.galleryWorkspace { position: absolute; inset: 0; display: flex; width: 100%; height: 100%; min-width: 0; min-height: 0; flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 20px 24px 24px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.galleryWorkspace::-webkit-scrollbar { width: 8px; }
+.galleryWorkspace::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l2); border-radius: 999px; }
+.galleryToolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; flex: none; min-width: 0; margin-bottom: 18px; }
+.galleryToolbar > div:first-child { flex: none; }
+.galleryHeading { display: inline; margin: 0; color: var(--dsw-alias-label-primary); font-size: 18px; font-weight: 600; line-height: 26px; }
+.galleryCount { margin-left: 8px; color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 20px; }
+.galleryToolbarActions { display: flex; flex: 1 1 720px; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.galleryToolbarActions > * { flex-shrink: 0; }
+.galleryToolbarActions .gallerySearch { flex: 0 1 180px; max-width: 100%; }
+.galleryToolbarActions .gallerySort { width: auto; min-width: 112px; min-height: 32px; }
+.gallerySelectMode, .galleryBulkButton, .gallerySelectionClear { min-height: 32px; padding: 0 12px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer; font: inherit; font-size: 13px; }
+.gallerySelectMode:hover, .gallerySelectMode[data-active], .galleryBulkButton:hover:not(:disabled) { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l4); background: var(--dsw-alias-interactive-bg-hover); }
+.galleryBulkButton:disabled { cursor: not-allowed; opacity: .45; }
+.gallerySelectionBar { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; margin: -4px 0 16px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1)); border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1)); }
+.gallerySelectionBar strong { flex: none; color: var(--dsw-alias-brand-primary); font-size: 12px; }
+.gallerySelectionClear { margin-left: auto; }
+.gallerySelectionClear:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+.galleryTagInput, .gallerySearch { min-width: 0; height: 32px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); outline: none; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); font: inherit; font-size: 13px; }
+.galleryTagInput { flex: 1 1 190px; }
+.galleryTagInput:focus, .gallerySearch:focus { border-color: var(--dsw-alias-brand-primary); }
+.galleryViewToggle { display: flex; padding: 2px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-module-platform); }
+.galleryViewToggle button, .gallerySort, .galleryClear { min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer; font: inherit; font-size: 12px; }
+.galleryViewToggle button[data-active], .galleryViewToggle button:hover, .gallerySort:hover, .galleryClear:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.gallerySort { border: 0.5px solid var(--dsw-alias-border-l3); background: transparent; }
+.galleryClear { border: 0.5px solid var(--dsw-alias-border-l3); }
+.compareControl { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+.compareToggle, .compareModelChoices label { display: flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
+.compareToggle input, .compareModelChoices input { accent-color: var(--dsw-alias-brand-primary); }
+.compareModelChoices { display: flex; flex-direction: column; gap: 8px; }
+.compareChannelGroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.compareChannelName { flex-basis: 100%; color: var(--dsw-alias-label-tertiary); font-size: 10px; font-weight: 600; }
+.compareModelChoices label { padding: 4px 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); font-size: 10px; }
+.comparisonBoard { position: absolute; z-index: var(--z-hover); top: 14px; right: 14px; bottom: 14px; left: 14px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv2); }
+.comparisonBoard > header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.comparisonBoard > header div { display: flex; align-items: baseline; gap: 7px; }
+.comparisonBoard > header strong { color: var(--dsw-alias-label-primary); font-size: 13px; }
+.comparisonBoard > header span { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.comparisonBoard > header button { min-height: 28px; padding: 0 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); cursor: pointer; font: inherit; font-size: 11px; }
+.comparisonGrid { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-template-rows: minmax(200px, 1fr); grid-auto-rows: minmax(200px, 1fr); gap: 12px; overflow: auto; padding: 12px; }
+.comparisonGrid article { display: flex; height: 100%; min-width: 0; min-height: 0; flex-direction: column; gap: 7px; }
+.comparisonGrid article > strong { color: var(--dsw-alias-label-primary); font-size: 12px; }
+.comparisonImageButton { display: flex; width: 100%; min-height: 0; flex: 1; padding: 0; overflow: hidden; border: 0; cursor: zoom-in; background: var(--dsw-alias-bg-base); }
+.comparisonImageButton:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+.comparisonGrid article > span { display: grid; flex: 1; min-height: 0; place-items: center; color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-bg-layer-2); font-size: 12px; }
+/* A queued/running card keeps a visible stage for the dot wave even when the
+   board holds many models and the grid rows get squeezed. */
+.comparisonPending { display: flex; flex: 1; min-height: 160px; }
+.comparisonGrid img { display: block; width: 100%; height: 100%; min-height: 0; max-height: none; flex: 1; object-fit: contain; background: var(--dsw-alias-bg-base); }
+.comparisonFullscreen { position: fixed; z-index: var(--z-fullscreen); inset: 0; overflow: auto; padding: 54px 24px 24px; background: var(--dsw-alias-bg-mask-photo); }
+.comparisonFullscreenGrid { display: grid; min-height: 100%; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; gap: 18px; }
+.comparisonFullscreen figure { min-width: 0; margin: 0; }
+.comparisonFullscreen figcaption { margin-bottom: 8px; color: var(--dsw-alias-label-primary-inverted); font-size: 13px; font-weight: 600; }
+.comparisonFullscreen img { display: block; width: 100%; margin-bottom: 10px; background: var(--dsw-alias-bg-mask-3); }
+.historyItem[data-comparison] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, var(--dsw-alias-border-l1)); }
+.galleryMasonry { display: flex; align-items: flex-start; flex: none; width: 100%; height: auto; max-width: 100%; min-width: 0; box-sizing: border-box; gap: 16px; overflow: visible; padding: 2px 8px 0 2px; }
+.galleryMasonry[data-view='grid'] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 16px; }
+.galleryColumn { display: flex; flex: 0 1 220px; width: 220px; max-width: 220px; min-width: 0; flex-direction: column; gap: 16px; }
+.galleryCard { position: relative; display: block; width: 100%; min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); }
+.galleryCard[data-selected] { border-color: var(--dsw-alias-brand-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent), var(--dsw-shadow-lv1); }
+.gallerySelect { position: absolute; z-index: var(--z-content); top: 9px; right: 9px; display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid var(--dsw-alias-border-l2-darkmode-thin); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-mask-1); cursor: pointer; }
+.gallerySelect input { width: 16px; height: 16px; margin: 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }
+.galleryImageButton { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--dsw-alias-bg-base); cursor: zoom-in; }
+.galleryImageButton[data-selecting] { cursor: pointer; }
+.galleryImage { display: block; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+.galleryMasonry[data-view='grid'] .galleryImage { aspect-ratio: 4 / 3; object-fit: cover; }
+.galleryBadge { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 999px; color: var(--dsw-alias-label-primary-inverted); background: var(--dsw-alias-bg-mask-2); font-size: 11px; backdrop-filter: blur(4px); }
+.galleryCardActions { display: flex; padding: 8px 12px 0; }
+.galleryCardAction { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-width: 0; gap: 4px; min-height: 28px; padding: 0 4px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); cursor: pointer; font: inherit; font-size: 10px; font-weight: 500; white-space: nowrap; }
+.galleryCardAction:hover, .galleryCardAction:focus-visible { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); outline: none; }
+.galleryCardAction:disabled { cursor: wait; opacity: .55; }
+.galleryCardFooter { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 10px 12px; }
+.galleryAvatar { display: grid; flex: none; width: 27px; height: 27px; place-items: center; border-radius: 50%; color: var(--dsw-alias-label-primary-foreground); background: var(--dsw-alias-brand-primary); font-size: 12px; font-weight: 700; }
+.galleryCardInfo { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.galleryCardInfo strong, .galleryCardInfo small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.galleryCardInfo strong { color: var(--dsw-alias-label-primary); font-size: 12px; }
+.galleryCardInfo small { color: var(--dsw-alias-label-tertiary); font-size: 10px; }
+.galleryTags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.galleryTags button { overflow: hidden; max-width: 96px; min-height: 19px; padding: 1px 6px; border: 0; border-radius: var(--dsw-radius-xs); color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); cursor: pointer; font: inherit; font-size: 10px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.galleryTags button:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 17%, transparent); }
+.galleryTags .galleryTagEdit { flex: none; color: var(--dsw-alias-label-tertiary); background: transparent; }
+.galleryTagEditor { display: flex; align-items: center; gap: 6px; padding: 0 12px 10px 48px; }
+.galleryTagEditor input { min-width: 0; flex: 1; height: 27px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); outline: none; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); font: inherit; font-size: 11px; }
+.galleryTagEditor input:focus { border-color: var(--dsw-alias-brand-primary); }
+.galleryTagEditor button { height: 27px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); cursor: pointer; font: inherit; font-size: 11px; }
+.galleryTagEditor button[type='submit'] { color: var(--dsw-alias-brand-primary); }
+.galleryRemove { flex: none; min-height: 24px; padding: 0 7px; border: 0; border-radius: 999px; color: var(--dsw-alias-label-tertiary); background: transparent; cursor: pointer; font: inherit; font-size: 10px; white-space: nowrap; }
+.galleryRemove:hover { color: var(--dsw-alias-state-error-primary); background: var(--dsw-alias-bg-layer-2); }
+
+@media (max-width: 760px) {
+  .ecommerceParamGrid { grid-template-columns: 1fr; }
+  .ecommerceStructureGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ecommerceAssets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+  .ecommerceWorkspace { padding-inline: 2px; }
+  .ecommerceStructureGrid, .ecommerceAssets { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+  .galleryMasonry[data-view='grid'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  /* `.studio` is a flex container, so the grid properties this rule used to set
+     never applied: the generation row kept its desktop `flex-direction: row`
+     and the config column stayed `height: 100%` inside a 340px-tall view, which
+     is what made "开始生成" unreachable at 664px (#3). One column, and the
+     studio itself is the scrollport. */
+  .studio {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .history { min-height: 220px; }
+  .generation { flex-direction: column; min-height: 0; }
+  /* The config column must keep its own height budget: `height: auto` here let
+     the card list grow to 1105px and pushed the footer out of the view. */
+  .config {
+    width: auto;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  /* The card list sizes to its content instead of squeezing into the leftover
+     height of a column that is now taller than the screen. */
+  .configScroll { flex: none; overflow-y: visible; }
+  .config[data-gallery='true'] { flex: none; }
+  .canvas { min-height: 560px; }
+  .generation[data-workspace='canvas'],
+  .generation[data-workspace='ppt'] { height: auto; min-height: 560px; }
+  .galleryToolbar { align-items: flex-start; flex-direction: column; }
+  .galleryToolbarActions { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+  .galleryMasonry[data-view='grid'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .galleryMasonry[data-view='grid'] { grid-template-columns: 1fr; }
+}
+
+/* The video tab renders its own composer, so the image config sidebar (and the
+   model/params footer) is hidden for it; otherwise two composers would show. */
+.generation:not([data-workspace='canvas']) > .config[data-video='true'] {
+  display: none !important;
+}
+
+/* The footer holds the image model picker + generate button; the video tab has
+   its own composer, so an empty footer bar would be the only thing left. */
+.generation > .footer[data-video='true'] {
+  display: none !important;
+}
+
+/* The classic result container stays mounted in the video tab so switching tabs
+   is instant, and it is a `flex: 1` sibling of the video section -- so an empty
+   one silently halved the studio's width while a blank card took the other
+   half. It must NOT be `display: none` though: this container also renders
+   things that are NOT gated on the image modes and are meant to be visible on
+   the video tab too (the generation task tray, and the `role="alert"` error
+   line that add-to-conversation failures land in). Taking it out of the flex
+   row keeps its children laid out (the tray is `position: absolute`, the error
+   line is in flow) while giving the video section the whole width. */
+.generation > .canvas[data-empty-result='true'] {
+  display: contents;
+}
+
+/* `display: contents` removes the box, so the children are laid out against the
+   `.generation` row -- give the error line its own row instead of letting it
+   sit beside the studio. */
+.generation > .canvas[data-empty-result='true'] > .canvasError {
+  flex: 1 1 100%;
+}
+
+/* ------------------------------------------------------------------ video tab
+   The video studio reuses the panel's token vocabulary so it follows the
+   active theme by construction. Layout: a composer column beside a results /
+   history column, collapsing to one column on narrow shells. */
+
+.videoWorkspace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  padding: 14px 16px 18px;
+  overflow: hidden;
+  font-family: var(--dsw-font-family);
+}
+
+/* The studio's way out. It sits at the head of the tab's own toolbar because
+   the shell hides the image config sidebar here -- and the sidebar is the only
+   place the text/edit/video pills exist -- so this tab would otherwise be a
+   dead end. Deliberately quiet: it is an escape, not the primary action. */
+.videoBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  flex: none;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.videoBack:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.videoToolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.videoModes {
+  display: inline-flex;
+  gap: 6px;
+  padding: 3px;
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+}
+
+.videoModeButton {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.videoModeButton:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.videoModeButton[data-active] {
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-brand-primary);
+}
+
+.videoBody {
+  /* Sections stack and each takes the FULL panel width. The studio lives in a
+     narrow centre column inside a wide window, so the previous two-track grid
+     (composer capped at 280-420px, results taking the remainder) left the
+     composer cramped while a large sibling column sat empty. A width media
+     query cannot detect that: media queries measure the window, not this panel,
+     so the narrow fallback never fired. Stacking removes the guess entirely. */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* The clip lists DO use horizontal space when the panel is wide, wrapping into
+   as many columns as fit instead of one long single-file ladder. */
+.videoTaskList,
+.videoHistoryList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.videoComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.videoLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.videoPrompt {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.videoPrompt:focus {
+  outline: none;
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.videoFrames {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.videoFrameSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 120px;
+}
+
+.videoPick {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.videoPick:hover {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.videoFramePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.videoFramePreview img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.videoUpscale {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.videoUpscalePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.videoUpscalePreview video {
+  width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.videoUpscaleMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.videoUpscalePreview button {
+  align-self: flex-start;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.videoUpscalePreview button:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.videoFramePreview button,
+.videoTask button,
+.videoHistoryMeta button {
+  align-self: flex-start;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.videoFramePreview button:hover,
+.videoTask button:hover,
+.videoHistoryMeta button:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.videoParams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.videoParam {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.videoSelect {
+  width: 100%;
+}
+
+.videoPills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.videoPills button {
+  height: 28px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.videoPills button:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.videoPills button[data-active] {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.videoHint {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.videoWarn {
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 12px;
+}
+
+/* Director plan: the reasoning step's output, inspectable before a render. */
+.videoPlanBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.videoPlanToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.videoPlanToggle[data-active] {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary);
+}
+
+.videoPlanToggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.videoPlanPreview {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.videoPlanHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.videoPlanBadge {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.videoPlanShots {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.videoPlanPrompt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 140px;
+  overflow: auto;
+}
+
+.videoError {
+  margin: 0;
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.videoActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.videoGenerate {
+  height: 38px;
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.videoGenerate:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.videoResults,
+.videoGallery {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.videoResultsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.videoResultsHead h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+
+.videoResultsHead button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.videoTaskList,
+.videoHistoryList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.videoTask,
+.videoHistoryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.videoTask[data-status='failed'] {
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.videoTaskHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.videoTaskModel {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+
+.videoTaskStatus {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.videoTask[data-status='completed'] .videoTaskStatus {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.videoTask[data-status='failed'] .videoTaskStatus {
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+.videoTaskElapsed {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.videoTaskPrompt {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.videoPlayer {
+  width: 100%;
+  max-height: 360px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-mask-3);
+}
+
+.videoHistoryClip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.videoHistoryMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.videoHistoryMeta a {
+  color: var(--dsw-alias-brand-primary);
+  text-decoration: none;
+}
+
+.videoEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  color: var(--dsw-alias-label-tertiary);
+  text-align: center;
+}
+
+.videoEmpty h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.videoEmpty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* The fallback for a clip with no poster frame: it shows a film glyph in the
+   thumbnail slot instead of paying for a <video> element per row. A clip that
+   HAS a poster renders `.historyThumb` (an <img>) instead and never reaches
+   these rules -- which is why the tint below is scoped to this span. */
+.historyThumbPlaceholder[data-video-thumb] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-tertiary);
+  background: var(--dsw-alias-bg-layer-2);
+  /* The shell ships no global `box-sizing: border-box` reset, and `.panel`'s
+     scoped one cannot reach this span: the history list is portalled into the
+     sidebar host, outside the panel subtree. Without this the 1px ring adds
+     2px to the box and a clip's glyph slot measures 54×54 beside a still's
+     52×52 in the same list. */
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+
+/* Music and speech rows use the same 52×52 fallback slot as a clip with no
+   poster. They are not video: the note / waveform glyph makes that clear. */
+.historyThumbPlaceholder[data-audio-thumb] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+
+/* Same 52×52 slot as `.historyThumb`, so a clip thumbnail and an image
+   thumbnail line up in the merged list whether or not the clip has a poster. */
+.historyItem[data-video-row] .historyThumbPlaceholder[data-video-thumb] {
+  color: var(--dsw-alias-brand-primary);
+}
+
+/* The unified list shows an anchor where image rows show a button; match them. */
+a.historyIconAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ------------------------------------------------------------ gallery clips
+   A favorited clip renders in the same card as an image, but with a <video>
+   instead of an <img>. The play glyph makes it obvious the card animates, since
+   a paused first frame looks like a still. */
+
+.galleryImageButton[data-clip] {
+  position: relative;
+}
+
+.galleryClipPlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-mask-1);
+  pointer-events: none;
+}
+
+.galleryCard[data-clip] .galleryImage {
+  /* A clip preview is a video element; keep it from stretching the card. */
+  object-fit: cover;
+  display: block;
+}
+
+a.galleryCardAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.galleryClipPlayer {
+  max-width: 92vw;
+  max-height: 88vh;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-mask-3);
+}
+
+/* The clip shown on the result board (the area image results use). */
+.videoBoardPlayer {
+  width: 100%;
+  max-height: 420px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-mask-3);
+}
+
+/* "Make an editable PPT" from a finished image. The action sits on the card and
+   appears on hover, but a touch device never hovers — hence the media query. */
+.pptAction {
+  position: absolute;
+  top: 68px;
+  left: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-mask-1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.imageCard:hover .pptAction,
+.pptAction:focus-visible {
+  opacity: 1;
+}
+
+.comparisonPpt {
+  margin: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-2);
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+@media (hover: none) {
+  .pptAction { opacity: 1; }
+}
+
+/* Over-limit title length: a status color, so it comes from the state tokens
+   rather than a literal. Used by ListingCopyCard when the generated title exceeds
+   the platform cap. */
+.listingOverLimit { color: var(--dsw-alias-state-error-primary); }
+
+/* ---------------------------------------------------------------- mobile --
+ * Narrow-viewport adjustments (phones, ~390-430px). Everything here is
+ * scoped to ≤760px, so the desktop three-column studio is untouched.
+ *
+ * 1. The stacked studio/conversation grid: the conversation row gets a 45vh
+ *    ceiling (a long conversation used to squeeze the studio row to zero), and
+ *    collapses entirely when the chat is toggled off (the host hides the pane,
+ *    the row must not leave a blank 45vh strip behind).
+ * 2. The panel header wraps: the title row (title · GitHub · chat toggle ·
+ *    connection) stays on line one and the workspace nav gets its own
+ *    full-width scrollable row instead of overlapping the clipped title.
+ * 3. E-commerce hints stop forcing a 414px min-content width that clipped
+ *    every card off the right edge of a 402px phone.
+ * 4. The gallery masonry lane stretches instead of holding a fixed 220px.
+ */
+@media (max-width: 760px) {
+  .panelHeader {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    align-items: center;
+  }
+  .panelHeader .panelHeading {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 1;
+  }
+  .panelHeader .panelTitle {
+    /* 品牌标是图形：压低宽度只会把它整体缩小，不如保持原大。 */
+    flex: none;
+    min-width: 0;
+  }
+  .panelHeader .panelHeaderActions {
+    flex: none;
+    order: 2;
+    margin-left: auto;
+  }
+  .panelNav {
+    display: block;
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .ecommerceSectionHint { white-space: normal; }
+  .ecommerceSlotCard { white-space: normal; line-height: 1.25; }
+
+  .galleryColumn {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+  }
+
+}
+
+/* dsh-imagegen-mobile-9 (canvas fills the studio): the ≤760px studio is the
+ * scrollport and the canvas/ppt generation block was sized height:auto with a
+ * 560px floor, so on an ~874px phone the canvas stopped ~180px short of the
+ * panel bottom and that strip stayed dead blank below the dock. These two
+ * workspaces never need the studio to scroll: let the generation block take
+ * exactly the remaining height so the canvas viewport runs to the bottom edge
+ * and grows with the screen. Every other workspace keeps the scrolling
+ * behavior, and >760px keeps the desktop height:100% rule untouched.
+ *
+ * `data-studio-workspace` is emitted by ImageGenPanel on the `.studio` itself
+ * (see its note there). Not `:has(> .generation[…])`, per §4.3 of
+ * docs/native-ui-contract.md; and deliberately NOT a `data-workspace` attribute
+ * — `outfit-workspace.module.css` owns `[data-workspace='outfit'] > :not(…)`
+ * to evict sibling surfaces, so a `.studio` carrying that attribute would have
+ * its whole `.generation` hidden. */
+@media (max-width: 760px) {
+  .generation[data-workspace='canvas'],
+  .generation[data-workspace='ppt'] {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .studio[data-studio-workspace='canvas'],
+  .studio[data-studio-workspace='ppt'] {
+    overflow-y: hidden;
+  }
+}

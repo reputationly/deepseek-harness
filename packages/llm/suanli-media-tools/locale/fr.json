@@ -1,5 +1,6 @@
 {
   "meta": {
-    "title": "suanli-media-tools"
+    "title": "suanli-media-tools",
+    "description": "Génère des images dans le chat à partir du catalogue de modèles ; les paramètres manquants ou non pris en charge ouvrent une fiche de questions."
   }
 }

@@ -51,6 +51,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  * blocks. A package moves on or off this list with its context behavior.
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+  'packages/creative/imagegen-video': { kind: 'indirect', reason: 'The workbench registers its canvas and media tool rows per enabled feature; those rows own the model-visible schemas while the package README describes their shared prompt contribution.' },
   'packages/llm/suanli-model-catalog': { kind: 'none', reason: 'The catalog decides which models a user may route to and adds no prompt, tool schema, or tool result.' },
   'packages/llm/suanli-media-tasks': { kind: 'none', reason: 'The service transports caller-supplied generation requests and artifacts and adds no prompt, tool schema, or tool result by itself.' },
   'packages/client/ui-brand-suanli': { kind: 'none', reason: 'The browser renders the product wordmark and gateway light; nothing it shows enters a prompt, a tool schema, or a tool result.' },

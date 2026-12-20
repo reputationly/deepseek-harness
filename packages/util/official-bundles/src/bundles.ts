@@ -19,7 +19,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
       '@michengai/dsh-codex-pet',
-      '@q253595422/dsh-imagegen-video',
+      '@deepseek-ai/dsh-imagegen-video',
       '@deepseek-ai/dsh-experimental-session-search',
       '@deepseek-ai/dsh-timeline',
       '@deepseek-ai/dsh-client-ui-connectors',
@@ -104,7 +104,7 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
   '@deepseek-ai/dsh-client-ui-connectors',
   '@deepseek-ai/dsh-client-ui-exec-host',
   '@michengai/dsh-codex-pet',
-  '@q253595422/dsh-imagegen-video',
+  '@deepseek-ai/dsh-imagegen-video',
 ]
 
 /** Public DSH release members available through the ordinary on-demand bundle installer. */

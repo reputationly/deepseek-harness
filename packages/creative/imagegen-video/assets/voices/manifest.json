@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "voices": [
+    {
+      "id": "designed-zh-male-announcer",
+      "name": "中文男声 · 成熟播音",
+      "tags": [
+        "中文",
+        "男声",
+        "播音",
+        "成熟"
+      ],
+      "refText": "夜色慢慢降下来，城市的灯火一盏接着一盏亮起。我们沿着河边走了很久，把这一天发生的事情，从头到尾仔细说了一遍。",
+      "duration": 9.92,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "designed with tts2 (Breeze TTS 2) via MaaS",
+        "license": "generated; see NOTICE",
+        "designInstruction": "成熟男性，中低音的播音腔，音高平稳，吐字清晰饱满，节奏稳健，像经验丰富的新闻主播。"
+      }
+    },
+    {
+      "id": "designed-zh-female-gentle-youth",
+      "name": "中文女声 · 温柔青年",
+      "tags": [
+        "中文",
+        "女声",
+        "青年",
+        "温柔"
+      ],
+      "refText": "夜色慢慢降下来，城市的灯火一盏接着一盏亮起。我们沿着河边走了很久，把这一天发生的事情，从头到尾仔细说了一遍。",
+      "duration": 11.28,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "designed with tts2 (Breeze TTS 2) via MaaS",
+        "license": "generated; see NOTICE",
+        "designInstruction": "二十多岁的年轻女性，声音温柔清澈，语气亲切自然，语速适中，像在和朋友轻声说话。"
+      }
+    },
+    {
+      "id": "designed-zh-male-senior",
+      "name": "中文男声 · 沉稳长者",
+      "tags": [
+        "中文",
+        "男声",
+        "老年",
+        "沉稳"
+      ],
+      "refText": "孩子们都睡下了，炉火还亮着。来，听我讲一讲年轻时候的事情。",
+      "duration": 6.24,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "designed with tts2 (Breeze TTS 2) via MaaS",
+        "license": "generated; see NOTICE",
+        "designInstruction": "六十多岁的老年男性，声音沉稳略带沙哑，语速缓慢从容，有阅历感，像长者在炉边讲述往事。"
+      }
+    },
+    {
+      "id": "designed-zh-youth-lively",
+      "name": "中文少年 · 活泼明亮",
+      "tags": [
+        "中文",
+        "少年",
+        "活泼",
+        "明亮"
+      ],
+      "refText": "你快看那边！好像有人在放烟花。我们跑过去看看吧，晚了就来不及啦。",
+      "duration": 4.88,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "designed with tts2 (Breeze TTS 2) via MaaS",
+        "license": "generated; see NOTICE",
+        "designInstruction": "十几岁的少年，声音明亮活泼，充满朝气和好奇心，语速偏快，情绪上扬。"
+      }
+    },
+    {
+      "id": "designed-zh-male-documentary",
+      "name": "中文男声 · 冷静旁白",
+      "tags": [
+        "中文",
+        "男声",
+        "纪录片",
+        "冷静"
+      ],
+      "refText": "每年春天，候鸟沿着同一条路线回到这片湿地。它们的一生，几乎都在路上。",
+      "duration": 8.56,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "designed with tts2 (Breeze TTS 2) via MaaS",
+        "license": "generated; see NOTICE",
+        "designInstruction": "中年男性，冷静克制的纪录片旁白，声音平稳低沉有磁性，情绪克制，节奏均匀。"
+      }
+    },
+    {
+      "id": "step-zh-female-conversation",
+      "name": "中文女声 · 日常对话",
+      "tags": [
+        "中文",
+        "女声",
+        "对话",
+        "自然"
+      ],
+      "refText": "听说荡口古镇从下个月开始取消门票了，你知道这事吗。",
+      "duration": 5.271,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "stepfun-ai/Step-Audio2",
+        "url": "https://github.com/stepfun-ai/Step-Audio2",
+        "commit": "76e272b56c3917a8d7188f18bbb5a65dfc8a0845",
+        "license": "Apache-2.0",
+        "path": "assets/multi-turn-round1-听说荡口古镇从下个月开始取消门票了，你知道这事吗。.wav"
+      }
+    },
+    {
+      "id": "step-en-male-query",
+      "name": "English male · concise question",
+      "tags": [
+        "English",
+        "male",
+        "assistant",
+        "concise"
+      ],
+      "refText": "Give me a brief introduction to the Great Wall.",
+      "duration": 3.78,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "stepfun-ai/Step-Audio2",
+        "url": "https://github.com/stepfun-ai/Step-Audio2",
+        "commit": "76e272b56c3917a8d7188f18bbb5a65dfc8a0845",
+        "license": "Apache-2.0",
+        "path": "assets/give_me_a_brief_introduction_to_the_great_wall.wav"
+      }
+    },
+    {
+      "id": "ljspeech-en-female",
+      "name": "English female · literary narration",
+      "tags": [
+        "English",
+        "female",
+        "narration",
+        "public-domain"
+      ],
+      "refText": "Printing, in the only sense with which we are at present concerned, differs from most if not from all the arts and crafts represented in the Exhibition",
+      "duration": 9.655,
+      "sampleRate": 24000,
+      "origin": {
+        "repo": "coqui-ai/TTS (LJ Speech clip)",
+        "url": "https://github.com/coqui-ai/TTS",
+        "commit": "dbf1a08a0d4e47fdad6172e433eeb34bc6b13b4e",
+        "license": "Public domain (LJ Speech); host repository MPL-2.0",
+        "path": "tests/data/ljspeech/wavs/LJ001-0001.wav"
+      }
+    },
+    {
+      "id": "funasr-zh-male-demo",
+      "name": "中文男声 · 产品讲解",
+      "tags": [
+        "中文",
+        "男声",
+        "讲解",
+        "稳重"
+      ],
+      "refText": "欢迎大家来体验达摩院推出的语音识别模型。",
+      "origin": {
+        "repo": "modelscope/FunASR",
+        "url": "https://github.com/modelscope/FunASR",
+        "commit": "a88f2d15366327d88924db50326fba7f29e9881a",
+        "license": "MIT",
+        "path": "web-pages/product-site/assets/audio/speech-sample.wav"
+      },
+      "duration": 5.547,
+      "sampleRate": 24000
+    }
+  ]
+}

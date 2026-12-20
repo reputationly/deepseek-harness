@@ -50,7 +50,7 @@ describe('Shipped profile templates', () => {
           '@deepseek-ai/dsh-base',
           '@deepseek-ai/dsh-web-app',
           '@michengai/dsh-codex-pet',
-          '@q253595422/dsh-imagegen-video',
+          '@deepseek-ai/dsh-imagegen-video',
           '@deepseek-ai/dsh-experimental-session-search',
           '@deepseek-ai/dsh-timeline',
           '@deepseek-ai/dsh-client-ui-connectors',
@@ -73,7 +73,7 @@ describe('Shipped profile templates', () => {
     }
     for (const name of [
       '@michengai/dsh-codex-pet',
-      '@q253595422/dsh-imagegen-video',
+      '@deepseek-ai/dsh-imagegen-video',
       '@deepseek-ai/dsh-experimental-session-search',
       '@deepseek-ai/dsh-timeline',
       '@deepseek-ai/dsh-client-ui-connectors',

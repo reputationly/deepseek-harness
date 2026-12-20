@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/creative/imagegen-video/README.md
+/:
+  en: 1a06d1078c6dd80c
+  zh: 489a7b81ae82ba04
+/deepseek-ai-dsh-imagegen-video:
+  en: bddbc654e093dab1
+  zh: 4b08bf95ad390a5d
+/deepseek-ai-dsh-imagegen-video/summary:
+  en: e0e8ad9067f990fa
+  zh: 41599bead3abd06b
+/deepseek-ai-dsh-imagegen-video/use-this-package:
+  en: d017fa1934814fb8
+  zh: 9bbdc3ea4a8739dd
+/deepseek-ai-dsh-imagegen-video/understand-the-implementation:
+  en: ecc745b19b41ca97
+  zh: 8e16cd7022eea092
+/deepseek-ai-dsh-imagegen-video/further-exploration:
+  en: 0f8b9cfb678d2857
+  zh: 947ef423fa896777
+/deepseek-ai-dsh-imagegen-video/model-experience:
+  en: a42601e4049f22fc
+  zh: eb2a9a3b417bbeef
+/deepseek-ai-dsh-imagegen-video/model-experience/kv-cache-effect:
+  en: 63fc18e8a8a4eec4
+  zh: f4b82fbdc1b686dd
+/deepseek-ai-dsh-imagegen-video/known-limitations-and-deferred-work:
+  en: 158fba24691998a3
+  zh: fefca26b5c67fced
