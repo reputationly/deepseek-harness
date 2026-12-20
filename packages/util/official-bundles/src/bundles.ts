@@ -18,7 +18,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
     bundles: [
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
-      '@michengai/dsh-codex-pet',
+      '@deepseek-ai/dsh-codex-pet',
       '@deepseek-ai/dsh-imagegen-video',
       '@deepseek-ai/dsh-experimental-session-search',
       '@deepseek-ai/dsh-timeline',
@@ -103,7 +103,7 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
   '@deepseek-ai/dsh-session-auto-resume',
   '@deepseek-ai/dsh-client-ui-connectors',
   '@deepseek-ai/dsh-client-ui-exec-host',
-  '@michengai/dsh-codex-pet',
+  '@deepseek-ai/dsh-codex-pet',
   '@deepseek-ai/dsh-imagegen-video',
 ]
 

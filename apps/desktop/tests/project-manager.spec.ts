@@ -161,7 +161,7 @@ describe('desktop external plugin profile', () => {
     const record = join(manager.paths.profile, 'desktop-default-bundles.json')
     const bundles = (): string[] => (JSON.parse(readFileSync(path, 'utf8')) as { dsh: { profile: { bundles: string[] } } }).dsh.profile.bundles
     const adopted = [
-      '@michengai/dsh-codex-pet',
+      '@deepseek-ai/dsh-codex-pet',
       '@deepseek-ai/dsh-imagegen-video',
       '@deepseek-ai/dsh-experimental-session-search',
       '@deepseek-ai/dsh-timeline',

@@ -452,6 +452,24 @@ describe('loadProfile', () => {
     ])
   })
 
+  it('migrates the codex-pet bundle name while retaining selection order', () => {
+    const anchor = stageInstallation({
+      '@deepseek-ai/dsh-base': { patch: '[]\n' },
+      '@deepseek-ai/dsh-codex-pet': { patch: '[]\n' },
+      'custom-bundle': { patch: '[]\n' },
+    })
+    const dir = join(tmp(), 'app-profile')
+    initProfile(dir, ['@deepseek-ai/dsh-base', '@michengai/dsh-codex-pet', 'custom-bundle'])
+    const profile = loadProfileDirectory('t', dir, anchor)
+    expect(profile.skippedBundles).toEqual([])
+    expect(profile.layers.map(layer => layer.packageName)).toEqual([
+      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-codex-pet', 'custom-bundle',
+    ])
+    expect(readProfileManifest('t', dir).dsh?.profile?.bundles).toEqual([
+      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-codex-pet', 'custom-bundle',
+    ])
+  })
+
   it.each([true, false])('migrates Computer use once and retains profile permissions (Web=%s)', (web) => {
     const old = '@deepseek-ai/dsh-cua-bundle'
     const name = '@deepseek-ai/dsh-web-app'

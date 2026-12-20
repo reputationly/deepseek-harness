@@ -197,6 +197,8 @@ export function readWorkspaceManifests(repositoryRoot: string): WorkspaceManifes
 const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // The creative workbench keeps its emitted browser chunks and non-default Node entries beside the shared files.
   '@deepseek-ai/dsh-imagegen-video': ['lib/*.cjs', 'lib/*.cjs.map', 'lib/components/*.js', 'lib/components-chunk.js', 'lib/locale-tables.js'],
+  // The codex-pet companion ships its sprite assets and bundled skill directory beside the shared files.
+  '@deepseek-ai/dsh-codex-pet': ['assets', 'skills'],
   '@deepseek-ai/dsh-wechat': ['NOTICE'],
   // Tools entry points share error classes and invocation stages through runtime chunks.
   '@deepseek-ai/dsh-tools': ['lib/pipeline.js', 'lib/shared-*.js'],
