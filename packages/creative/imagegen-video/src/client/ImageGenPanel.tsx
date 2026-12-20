@@ -1323,10 +1323,12 @@ export function ImageGenPanel(props: {
       name: `edit-source.${extensionOf(image.mime)}`,
       bytes: Math.ceil(dataUrl.length * 3 / 4),
     })
+    setOutputFormat('png')
     setWorkspace('normal')
     setTab('edit')
   }, [refs])
   const sendUrlImageToEdit = useCallback(async (image: HistoryImageDragPayload, promptText?: string): Promise<void> => {
+    setOutputFormat('png')
     setWorkspace('normal')
     setTab('edit')
     if (promptText !== undefined && promptText.trim() !== '') setPrompt(promptText)

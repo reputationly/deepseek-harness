@@ -899,9 +899,10 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
               onVideoProduced?.({ ...result.video, ...target.canvasId === undefined ? {} : { canvasId: target.canvasId }, title: tt('voice.mix.produced') })
               setNotice(tt('voice.notice.mixed'))
               setMixingTake(null)
+              setMixVideoIndex('')
             }).catch(caught => setError(errorMessage(caught))).finally(() => setMixBusy(null))
           }}>{kind === 'mix' ? tt('voice.mix.mix') : tt('voice.mix.replace')}</button>)}
-          <button type="button" className={css.linkButton} onClick={() => setMixingTake(null)}>{tt('voice.action.cancelEdit')}</button>
+          <button type="button" className={css.linkButton} onClick={() => { setMixingTake(null); setMixVideoIndex('') }}>{tt('voice.action.cancelEdit')}</button>
         </div>
       </div> : null}
       {bgmTake !== null ? <div className={css.mixBar} data-voice-bgm="">
