@@ -249,7 +249,9 @@ async function generate(
   const base = { prompt, model, modelLabel: chosen.modelLabel }
   const startedAt = Date.now()
   const callId = String(exec.callId)
+  let done = false
   const report = (patch: Omit<MediaCallProgress, 'callId' | 'operation' | 'startedAt'>): void => {
+    if (done || exec.signal.aborted) return
     ctx.suanliMedia.reportCallProgress?.({ callId, operation, startedAt, ...patch })
   }
   report({ stage: 'preparing' })
@@ -344,6 +346,7 @@ async function generate(
       ...reviewed !== undefined ? { review: reviewed } : {},
     }
   } finally {
+    done = true
     ctx.suanliMedia.clearCallProgress?.(callId)
   }
 }
@@ -414,7 +417,7 @@ async function waitFor(
       if (left <= 0) throw failure(what, 'timed-out', undefined)
       const waited = await untilAborted(
         typeof ctx.suanliMedia.waitWithProgress === 'function'
-          ? ctx.suanliMedia.waitWithProgress(taskId, operation, Math.min(POLL_MS, left), onProgress)
+          ? ctx.suanliMedia.waitWithProgress(taskId, operation, Math.min(POLL_MS, left), onProgress, signal)
           : ctx.suanliMedia.wait(taskId, operation, Math.min(POLL_MS, left)),
         signal,
       )

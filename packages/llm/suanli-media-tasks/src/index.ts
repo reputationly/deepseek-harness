@@ -123,10 +123,11 @@ export class SuanliMediaTasksService extends TypertRemoteService {
     operation: MediaOperation,
     timeoutMs: number,
     onProgress?: (status: MediaTaskStatus) => void,
+    signal?: AbortSignal,
   ): Promise<MediaStatusResult> {
     return await this.client.wait(taskId, transportFor(operation), {
       timeoutMs,
-      signal: new AbortController().signal,
+      signal: signal ?? new AbortController().signal,
       ...onProgress === undefined ? {} : { onProgress },
     })
   }

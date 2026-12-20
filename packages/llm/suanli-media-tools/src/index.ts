@@ -251,7 +251,9 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution,
 
   const startedAt = Date.now()
   const callId = String(exec.callId)
+  let done = false
   const report = (patch: Omit<MediaCallProgress, 'callId' | 'operation' | 'startedAt'>): void => {
+    if (done || exec.signal.aborted) return
     ctx.suanliMedia.reportCallProgress?.({ callId, operation: 'generate_image', startedAt, ...patch })
   }
   report({ stage: 'preparing', current: 1, total: count })
@@ -278,7 +280,7 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution,
           total: count,
           ...overall === undefined ? {} : { progress: overall },
         })
-      })
+      }, exec.signal)
       exec.signal.throwIfAborted()
       report({ stage: 'saving', current, total: count, progress: Math.round((current / count) * 100) })
       const { saved, data } = await saveOne(ctx, url, cwd)
@@ -294,6 +296,7 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution,
       ...reviewed !== undefined ? { review: reviewed } : {},
     }
   } finally {
+    done = true
     ctx.suanliMedia.clearCallProgress?.(callId)
   }
 }
@@ -310,6 +313,7 @@ async function submitOne(
   ctx: Context,
   request: { model: string; prompt: string; references: readonly string[]; parameters: Readonly<Record<string, string>> },
   onProgress?: (status: MediaTaskStatus) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const size = canvasOf(request.parameters)
   const submitted = await ctx.suanliMedia.submit({
@@ -323,7 +327,7 @@ async function submitOne(
   if (!submitted.ok) throw failure('Image', submitted.reason, submitted.detail)
   if (submitted.url !== undefined) return submitted.url
   const waited = typeof ctx.suanliMedia.waitWithProgress === 'function'
-    ? await ctx.suanliMedia.waitWithProgress(submitted.taskId, 'generate_image', IMAGE_WAIT_MS, onProgress)
+    ? await ctx.suanliMedia.waitWithProgress(submitted.taskId, 'generate_image', IMAGE_WAIT_MS, onProgress, signal)
     : await ctx.suanliMedia.wait(submitted.taskId, 'generate_image', IMAGE_WAIT_MS)
   if (!waited.ok) throw failure('Image', waited.reason, waited.detail)
   if (waited.status.url === undefined) throw failure('Image', waited.status.state === 'failed' ? 'rejected' : 'no-artifact', waited.status.error)
