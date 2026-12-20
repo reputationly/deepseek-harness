@@ -266,7 +266,7 @@ async function generateImage(ctx: Context, args: ImageArgs, exec: ToolExecution,
     for (let index = 0; index < count; index++) {
       exec.signal.throwIfAborted()
       const current = index + 1
-      report({ stage: 'queued', current, total: count, ...count > 1 ? { progress: Math.round((index / count) * 100) } : {} })
+      report({ stage: 'generating', current, total: count, ...count > 1 ? { progress: Math.round((index / count) * 100) } : {} })
       const url = await submitOne(ctx, { model, prompt: args.prompt, references, parameters }, (status) => {
         const itemPct = status.progress
         const overall = itemPct === undefined
