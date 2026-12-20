@@ -16,6 +16,7 @@
  */
 
 import type { CanvasConnection, CanvasNode } from '../../protocol.ts'
+import { summarizeNodeInputs, type NodeInputSummary } from './connection-role.ts'
 
 /** 会挡住一次生成的东西。顺序即「用户最该先解决哪一个」。 */
 export type ConfigBlocker = 'prompt' | 'model' | 'channel'
@@ -52,6 +53,8 @@ export interface ConfigReadiness {
   prompt: string
   /** 有参考图 —— 决定文案说「文生图」还是「图生图」。 */
   hasReference: boolean
+  /** 多模态上游输入摘要（文本提示词 / 图片 / 视频 / BGM 配乐 / 旁白配音）。 */
+  inputSummary?: NodeInputSummary
 }
 
 export function configReadiness(input: ConfigReadinessInput): ConfigReadiness {
@@ -140,17 +143,21 @@ export function scanConfigReadiness(
     const metadata = node.metadata ?? {}
     const upstream = upstreamOf.get(node.id) ?? []
     const codeRenderer = metadata.renderer === 'code'
-    result.set(node.id, configReadiness({
-      ownText: metadata.text ?? '',
-      composerText: ctx.composerTextFor(node.id),
-      upstreamTexts: upstream
-        .filter(candidate => candidate.type === 'text' && candidate.metadata?.annotation === undefined)
-        .map(candidate => candidate.metadata?.text ?? ''),
-      model: codeRenderer ? '' : ctx.modelFor(node),
-      channelConnected: codeRenderer ? true : ctx.channelConnected(metadata.channelId ?? ''),
-      codeRenderer,
-      referenceCount: upstream.filter(candidate => candidate.type === 'image' && (candidate.metadata?.asset?.url ?? '') !== '').length,
-    }))
+    const summary = summarizeNodeInputs(node.id, id => byId.get(id), connections)
+    result.set(node.id, {
+      ...configReadiness({
+        ownText: metadata.text ?? '',
+        composerText: ctx.composerTextFor(node.id),
+        upstreamTexts: upstream
+          .filter(candidate => candidate.type === 'text' && candidate.metadata?.annotation === undefined)
+          .map(candidate => candidate.metadata?.text ?? ''),
+        model: codeRenderer ? '' : ctx.modelFor(node),
+        channelConnected: codeRenderer ? true : ctx.channelConnected(metadata.channelId ?? ''),
+        codeRenderer,
+        referenceCount: upstream.filter(candidate => candidate.type === 'image' && (candidate.metadata?.asset?.url ?? '') !== '').length,
+      }),
+      inputSummary: summary,
+    })
   }
   return result
 }

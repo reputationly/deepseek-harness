@@ -125,3 +125,119 @@ export function roleBadgeKey(role: CanvasConnectionRole): 'canvas.connection.rol
     default: return undefined
   }
 }
+
+/** Semantic meaning of an edge, inferred from source/target node types when no explicit role is set. */
+export type InferredEdgeSemantics =
+  | 'prompt'
+  | 'first'
+  | 'last'
+  | 'reference'
+  | 'audio'
+  | 'voice'
+  | 'video'
+  | 'input'
+
+export type EdgeSemanticsBadgeKey =
+  | 'canvas.connection.role.first'
+  | 'canvas.connection.role.last'
+  | 'canvas.connection.role.reference'
+  | 'canvas.connection.semantic.prompt'
+  | 'canvas.connection.semantic.audio'
+  | 'canvas.connection.semantic.voice'
+  | 'canvas.connection.semantic.video'
+
+function isVideoTarget(node: Pick<CanvasNode, 'type' | 'metadata'> | undefined): boolean {
+  if (node === undefined) return false
+  if (node.type === 'video') return true
+  const meta = node.metadata as Record<string, unknown> | undefined
+  return node.type === 'config' && (meta?.mediaKind === 'video' || meta?.configKind === 'video')
+}
+
+function isVoiceNode(node: Pick<CanvasNode, 'type' | 'metadata'>): boolean {
+  const meta = node.metadata as Record<string, unknown> | undefined
+  return meta?.audioKind === 'voice' || meta?.source === 'voice' || typeof meta?.voiceTakeId === 'string'
+}
+
+/**
+ * Infer what a wire supplies to its target node from node types and sibling edges.
+ * Explicit user-set roles (`first`, `last`, `reference`) always win.
+ */
+export function inferEdgeSemantics(
+  connection: Pick<CanvasConnection, 'id' | 'fromNodeId' | 'toNodeId' | 'role'>,
+  nodeById: (id: string) => Pick<CanvasNode, 'id' | 'type' | 'metadata'> | undefined,
+  allConnections: readonly Pick<CanvasConnection, 'id' | 'fromNodeId' | 'toNodeId' | 'role'>[],
+): InferredEdgeSemantics {
+  const explicit = roleOf(connection)
+  if (explicit === 'first' || explicit === 'last' || explicit === 'reference') return explicit
+
+  const source = nodeById(connection.fromNodeId)
+  const target = nodeById(connection.toNodeId)
+  if (source === undefined) return 'input'
+
+  if (source.type === 'text') {
+    const meta = source.metadata as Record<string, unknown> | undefined
+    return meta?.annotation === undefined ? 'prompt' : 'input'
+  }
+  if (source.type === 'audio') return isVoiceNode(source) ? 'voice' : 'audio'
+  if (source.type === 'video') return 'video'
+  if (source.type === 'image') {
+    if (isVideoTarget(target)) {
+      const siblingImages = allConnections.filter((edge) => {
+        if (edge.toNodeId !== connection.toNodeId) return false
+        const from = nodeById(edge.fromNodeId)
+        return from?.type === 'image'
+      })
+      const idx = siblingImages.findIndex(edge => edge.id === connection.id || edge.fromNodeId === connection.fromNodeId)
+      if (idx === 0) return 'first'
+      if (idx === 1) return 'last'
+      return 'reference'
+    }
+    return 'reference'
+  }
+  return 'input'
+}
+
+export function inferredSemanticsBadgeKey(semantics: InferredEdgeSemantics): EdgeSemanticsBadgeKey | undefined {
+  switch (semantics) {
+    case 'first': return 'canvas.connection.role.first'
+    case 'last': return 'canvas.connection.role.last'
+    case 'reference': return 'canvas.connection.role.reference'
+    case 'prompt': return 'canvas.connection.semantic.prompt'
+    case 'audio': return 'canvas.connection.semantic.audio'
+    case 'voice': return 'canvas.connection.semantic.voice'
+    case 'video': return 'canvas.connection.semantic.video'
+    default: return undefined
+  }
+}
+
+export interface NodeInputSummary {
+  prompts: number
+  images: number
+  videos: number
+  audios: number
+  voices: number
+  total: number
+}
+
+/** Count multimodal upstream inputs connected into one target node. */
+export function summarizeNodeInputs(
+  targetId: string,
+  nodeById: (id: string) => Pick<CanvasNode, 'id' | 'type' | 'metadata'> | undefined,
+  connections: readonly Pick<CanvasConnection, 'id' | 'fromNodeId' | 'toNodeId' | 'role'>[],
+): NodeInputSummary {
+  let prompts = 0
+  let images = 0
+  let videos = 0
+  let audios = 0
+  let voices = 0
+  for (const edge of connections) {
+    if (edge.toNodeId !== targetId) continue
+    const sem = inferEdgeSemantics(edge, nodeById, connections)
+    if (sem === 'prompt') prompts += 1
+    else if (sem === 'first' || sem === 'last' || sem === 'reference') images += 1
+    else if (sem === 'video') videos += 1
+    else if (sem === 'audio') audios += 1
+    else if (sem === 'voice') voices += 1
+  }
+  return { prompts, images, videos, audios, voices, total: prompts + images + videos + audios + voices }
+}

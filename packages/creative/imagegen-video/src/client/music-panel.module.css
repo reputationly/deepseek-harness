@@ -968,3 +968,11 @@ button.lyricLine {
   gap: 9px;
   background: var(--dsw-alias-bg-layer-1);
 }
+.stickyFooterActions {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 4px;
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-layer-1);
+  z-index: 2;
+}

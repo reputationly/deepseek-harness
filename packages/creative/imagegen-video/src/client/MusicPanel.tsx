@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ImageGenApi } from './api.ts'
 import { errorMessage, tt } from './helpers.ts'
-import type { MusicGenerateRequest, MusicHistoryEntry, MusicPlay, MusicTaskSummary, MusicTier, MusicVideoTarget, SpeechHistoryEntry } from '../protocol.ts'
+import type { MusicGenerateRequest, MusicHistoryEntry, MusicPlay, MusicTaskSummary, MusicTier, MusicVideoTarget, SpeechHistoryEntry, VideoHistoryEntry } from '../protocol.ts'
 import { alternateMusicRequest, COVER_REFERENCE_MAX_BYTES, lyricUnits, MUSIC2_LYRIC_UNITS_MAX, routeMusic, YUE2_ABC_MAX_CHARS } from '../music-model-catalog.ts'
 import css from './music-panel.module.css'
 import { useAudioPlayer, PlayerBar, InlinePlayer } from './music-player.tsx'
@@ -82,6 +82,8 @@ interface MusicPanelProps {
   historySyncToken?: number
   /** Used by the shared audio picker when a cover reference comes from voice history. */
   voiceHistory?: readonly SpeechHistoryEntry[]
+  /** Stored videos so users can pick a clip directly inside「视频配乐」instead of hitting a disabled button. */
+  videoHistory?: readonly VideoHistoryEntry[]
 }
 
 function numericInput(value: string): number | undefined {
@@ -166,7 +168,7 @@ function validateAbcText(value: string): string | undefined {
   return undefined
 }
 
-export function MusicPanel({ api, active = true, onAddToCanvas, videoTarget, onVideoTargetHandled, onVideoProduced, focusEntryId, onFocusHandled, onSelectedChange, onHistoryChanged, historySyncToken, voiceHistory = [] }: MusicPanelProps) {
+export function MusicPanel({ api, active = true, onAddToCanvas, videoTarget, onVideoTargetHandled, onVideoProduced, focusEntryId, onFocusHandled, onSelectedChange, onHistoryChanged, historySyncToken, voiceHistory = [], videoHistory = [] }: MusicPanelProps) {
   const [play, setPlay] = useState<MusicPlay>('song')
   const [tier, setTier] = useState<MusicTier>('standard')
   const [prompt, setPrompt] = useState('')
@@ -678,15 +680,12 @@ export function MusicPanel({ api, active = true, onAddToCanvas, videoTarget, onV
     }
   }
 
-  const hasVideoTarget = bgmTarget !== undefined || play === 'video-bgm'
   const modes = [
     { id: 'song', name: tt('music.mode.song'), hint: tt('music.mode.songHint'), enabled: true },
     { id: 'instrumental', name: tt('music.mode.instrumental'), hint: tt('music.mode.instrumentalHint'), enabled: true },
     { id: 'cover', name: tt('music.mode.cover'), hint: tt('music.mode.coverHint'), enabled: true },
     { id: 'score', name: tt('music.mode.score'), hint: tt('music.mode.scoreHint'), enabled: true },
-    // Discoverable, but it cannot be entered with an empty form: a score needs
-    // the clip whose length it is written to. The hint says where it starts.
-    { id: 'video-bgm', name: tt('music.mode.videoBgm'), hint: tt('music.mode.videoBgmHint'), enabled: hasVideoTarget },
+    { id: 'video-bgm', name: tt('music.mode.videoBgm'), hint: tt('music.mode.videoBgmHint'), enabled: true },
   ]
 
   return (
@@ -712,7 +711,34 @@ export function MusicPanel({ api, active = true, onAddToCanvas, videoTarget, onV
             <div className={css.field} data-video-bgm-source="">
               <div className={css.label}>{tt('music.video.source')}</div>
               {bgmTarget === undefined ? (
-                <div className={css.hint}>{tt('music.mode.videoBgmNeedsVideo')}</div>
+                <>
+                  {videoHistory.length > 0 ? (
+                    <select
+                      className={css.input}
+                      value=""
+                      onChange={(event) => {
+                        const chosen = videoHistory.find(entry => entry.id === event.target.value)
+                        const clip = chosen?.videos[0]
+                        if (chosen !== undefined && clip !== undefined) {
+                          setBgmTarget({
+                            url: clip.url,
+                            ...clip.mime === undefined ? {} : { mime: clip.mime },
+                            ...clip.duration === undefined ? {} : { durationSeconds: clip.duration },
+                            title: chosen.prompt.slice(0, 60),
+                          })
+                        }
+                      }}
+                    >
+                      <option value="">{tt('music.video.pickPlaceholder')}</option>
+                      {videoHistory.map(entry => (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.prompt.slice(0, 50) || entry.id}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                  <div className={css.hint}>{tt('music.video.pickHint')}</div>
+                </>
               ) : (
                 <>
                   <div className={css.referenceSummary} data-ready="true">
@@ -721,6 +747,8 @@ export function MusicPanel({ api, active = true, onAddToCanvas, videoTarget, onV
                     {bgmTarget.durationSeconds === undefined
                       ? tt('music.video.durationUnknown')
                       : tt('music.video.duration', { seconds: Math.round(bgmTarget.durationSeconds * 10) / 10 })}
+                    {' '}
+                    <button type="button" className={css.linkButton} onClick={() => { setBgmTarget(undefined) }}>{tt('music.video.change' as never) || '更换'}</button>
                   </div>
                   <div className={css.hint}>{tt('music.video.localOnly')}</div>
                   {bgmTarget.durationSeconds !== undefined && bgmTarget.durationSeconds < 5 ? (

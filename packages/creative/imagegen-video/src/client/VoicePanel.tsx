@@ -649,13 +649,13 @@ export function VoicePanel({ api, active = true, onAddTakeToCanvas, focusEntryId
               <div className={css.field}><label className={css.label}>{tt('voice.post.gain')}</label><input className={css.input} value={gainDb} onChange={event => setGainDb(event.target.value)} placeholder="dB" /></div>
               <div className={css.field}><label className={css.label}>{tt('voice.post.pitch')}</label><input className={css.input} value={pitch} onChange={event => setPitch(event.target.value)} placeholder={tt('voice.post.pitchPlaceholder')} /></div>
             </div>
+            <label className={css.checkRow}>
+              <input type="checkbox" checked={collapseGuard} onChange={event => setCollapseGuard(event.target.checked)} />
+              <span>{tt('voice.collapseGuard')}</span>
+            </label>
             <div className={css.hint}>{tt('voice.post.hint')}</div>
           </details>
-          <label className={css.checkRow}>
-            <input type="checkbox" checked={collapseGuard} onChange={event => setCollapseGuard(event.target.checked)} />
-            <span>{tt('voice.collapseGuard')}</span>
-          </label>
-          <div className={css.cardActions}>
+          <div className={`${css.cardActions} ${css.stickyFooterActions}`}>
             <button type="button" className={css.smallButton} disabled={busy} onClick={() => { void submitSpeak('tts2', true) }}>{tt('voice.action.quick')}</button>
             <button type="button" className={css.primaryButton} disabled={busy} onClick={() => { void submitSpeak('tts3') }}>{busy ? tt('voice.submitting') : tt('voice.action.final')}</button>
           </div>

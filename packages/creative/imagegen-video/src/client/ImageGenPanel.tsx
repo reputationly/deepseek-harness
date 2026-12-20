@@ -727,7 +727,7 @@ const MODE_LABEL_KEYS = {
 } as const satisfies Record<(typeof MODE_TABS)[number], ImageGenKey>
 
 /** The primary shelf: one entry per modality, plus the two cross-modal surfaces. */
-const PRIMARY_NAV_KEYS = ['image', 'video', 'music', 'voice', 'canvas', 'assets'] as const
+const PRIMARY_NAV_KEYS = ['image', 'video', 'music', 'voice', 'canvas'] as const
 type PrimaryNavKey = (typeof PRIMARY_NAV_KEYS)[number]
 
 /** Every workspace that belongs to the 生图 shelf (normal also hosts its mode tabs). */
@@ -1175,6 +1175,33 @@ export function ImageGenPanel(props: {
    * panel back into video-bgm every time the user returns to it.
    */
   const [musicVideoTarget, setMusicVideoTarget] = useState<MusicVideoTarget | undefined>()
+  /** One-shot image handoff into Video studio (pre-fills I2V first frame + prompt). */
+  const [videoInitialFrame, setVideoInitialFrame] = useState<{ dataUrl: string; name: string; prompt?: string } | undefined>()
+  const sendImageToVideo = useCallback((dataUrl: string, name: string, promptText?: string): void => {
+    setVideoInitialFrame({ dataUrl, name, ...promptText !== undefined && promptText.trim() !== '' ? { prompt: promptText } : {} })
+    setWorkspace('normal')
+    setTab('video')
+  }, [])
+  const sendImageToCanvas = useCallback((image: GeneratedImage): void => {
+    setCanvasImportRequest({ source: 'annotate', dataUrl: srcOf(image) })
+    setWorkspace('canvas')
+  }, [])
+  const sendHistoryImageToVideo = useCallback(async (image: HistoryImageDragPayload, promptText?: string): Promise<void> => {
+    try {
+      const response = await fetch(image.url)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const blob = await response.blob()
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onerror = () => { reject(new Error('read failed')) }
+        reader.onload = () => { resolve(typeof reader.result === 'string' ? reader.result : '') }
+        reader.readAsDataURL(blob)
+      })
+      if (dataUrl !== '') sendImageToVideo(dataUrl, image.name, promptText)
+    } catch {
+      setError(tt('edit.historyDropFailed'))
+    }
+  }, [sendImageToVideo])
   /** Switch to a normal-generation tab, leaving any task workspace. */
   const openTab = (next: PanelTab): void => {
     setWorkspace('normal')
@@ -1276,6 +1303,18 @@ export function ImageGenPanel(props: {
    *  because the hook reports validation warnings through it. */
   const editReferenceUploadLimit = EDIT_REFERENCE_LIMIT
   const refs = useEditReferences(setError, { limit: editReferenceUploadLimit })
+  const sendGeneratedImageToEdit = useCallback(async (image: GeneratedImage): Promise<void> => {
+    try {
+      const response = await fetch(srcOf(image))
+      const blob = await response.blob()
+      const file = new File([blob], `edit-source.${extensionOf(image.mime)}`, { type: image.mime })
+      refs.add([file])
+      setWorkspace('normal')
+      setTab('edit')
+    } catch {
+      setError(tt('edit.historyDropFailed'))
+    }
+  }, [refs])
   // 对话图片卡片「拿去精修」：进图生图页，那几张图替换掉原有参考图。
   useEffect(() => {
     const onRefine = (): void => {
@@ -3656,8 +3695,17 @@ export function ImageGenPanel(props: {
   const historyPanel = (
     <aside className={css.history} data-dsh-imagegen-history>
       <header className={css.historyHeader}>
-        <span className={css.historyTitle}>{tt('history.title')}</span>
+        <span className={css.historyTitle}>{tt('assets.drawerTitle')}</span>
         <div className={css.historyHeaderActions}>
+          <button
+            type="button"
+            className={css.historyClear}
+            data-history-open-saved=""
+            title={tt('gallery.title')}
+            onClick={() => { openTab('gallery') }}
+          >
+            {tt('assets.tabSaved')}
+          </button>
           <button
             type="button"
             className={css.historyNew}
@@ -3917,6 +3965,38 @@ export function ImageGenPanel(props: {
                     <button
                       type="button"
                       className={css.historyIconAction}
+                      title={tt('handoff.useAsFirstFrame')}
+                      aria-label={tt('handoff.useAsFirstFrame')}
+                      data-history-to-video=""
+                      onClick={() => { if (imageDrag !== undefined) void sendHistoryImageToVideo(imageDrag, row.group!.entries[0]!.prompt) }}
+                    >
+                      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="9" height="9" rx="1.5" /><path d="M11 6.5l3-1.8v6.6l-3-1.8z" /></svg>
+                    </button>
+                  ) : null}
+                  {isVideoRow && row.entry!.videos[0] !== undefined ? (
+                    <button
+                      type="button"
+                      className={css.historyIconAction}
+                      title={tt('handoff.scoreVideo')}
+                      aria-label={tt('handoff.scoreVideo')}
+                      data-history-to-music=""
+                      onClick={() => {
+                        const clip = row.entry!.videos[0]!
+                        openVideoBgm({
+                          url: clip.url,
+                          ...clip.mime === undefined ? {} : { mime: clip.mime },
+                          ...clip.duration === undefined ? {} : { durationSeconds: clip.duration },
+                          title: row.entry!.prompt.slice(0, 60),
+                        })
+                      }}
+                    >
+                      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 12V4.5l7-1.5v7.5" /><circle cx="4.5" cy="12" r="1.5" /><circle cx="11.5" cy="10.5" r="1.5" /></svg>
+                    </button>
+                  ) : null}
+                  {row.kind === 'image' && row.group!.entries[0]!.images.length > 0 ? (
+                    <button
+                      type="button"
+                      className={css.historyIconAction}
                       disabled={conversationBusy}
                       title={`${tt('conversation.add')}：${tt('conversation.addHint')}`}
                       aria-label={tt('conversation.add')}
@@ -4006,15 +4086,13 @@ export function ImageGenPanel(props: {
   }, [imageSectionActive, workspace, tab])
   const primaryKey: PrimaryNavKey = isVideo
     ? 'video'
-    : isGallery
-      ? 'assets'
-      : workspace === 'canvas'
-        ? 'canvas'
-        : workspace === 'music'
-          ? 'music'
-          : workspace === 'voice'
-            ? 'voice'
-            : 'image'
+    : workspace === 'canvas'
+      ? 'canvas'
+      : workspace === 'music'
+        ? 'music'
+        : workspace === 'voice'
+          ? 'voice'
+          : 'image'
   const imagePlaybooks: ReadonlyArray<{ key: PanelWorkspace; labelKey: ImageGenKey }> = [
     { key: 'normal', labelKey: 'workspace.normal' },
     { key: 'ecommerce', labelKey: 'workspace.ecommerce' },
@@ -4031,7 +4109,6 @@ export function ImageGenPanel(props: {
     music: 'workspace.music',
     voice: 'workspace.voice',
     canvas: 'workspace.canvas',
-    assets: 'gallery.title',
   }
 
   return (
@@ -4054,7 +4131,6 @@ export function ImageGenPanel(props: {
                 setWorkspace(last.workspace)
                 setTab(last.tab)
               } else if (next === 'video') openTab('video')
-              else if (next === 'assets') openTab('gallery')
               else if (next === 'canvas') setWorkspace('canvas')
               else if (next === 'music') setWorkspace('music')
               else if (next === 'voice') setWorkspace('voice')
@@ -4102,7 +4178,6 @@ export function ImageGenPanel(props: {
 
       {imageSectionActive ? (
         <nav className={css.imagePlayNav} role="tablist" aria-label={tt('workspace.imagePlayLabel')}>
-          <span className={css.imagePlayLead}>{tt('workspace.image')}</span>
           {imagePlaybooks.map((book, index) => {
             const active = workspace === book.key
             return (
@@ -4866,6 +4941,16 @@ export function ImageGenPanel(props: {
                   .catch(() => { /* the next stitch tries again */ })
               }}
               onVideoBgmRequest={openVideoBgm}
+              onEditInStudio={(payload) => {
+                if (payload.target === 'video') {
+                  void sendHistoryImageToVideo({ url: payload.url, mime: payload.mime ?? 'image/png', name: payload.name }, payload.prompt)
+                } else {
+                  setWorkspace('normal')
+                  setTab('edit')
+                  void addHistoryImageReference({ url: payload.url, mime: payload.mime ?? 'image/png', name: payload.name })
+                  if (payload.prompt !== undefined && payload.prompt.trim() !== '') setPrompt(payload.prompt)
+                }
+              }}
               onOpenSettings={() => { openSettings() }}
             />
           ) : null}
@@ -4919,6 +5004,7 @@ export function ImageGenPanel(props: {
               onHistoryChanged={refreshMusicHistory}
               historySyncToken={audioHistorySyncToken}
               voiceHistory={speechHistory}
+              videoHistory={videoHistory}
             />
           ) : null}
 
@@ -4952,8 +5038,18 @@ export function ImageGenPanel(props: {
                 onRefreshTasks={refreshVideoTasks}
                 onAddToConversation={addClipToConversation}
                 onAddToCanvas={addClipToCanvas}
+                initialFrame={videoInitialFrame}
+                onInitialFrameHandled={() => { setVideoInitialFrame(undefined) }}
+                onSendToMusic={(clip) => {
+                  openVideoBgm({
+                    url: clip.url,
+                    ...clip.mime === undefined ? {} : { mime: clip.mime },
+                    ...clip.duration === undefined ? {} : { durationSeconds: clip.duration },
+                    ...clip.title === undefined ? {} : { title: clip.title },
+                  })
+                }}
+                onSendToVoice={() => { setWorkspace('voice') }}
                 conversationBusyKey={addingToConversation === null ? null : String(addingToConversation)}
-                onExit={() => { openTab('text') }}
               />
             </section>
           ) : null}
@@ -5408,6 +5504,45 @@ export function ImageGenPanel(props: {
                       >
                         {tt('download')}
                       </a>
+                      <div className={css.resultHandoffBar} data-result-handoff="" onClick={(event) => { event.stopPropagation() }}>
+                        <span className={css.resultHandoffLabel}>{tt('handoff.nextLabel')}</span>
+                        <button
+                          type="button"
+                          className={css.resultHandoffPrimary}
+                          onClick={() => { sendImageToVideo(srcOf(image), `image-${index + 1}.${extensionOf(image.mime)}`, viewingImageEntry?.prompt ?? prompt) }}
+                        >
+                          {tt('handoff.toVideo')}
+                        </button>
+                        <button
+                          type="button"
+                          className={css.resultHandoffPrimary}
+                          onClick={() => { sendImageToCanvas(image) }}
+                        >
+                          {tt('canvas.addToCanvas')}
+                        </button>
+                        <button
+                          type="button"
+                          className={css.resultHandoffButton}
+                          onClick={() => { void sendGeneratedImageToEdit(image) }}
+                        >
+                          {tt('handoff.editImage')}
+                        </button>
+                        <button
+                          type="button"
+                          className={css.resultHandoffButton}
+                          onClick={() => { setWorkspace('ppt') }}
+                        >
+                          {tt('handoff.toPpt')}
+                        </button>
+                        <button
+                          type="button"
+                          className={css.resultHandoffButton}
+                          disabled={galleryAdding}
+                          onClick={() => { void addToGallery(image) }}
+                        >
+                          {tt('gallery.add')}
+                        </button>
+                      </div>
                     </figure>
                   ))}
                 </div>

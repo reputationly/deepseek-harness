@@ -82,6 +82,7 @@ export interface CanvasContextMenuActions {
   setVideoPreviewNodeId: (value: string | null) => void
   /** 给这段成片配乐：与 hover toolbar 同一个动作。 */
   requestVideoBgm: (node: CanvasNode) => void
+  editInStudio?: (node: CanvasNode, target: 'image' | 'video') => void
   setPosterTarget: (value: { canvasId: string; nodeId: string } | null) => void
   setCastTarget: (value: string | null) => void
   /** 设置连线用途；`'input'` 即「清除用途」（不写字段）。 */
@@ -138,6 +139,11 @@ export function CanvasContextMenu(props: { S: CanvasContextMenuState; A: CanvasC
         items.push({ label: tt('canvas.preview.expand'), icon: 'expand', action: () => A.openImageNode(node) })
         items.push({ label: tt('poster.title'), icon: 'text', action: () => { if (document !== null) A.setPosterTarget({ canvasId: document.id, nodeId: node.id }) } })
         items.push({ label: tt('canvas.download'), icon: 'download', action: () => A.downloadNode(node) })
+        const editInStudio = A.editInStudio
+        if (editInStudio !== undefined) {
+          items.push({ label: tt('handoff.editInStudio'), icon: 'sparkle', action: () => { editInStudio(node, 'image') } })
+          items.push({ label: tt('handoff.toVideo'), icon: 'video', action: () => { editInStudio(node, 'video') } })
+        }
         // 身份锚定：同一张图定一次，之后每次生成自动带着它。
         items.push({
           label: S.nodeMetadata(node).cast === undefined ? tt('canvas.cast.pin') : tt('canvas.cast.unpin'),

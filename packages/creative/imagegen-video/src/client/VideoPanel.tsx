@@ -23,8 +23,8 @@ import { describeVideoModel, durationsOf, isLikelyVideoModelId, resolveVideoMode
 import { Select } from './Select.tsx'
 import { resolveModelChoice } from './ModelPicker.tsx'
 import { ErrorDetail } from './ErrorDetail.tsx'
-import { DiagnosticsButton, DiagnosticsPanel } from './DiagnosticsPanel.tsx'
-import { SignalsButton, SignalsPanel } from './SignalsPanel.tsx'
+import { DiagnosticsPanel } from './DiagnosticsPanel.tsx'
+import { SignalsPanel } from './SignalsPanel.tsx'
 import type { ImageGenKey } from './locales.ts'
 import { onTablistKeyDown, tabIndexFor } from './tablist.ts'
 import css from './panel.module.css'
@@ -167,14 +167,12 @@ export interface VideoPanelProps {
    * board and the history sidebar use.
    */
   onAddToCanvas?: (url: string, mime?: string, duration?: number, title?: string) => void
-  /**
-   * Leave the studio for the image composer.
-   *
-   * The shell hides the image config sidebar on this tab (two composers must
-   * never show at once), and that sidebar is the only place the text/edit/video
-   * pills are rendered -- so without this the tab is a dead end. Supplied by
-   * the parent because it owns the workspace/tab switch.
-   */
+  /** Incoming image handoff (e.g. from Image result or Assets drawer) to pre-fill I2V reference & first frame. */
+  initialFrame?: { dataUrl: string; name: string; prompt?: string }
+  onInitialFrameHandled?: () => void
+  /** One-click handoff from a generated video clip to Music (video-bgm) or Voice studio. */
+  onSendToMusic?: (clip: { url: string; mime?: string; duration?: number; title?: string }) => void
+  onSendToVoice?: (clip: { url: string; mime?: string; duration?: number; title?: string }) => void
   onExit?: () => void
 }
 
@@ -195,6 +193,20 @@ export function VideoPanel(props: VideoPanelProps) {
   const [reference, setReference] = useState<FrameDraft | null>(null)
   const [firstFrame, setFirstFrame] = useState<FrameDraft | null>(null)
   const [lastFrame, setLastFrame] = useState<FrameDraft | null>(null)
+
+  // Adopt one-shot image handoff from Image studio or Unified Assets drawer.
+  useEffect(() => {
+    const incoming = props.initialFrame
+    if (incoming === undefined) return
+    const draft: FrameDraft = { dataUrl: incoming.dataUrl, name: incoming.name }
+    setMode('image')
+    setReference(draft)
+    setFirstFrame(draft)
+    if (incoming.prompt !== undefined && incoming.prompt.trim() !== '') {
+      setPrompt(incoming.prompt)
+    }
+    props.onInitialFrameHandled?.()
+  }, [props.initialFrame])
   /** RelayVSR source clip: valued in memory only and scrubbed from task summaries. */
   const [upscaleSource, setUpscaleSource] = useState<UpscaleSourceDraft | null>(null)
   const [upscaleLoading, setUpscaleLoading] = useState(false)
@@ -619,16 +631,6 @@ export function VideoPanel(props: VideoPanelProps) {
         </div>
       </header>
 
-      {/* #38 video parity: the retained upstream attempts are the same record
-          the image studio opens. The entry rides the ALWAYS-rendered toolbar
-          rather than the run list, because a submit that never reached the
-          provider leaves no task row at all -- which is exactly the report
-          this panel exists to answer. */}
-      <div className={css.videoDiagnosticsRow}>
-        <DiagnosticsButton open={diagnosticsOpen} onToggle={() => { setDiagnosticsOpen(open => !open) }} />
-        <SignalsButton open={signalsOpen} onToggle={() => { setSignalsOpen(open => !open) }} />
-      </div>
-
       <div className={css.videoBody}>
         <section className={css.videoComposer}>
           {!upscaleMode ? (
@@ -975,6 +977,22 @@ export function VideoPanel(props: VideoPanelProps) {
                       >
                         {upscaleLoading ? tt('video.upscale.reading') : tt('video.upscale.button')}
                       </button>
+                      {props.onSendToMusic !== undefined ? <button
+                        type="button"
+                        data-video-send-music=""
+                        title={tt('handoff.toMusic')}
+                        onClick={() => { props.onSendToMusic?.({ url: clip.url, mime: clip.mime, duration: clip.duration, title }) }}
+                      >
+                        {tt('handoff.toMusic')}
+                      </button> : null}
+                      {props.onSendToVoice !== undefined ? <button
+                        type="button"
+                        data-video-send-voice=""
+                        title={tt('handoff.toVoice')}
+                        onClick={() => { props.onSendToVoice?.({ url: clip.url, mime: clip.mime, duration: clip.duration, title }) }}
+                      >
+                        {tt('handoff.toVoice')}
+                      </button> : null}
                       {props.onAddToCanvas !== undefined ? <button
                         type="button"
                         data-video-add-canvas=""

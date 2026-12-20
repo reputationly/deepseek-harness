@@ -23,7 +23,7 @@ import type {
 } from '../../protocol.ts'
 import type { Point } from './geometry.ts'
 import { bezierPath, isAnnotationCard, nodeAnchor } from './node-model.ts'
-import { roleBadgeKey, roleOf } from './connection-role.ts'
+import { inferEdgeSemantics, inferredSemanticsBadgeKey, roleBadgeKey, roleOf } from './connection-role.ts'
 import { WORLD_PAD } from './constants.ts'
 import type { SkillRunTrace } from './run-card.tsx'
 import { tt } from '../helpers.ts'
@@ -140,10 +140,9 @@ export function ConnectionLayer({
         const path = bezierPath(nodeAnchor(from, 'right'), nodeAnchor(to, 'left'))
         const active = connection.id === selectedConnectionId
         const role: CanvasConnectionRole = roleOf(connection)
-        // 未标注角色的连线走原来那三个 path，属性一个都不改：老画布看起来
-        // 必须和加这个功能之前**完全一样**，否则等于偷偷改了所有人的画布。
+        const inferred = inferEdgeSemantics(connection, id => nodeById.get(id), visible)
         const decorated = role !== 'input'
-        const badge = roleBadgeKey(role)
+        const badge = roleBadgeKey(role) ?? inferredSemanticsBadgeKey(inferred)
         const roleClass = role === 'first' ? css.connectionRoleFirst
           : role === 'last' ? css.connectionRoleLast
             : role === 'reference' ? css.connectionRoleReference

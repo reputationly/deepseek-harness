@@ -30,10 +30,13 @@ import { createCheckHarness } from './lib/check-harness.mjs'
 import {
   CONNECTION_ROLES,
   framePair,
+  inferEdgeSemantics,
+  inferredSemanticsBadgeKey,
   normalizeRoles,
   orderedUpstream,
   roleBadgeKey,
   roleOf,
+  summarizeNodeInputs,
   upstreamWithRole,
   withRole,
 } from '../src/client/canvas/connection-role.ts'
@@ -184,6 +187,61 @@ await check('B1 input 不显示徽标，其余各给自己的键', () => {
 await check('B2 CONNECTION_ROLES 覆盖全部四个角色且无重复', () => {
   assert.deepEqual([...CONNECTION_ROLES].sort(), ['first', 'input', 'last', 'reference'])
   assert.equal(new Set(CONNECTION_ROLES).size, 4)
+})
+
+// ------------------------------------------------ inferEdgeSemantics / summary
+
+await check('S1 inferEdgeSemantics 按源/目标节点类型自动推断多模态角色', () => {
+  const nodes = [
+    { id: 'txt', type: 'text', metadata: {} },
+    { id: 'img1', type: 'image', metadata: {} },
+    { id: 'img2', type: 'image', metadata: {} },
+    { id: 'img3', type: 'image', metadata: {} },
+    { id: 'bgm', type: 'audio', metadata: {} },
+    { id: 'voi', type: 'audio', metadata: { audioKind: 'voice' } },
+    { id: 'vid', type: 'video', metadata: {} },
+  ]
+  const edges = [
+    edge('e-txt', 'txt', 'vid'),
+    edge('e-i1', 'img1', 'vid'),
+    edge('e-i2', 'img2', 'vid'),
+    edge('e-i3', 'img3', 'vid'),
+    edge('e-bgm', 'bgm', 'vid'),
+    edge('e-voi', 'voi', 'vid'),
+  ]
+  assert.equal(inferEdgeSemantics(edges[0], lookup(nodes), edges), 'prompt')
+  assert.equal(inferEdgeSemantics(edges[1], lookup(nodes), edges), 'first')
+  assert.equal(inferEdgeSemantics(edges[2], lookup(nodes), edges), 'last')
+  assert.equal(inferEdgeSemantics(edges[3], lookup(nodes), edges), 'reference')
+  assert.equal(inferEdgeSemantics(edges[4], lookup(nodes), edges), 'audio')
+  assert.equal(inferEdgeSemantics(edges[5], lookup(nodes), edges), 'voice')
+  assert.equal(inferredSemanticsBadgeKey('prompt'), 'canvas.connection.semantic.prompt')
+  assert.equal(inferredSemanticsBadgeKey('audio'), 'canvas.connection.semantic.audio')
+  assert.equal(inferredSemanticsBadgeKey('voice'), 'canvas.connection.semantic.voice')
+})
+
+await check('S2 summarizeNodeInputs 准确统计多模态上游输入', () => {
+  const nodes = [
+    { id: 'txt', type: 'text', metadata: {} },
+    { id: 'img1', type: 'image', metadata: {} },
+    { id: 'bgm', type: 'audio', metadata: {} },
+    { id: 'voi', type: 'audio', metadata: { source: 'voice' } },
+    { id: 'vid', type: 'video', metadata: {} },
+  ]
+  const edges = [
+    edge('e1', 'txt', 'vid'),
+    edge('e2', 'img1', 'vid'),
+    edge('e3', 'bgm', 'vid'),
+    edge('e4', 'voi', 'vid'),
+  ]
+  assert.deepEqual(summarizeNodeInputs('vid', lookup(nodes), edges), {
+    prompts: 1,
+    images: 1,
+    videos: 0,
+    audios: 1,
+    voices: 1,
+    total: 4,
+  })
 })
 
 // ---------------------------------------------------------------- 汇总

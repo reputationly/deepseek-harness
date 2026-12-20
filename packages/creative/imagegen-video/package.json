@@ -136,6 +136,7 @@
     "lib/components/*.js",
     "lib/components-chunk.js",
     "lib/locale-tables.js",
+    "lib/locale-tables-chunk.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",

@@ -354,6 +354,8 @@ interface CanvasWorkspaceProps {
    * video-bgm 表单由 parent 决定：画布不该知道音乐面板怎么开。
    */
   onVideoBgmRequest?: (target: MusicVideoTarget) => void
+  /** Bidirectional handoff: open a canvas image node inside Image (edit) or Video (I2V) studio. */
+  onEditInStudio?: (payload: { target: 'image' | 'video'; url: string; mime?: string; name: string; prompt?: string }) => void
   onOpenSettings?: (kind?: 'generation' | 'enhancement') => void
 }
 
@@ -788,7 +790,7 @@ async function loadStagePano(url: string | null): Promise<HTMLImageElement | nul
 const DROP_IMAGE_MAX_COUNT = 20
 
 export function CanvasWorkspace(props: CanvasWorkspaceProps): React.JSX.Element {
-  const { api, workspaceRoot, pickDirectory, modelGroups, defaultChannelId, connected, connectedChannelIds, promptReady = connected, history, gallery, tasks, videoGroups, videoTasks, videoHistory, importRequest, onImportRequestHandled, openCanvasId, onOpenCanvasHandled, onClipStored, onVideoBgmRequest, onOpenSettings, active } = props
+  const { api, workspaceRoot, pickDirectory, modelGroups, defaultChannelId, connected, connectedChannelIds, promptReady = connected, history, gallery, tasks, videoGroups, videoTasks, videoHistory, importRequest, onImportRequestHandled, openCanvasId, onOpenCanvasHandled, onClipStored, onVideoBgmRequest, onEditInStudio, onOpenSettings, active } = props
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [document, setDocument] = useState<CanvasDocument | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
@@ -7421,11 +7423,25 @@ export function CanvasWorkspace(props: CanvasWorkspaceProps): React.JSX.Element 
     catalogActions[id]()
   }, [catalogActions])
 
+  const editNodeInStudio = useCallback((node: CanvasNode, target: 'image' | 'video'): void => {
+    const asset = assetOf(node)
+    if (asset === undefined || asset.url === '' || onEditInStudio === undefined) return
+    const meta = nodeMetadata(node)
+    onEditInStudio({
+      target,
+      url: asset.url,
+      ...asset.mime === undefined ? {} : { mime: asset.mime },
+      name: `${node.id}.png`,
+      ...typeof meta.text === 'string' && meta.text.trim() !== '' ? { prompt: meta.text } : {},
+    })
+  }, [onEditInStudio])
+
   const contextMenuActions: CanvasContextMenuActions = useMemo(() => ({
     setContextMenu, setCreateMenu, setFileTargetNodeId, setPickerOpen, setSelectedConnectionId,
     setVideoPreviewNodeId, setPosterTarget, setCastTarget, setPolishNode, setNotice,
     openImageNode, openFileNode, openSkillMenu,
     downloadNode, downloadFileNode, downloadVideoNode, continueFromClip, requestVideoBgm,
+    editInStudio: onEditInStudio === undefined ? undefined : editNodeInStudio,
     duplicateNode, deleteNode, patchNode, placeNewNode, pasteClipboard, fitView, mutate,
     setConnectionRole, createGroup, renameGroup: beginGroupRename, ungroup,
     reorderLayers: reorderSelection,

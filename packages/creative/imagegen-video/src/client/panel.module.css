@@ -1854,16 +1854,21 @@
 
 .modeTabs {
   width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
 }
 
-/* Four image modes now share the config column (文生图 / 图生图 / 精确生图 /
- * 图片分层). The primitive's default horizontal padding makes the row wider
- * than the column, hiding the last tab. Keep the same control, just tighten
- * the tabs so all four stay visible without horizontal scrolling. */
+/* Four image modes share the config column (文生图 / 图生图 / 精确生图 /
+ * 图片分层). A 2x2 grid prevents English labels from overlapping each other
+ * inside the narrow 240–300px sidebar while keeping all four visible. */
 .modeTabs [role='tab'] {
   min-width: 0;
   padding-left: 8px;
   padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* --- reference image upload (edit mode) ---------------------------------------- */
@@ -4033,4 +4038,59 @@ a.galleryCardAction {
   .studio[data-studio-workspace='ppt'] {
     overflow-y: hidden;
   }
+}
+
+.resultHandoffBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.resultHandoffLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-tertiary);
+  margin-right: 2px;
+}
+
+.resultHandoffPrimary,
+.resultHandoffButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--dsw-radius-sm);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.resultHandoffPrimary {
+  border: 1px solid var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+}
+
+.resultHandoffPrimary:hover,
+.resultHandoffPrimary:focus-visible {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+}
+
+.resultHandoffButton {
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+
+.resultHandoffButton:hover,
+.resultHandoffButton:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary);
 }
