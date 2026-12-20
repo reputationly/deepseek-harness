@@ -33,12 +33,11 @@ export function GenerateMediaCard(props: GenerateMediaCardProps) {
   const { t } = props
   const kind = props.toolName === 'generate_video' ? 'video' : props.toolName === 'generate_speech' ? 'speech' : 'music'
   if (props.phase !== 'result') {
-    const args = props.phase === 'start' ? props.block.args : undefined
     return (
       <MediaGeneratingPlaceholder
         kind={kind}
         callId={props.callId ?? ''}
-        args={args}
+        args={props.block.args}
         readProgress={props.readProgress}
         t={t}
       />

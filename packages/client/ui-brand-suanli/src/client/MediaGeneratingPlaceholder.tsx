@@ -57,21 +57,25 @@ function tileDimensions(kind: PlaceholderMediaKind, raw: unknown): { readonly wi
   return { width: 216, height: 216 }
 }
 
-/** Narrow raw tool arguments (including partial streaming args) into a plain record. */
-function argsRecordOf(raw: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
-    ? raw as Readonly<Record<string, unknown>>
-    : undefined
+/** Read one field from either a streaming PartialArguments view or a plain object. */
+function readArg(raw: unknown, key: string): unknown {
+  if (raw === null || raw === undefined || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const view = raw as { readonly text?: unknown; readonly value?: unknown } & Readonly<Record<string, unknown>>
+  if (typeof view.text === 'function' && typeof view.value === 'function') {
+    const reader = raw as { text(name: string): unknown; value(name: string): unknown }
+    return reader.text(key) ?? reader.value(key)
+  }
+  return view[key]
 }
 
 /**
  * Extract the best human-readable prompt/text summary from raw tool arguments.
- * @param args - tool call arguments.
+ * @param args - tool call arguments or PartialArguments view.
  * @returns trimmed prompt, script text, or lyrics; or empty string.
  */
-function promptOf(args: Readonly<Record<string, unknown>> | undefined): string {
+function promptOf(args: unknown): string {
   for (const key of ['prompt', 'text', 'lyrics'] as const) {
-    const raw = args?.[key]
+    const raw = readArg(args, key)
     if (typeof raw === 'string' && raw.trim() !== '') return raw.trim()
   }
   return ''
@@ -80,12 +84,12 @@ function promptOf(args: Readonly<Record<string, unknown>> | undefined): string {
 /**
  * Extract the requested image count from raw tool arguments.
  * @param kind - media kind.
- * @param args - tool call arguments.
+ * @param args - tool call arguments or PartialArguments view.
  * @returns clamped tile count between 1 and {@link MAX_TILES}.
  */
-function tileCountOf(kind: PlaceholderMediaKind, args: Readonly<Record<string, unknown>> | undefined): number {
+function tileCountOf(kind: PlaceholderMediaKind, args: unknown): number {
   if (kind !== 'image') return 1
-  const raw = args?.['count']
+  const raw = readArg(args, 'count')
   const parsed = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : 1
   if (!Number.isFinite(parsed) || parsed < 1) return 1
   return Math.min(MAX_TILES, Math.floor(parsed))
@@ -197,13 +201,12 @@ export function MediaGeneratingPlaceholder(props: MediaGeneratingPlaceholderProp
     }
   }, [callId, readProgress])
 
-  const record = argsRecordOf(args)
-  const count = live?.total ?? tileCountOf(kind, record)
+  const count = live?.total ?? tileCountOf(kind, args)
   const current = live?.current ?? 1
   const stage = live?.stage ?? 'generating'
   const progress = live?.progress
-  const prompt = promptOf(record)
-  const size = tileDimensions(kind, record?.['aspect_ratio'])
+  const prompt = promptOf(args)
+  const size = tileDimensions(kind, readArg(args, 'aspect_ratio'))
 
   const stageWord = stage === 'queued'
     ? t('media.stage.queued')

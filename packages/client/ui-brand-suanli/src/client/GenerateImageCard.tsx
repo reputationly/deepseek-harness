@@ -43,12 +43,11 @@ export type GenerateImageCardProps = ToolCallViewProps & PropsRenderFactories & 
 export function GenerateImageCard(props: GenerateImageCardProps) {
   const { t } = props
   if (props.phase !== 'result') {
-    const args = props.phase === 'start' ? props.block.args : undefined
     return (
       <MediaGeneratingPlaceholder
         kind="image"
         callId={props.callId ?? ''}
-        args={args}
+        args={props.block.args}
         readProgress={props.readProgress}
         t={t}
       />

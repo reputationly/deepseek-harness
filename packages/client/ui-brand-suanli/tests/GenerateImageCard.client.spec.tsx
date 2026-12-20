@@ -25,7 +25,7 @@ const META = {
 
 function mount(over: {
   phase?: 'start' | 'result'
-  args?: Record<string, unknown>
+  args?: unknown
   meta?: unknown
   isError?: boolean
   text?: string
@@ -68,6 +68,16 @@ it('shows placeholder tile, ETA, prompt preview, and live progress while the cal
   await vi.waitFor(() => { expect(screen.getByText('生成中 42%')).toBeTruthy() })
   expect(view.container.querySelectorAll('[data-tile-state]').length).toBe(2)
   expect(screen.getByText('排队中')).toBeTruthy()
+})
+
+it('reads prompt, count, and aspect_ratio from PartialArguments views', () => {
+  const partialArgs = {
+    text: (k: string) => (k === 'prompt' ? '霓虹雨夜街头' : k === 'aspect_ratio' ? '16:9' : undefined),
+    value: (k: string) => (k === 'count' ? 3 : undefined),
+  }
+  const { view } = mount({ phase: 'start', args: partialArgs })
+  expect(screen.getByText('霓虹雨夜街头')).toBeTruthy()
+  expect(view.container.querySelectorAll('[data-tile-state]').length).toBe(3)
 })
 
 it('shows the generated images with type badge, model, parameters, and actions', () => {
