@@ -116,6 +116,7 @@ export class SuanliMediaTasksService extends TypertRemoteService {
    * @param operation - operation that submitted it.
    * @param timeoutMs - how long the caller will wait.
    * @param onProgress - called on each status poll.
+   * @param signal - aborts the wait when the caller is cancelled.
    * @returns the terminal observation, or why the wait ended early.
    */
   async waitWithProgress(

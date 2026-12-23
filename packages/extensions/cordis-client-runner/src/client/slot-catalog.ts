@@ -1246,7 +1246,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ownerPropsReferences: [
       'SessionId',
       'SessionPendingInteraction',
-      'SessionSnapshot',
     ],
     standardProps: [
       'useRemoteAccess: (action: RemoteEndpoint) => boolean',
@@ -1902,7 +1901,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     ownerPropsReferences: [
       'InputState',
-      'SessionSnapshot',
     ],
     standardProps: [
       'useRemoteAccess: (action: RemoteEndpoint) => boolean',
@@ -4243,6 +4241,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-conversation ConversationPanel key \'conversation\'',
       'client-ui-plugin-manager PluginManagerPage',
       'client-ui-schedule TaskManagerPage',
+      'imagegen-video Panel',
       'experimental-client-ui-forge ReviewPage',
       'client-ui-im-connector BotsPage',
     ],
@@ -6007,6 +6006,8 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-settings-account AccountSection id \'account\'',
       'client-ui-settings-general GeneralSection id \'general\'',
       'client-ui-settings-models ModelsSection id \'models\'',
+      'codex-pet () => <Page sessions={sessions} locale={ctx.locale} /> id \'codex-pet\'',
+      'imagegen-video ImageGenSettingsSection',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.section\', () => ctx.slots.register(\n      { name: \'settings.section\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -6255,6 +6256,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-workspace SessionRenameDialog id \'workspace.session-rename\'',
       'client-ui-workspace SessionArchiveConfirmDialog id \'workspace.session-archive\'',
       'client-ui-workspace RowActionToast id \'workspace.row-toast\'',
+      'codex-pet () => ( <GlobalOverlay> <Overlay sessions={sessions} pend… id \'michengai-codex-pet\'',
       'app-cast FloatLayer id \'app-cast\'',
       'cua PermissionToast id \'cua-permission-outcome\'',
       'experimental-client-ui-forge ActionToast id \'forge-panel.toast\'',
@@ -6598,6 +6600,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [
       'client-ui-plugin-manager PluginsPanelIcon',
       'client-ui-schedule TaskManagerIcon',
+      'imagegen-video ImageGenPanelIcon',
       'experimental-client-ui-forge ReviewNavIcon',
       'client-ui-im-connector BotsIcon',
     ],

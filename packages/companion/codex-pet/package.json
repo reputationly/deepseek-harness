@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-codex-pet",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "license": "MIT",
   "description": "DSH Codex Pet — 为 DeepSeek Harness 提供宠物陪伴、多任务提醒与交互，以及 Skill 自定义宠物 · A pet companion with multi-task notifications, interactions, and Skill-based custom pets for DeepSeek Harness",
   "type": "module",

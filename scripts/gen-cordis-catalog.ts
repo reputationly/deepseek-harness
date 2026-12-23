@@ -1316,6 +1316,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   MediaStatusResult: 'packages/llm/suanli-media-tasks/README.md',
   MediaCancelResult: 'packages/llm/suanli-media-tasks/README.md',
   MediaDownloadResult: 'packages/llm/suanli-media-tasks/README.md',
+  MediaCallProgress: 'packages/llm/suanli-media-tasks/README.md',
   CatalogEntry: 'packages/llm/suanli-model-catalog/README.md',
   CatalogSyncResult: 'packages/llm/suanli-model-catalog/README.md',
   ClassMembers: 'packages/llm/suanli-model-catalog/README.md',

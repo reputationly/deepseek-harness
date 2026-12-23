@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-suanli-model-catalog",
   "description": "Host Remote namespace that refreshes the product's model catalog from its gateway",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "publishConfig": {
     "access": "public"
   },

@@ -5344,6 +5344,28 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Host service backing the generated `ctx.remote.suanliMedia` namespace.',
     methods: [
       {
+        signature: 'reportCallProgress(progress: MediaCallProgress): void',
+        description: 'Record live progress for one in-flight chat generation tool call.',
+        parameters: [{ name: 'progress', description: 'current stage and optional gateway percentage.' }],
+      },
+      {
+        signature: 'clearCallProgress(callId: string): void',
+        description: 'Drop live progress once a tool call finishes or aborts.',
+        parameters: [{ name: 'callId', description: 'tool call id to clear.' }],
+      },
+      {
+        signature: 'async waitWithProgress( taskId: string, operation: MediaOperation, timeoutMs: number, onProgress?: (status: MediaTaskStatus) => void, signal?: AbortSignal, ): Promise<MediaStatusResult>',
+        description: 'Poll one task until it finishes while forwarding intermediate gateway observations.',
+        parameters: [{ name: 'taskId', description: 'gateway task id.' }, { name: 'operation', description: 'operation that submitted it.' }, { name: 'timeoutMs', description: 'how long the caller will wait.' }, { name: 'onProgress', description: 'called on each status poll.' }, { name: 'signal', description: 'aborts the wait when the caller is cancelled.' }],
+        returns: 'the terminal observation, or why the wait ended early.',
+      },
+      {
+        signature: '@Remote async readCallProgress(callId: string): Promise<MediaCallProgress | null>',
+        description: 'Read the live progress of one active chat generation tool call, if still running.',
+        parameters: [{ name: 'callId', description: 'tool call id.' }],
+        returns: 'the latest progress snapshot, or `null` when none is active.',
+      },
+      {
         signature: '@Remote async submit(request: MediaSubmitRequest): Promise<MediaSubmitResult>',
         description: 'Submit one generation.',
         parameters: [{ name: 'request', description: 'operation, model, prompt, and parameters.' }],
@@ -10887,6 +10909,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type McpServerRegistration = Omit<EntryInput, \'enabled\'>;',
   },
   {
+    name: 'MediaCallProgress',
+    declaration: 'export interface MediaCallProgress {\n    readonly callId: string;\n    readonly operation: MediaOperation | \'generate_speech\';\n    readonly stage: \'preparing\' | \'queued\' | \'generating\' | \'saving\';\n    readonly progress?: number;\n    readonly current?: number;\n    readonly total?: number;\n    readonly startedAt: number;\n}',
+  },
+  {
     name: 'MediaCancelResult',
     declaration: 'export type MediaCancelResult = {\n    readonly ok: true;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
   },
@@ -10951,12 +10977,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type MediaSubmitResult = {\n    readonly ok: true;\n    readonly taskId: string;\n    readonly transport: MediaTransport;\n    readonly state: MediaTaskState;\n    readonly url?: string;\n} | {\n    readonly ok: false;\n    readonly reason: MediaFailureReason;\n    readonly detail?: string;\n};',
   },
   {
+    name: 'MediaTaskPhase',
+    declaration: 'export type MediaTaskPhase = \'queued\' | \'running\';',
+  },
+  {
     name: 'MediaTaskState',
     declaration: 'export type MediaTaskState = \'running\' | \'succeeded\' | \'failed\' | \'cancelled\';',
   },
   {
     name: 'MediaTaskStatus',
-    declaration: 'export interface MediaTaskStatus {\n    readonly taskId: string;\n    readonly state: MediaTaskState;\n    readonly url?: string;\n    readonly progress?: number;\n    readonly error?: string;\n}',
+    declaration: 'export interface MediaTaskStatus {\n    readonly taskId: string;\n    readonly state: MediaTaskState;\n    readonly phase?: MediaTaskPhase;\n    readonly url?: string;\n    readonly progress?: number;\n    readonly error?: string;\n}',
   },
   {
     name: 'MediaTransport',

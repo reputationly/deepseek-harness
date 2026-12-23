@@ -42,6 +42,36 @@ Host service backing the generated `ctx.remote.suanliMedia` namespace.
 
 ```ts cordis-catalog
 /**
+ * Record live progress for one in-flight chat generation tool call.
+ * @param progress - current stage and optional gateway percentage.
+ */
+reportCallProgress(progress: MediaCallProgress): void
+
+/**
+ * Drop live progress once a tool call finishes or aborts.
+ * @param callId - tool call id to clear.
+ */
+clearCallProgress(callId: string): void
+
+/**
+ * Poll one task until it finishes while forwarding intermediate gateway observations.
+ * @param taskId - gateway task id.
+ * @param operation - operation that submitted it.
+ * @param timeoutMs - how long the caller will wait.
+ * @param onProgress - called on each status poll.
+ * @param signal - aborts the wait when the caller is cancelled.
+ * @returns the terminal observation, or why the wait ended early.
+ */
+async waitWithProgress( taskId: string, operation: MediaOperation, timeoutMs: number, onProgress?: (status: MediaTaskStatus) => void, signal?: AbortSignal, ): Promise<MediaStatusResult>
+
+/**
+ * Read the live progress of one active chat generation tool call, if still running.
+ * @param callId - tool call id.
+ * @returns the latest progress snapshot, or `null` when none is active.
+ */
+@Remote async readCallProgress(callId: string): Promise<MediaCallProgress | null>
+
+/**
  * Submit one generation.
  * @param request - operation, model, prompt, and parameters.
  * @returns the task handle, or why no task exists.

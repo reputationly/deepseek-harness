@@ -2871,6 +2871,217 @@ export type SessionCommandsLocale = 'zh' | 'en'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-im-session-commands -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-imagegen-video -->
+<a id="deepseek-aidsh-imagegen-video"></a>
+
+## `@deepseek-ai/dsh-imagegen-video`
+
+- `inject`: `webServer` · `systemPrompt` · `commands`
+- `source`: [`packages/creative/imagegen-video/src/index.ts`](../packages/creative/imagegen-video/src/index.ts)
+
+```ts config-catalog
+/**
+ * Plugin config, validated by the same-named schemastery schema.
+ *
+ * Everything the deployment itself owns — the gateway endpoint, its model
+ * catalog and the credential that authenticates it — comes from the host's
+ * gateway catalog, not from this document. The fields below that once carried
+ * those values stay DECLARED so an older settings document still parses; the
+ * deprecated ones are read by nothing and their secrets are cleared by the
+ * migration in `apply`.
+ */
+export interface Config {
+  /** Master switch for the plugin (routes, prompt section). */
+  enabled?: boolean
+  /** Announce the plugin in every agent's system prompt. */
+  announceToAgent?: boolean
+  /** Allow Agents to submit and retrieve image-generation tasks. */
+  allowAgentImageGeneration?: boolean
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Channels come from the host gateway catalog. Kept so an older
+   * settings document still parses; the value is never read.
+   */
+  channels?: ChannelConfig[]
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The gateway credential lives in the host credential service.
+   * Kept so an older settings document still parses; the migration empties it.
+   */
+  channelSecrets?: Record<string, string>
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The single gateway channel is the only channel. Kept so an
+   * older settings document still parses; the value is never read.
+   */
+  defaultChannelId?: string
+  /** Model alias selected by default for GUI, canvas and Agent generation. Empty uses the gateway's default. */
+  defaultModel?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Prompt editing runs on the host conversation model. Kept so an
+   * older settings document still parses; the value is never read.
+   */
+  promptApiUrl?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Prompt editing runs on the host conversation model. Kept so an
+   * older settings document still parses; the migration empties it.
+   */
+  promptApiKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Prompt editing runs on the host conversation model. Kept so an
+   * older settings document still parses; the value is never read.
+   */
+  promptModel?: string
+  /** Model alias selected by default for video generation. Empty uses the gateway's default. */
+  defaultVideoModel?: string
+  /** Allow Agents to submit and retrieve video-generation tasks. */
+  allowAgentVideoGeneration?: boolean
+  /** Local root for generated/history/gallery/canvas images. Empty keeps the default under DSH_HOME. */
+  localStoragePath?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageEnabled?: boolean
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageEndpoint?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageRegion?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storagePrefix?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageAccessKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed; the migration empties this secret.
+   */
+  storageSecretKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageSyncGallery?: boolean
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageSyncHistory?: boolean
+  /* ------------------------- infinite-canvas skills ------------------------- */
+  /** Master switch for canvas skills (menu, runs, produced nodes). */
+  skillsEnabled?: boolean
+  /** Allow heavy skills, which run a headless DSH agent (slow, token-hungry). */
+  allowHeavySkills?: boolean
+  /** External-skill allowlist (comma/newline separated; empty = all installed). */
+  skillAllowlist?: string
+  /** Working directory for heavy skill runs; empty uses `<data>/canvas/runs`. */
+  skillOutputDir?: string
+  /** Heavy-skill timeout in minutes (0 disables the timeout). */
+  skillHeavyTimeoutMinutes?: number
+  /** Headless-agent preset used for heavy runs; empty uses the host default. */
+  skillAgentPreset?: string
+  /* --------------------------- skill configuration -------------------------- */
+  /**
+   * Per-skill configuration values declared by `skill.config.json`, keyed
+   * `<skill>/<field>` (see `the creative-plugin design notes`). Non-secret values only; the
+   * secret half lives in `skillConfigSecrets`.
+   */
+  skillConfig?: Record<string, string>
+  /** Secret half of the skill configuration, stored redacted. */
+  skillConfigSecrets?: Record<string, string>
+  /* ----- deprecated legacy single-endpoint fields (no longer read) ----- */
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The gateway endpoint comes from the host catalog.
+   */
+  apiUrl?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The gateway credential lives in the host credential service; the migration empties this secret.
+   */
+  apiKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Model catalogs come from the host catalog. Kept so an older settings document still parses.
+   */
+  imageModels?: string[]
+}
+
+/**
+ * One configured image channel (provider). Secrets never live here — the API
+ * key is stored at `channelSecrets.<channelId>` in the settings document so
+ * whole-array writes can never clobber keys the user did not re-enter.
+ */
+export interface ChannelConfig {
+  /** Legacy channel preset retained so older documents still parse. @deprecated Channel presets were removed. */
+  preset?: string
+  /** Legacy watermark switch retained so older documents still parse. @deprecated Channel watermark selection was removed. */
+  watermark?: boolean
+  /** Legacy reference-limit switch retained so older documents still parse. @deprecated The reference limit is owned by the host gateway. */
+  autoReferenceLimit?: boolean
+  /** Legacy account authentication choice retained so older documents still parse. @deprecated Only host gateway credentials are used. */
+  auth?: 'api-key' | 'subscription'
+  /** Legacy subscription identifier retained so older documents still parse. @deprecated Subscription accounts were removed. */
+  subscription?: string
+  /** Stable channel id. */
+  id: string
+  /** Display name shown in the list, the panel, and Agent guidance. */
+  name: string
+  /** OpenAI-compatible base URL, or the exact generation URL when apiUrlFull is true. */
+  apiUrl: string
+  /** Use apiUrl verbatim instead of appending /images/generations or /images/edits. */
+  apiUrlFull: boolean
+  /** Request protocol; 'auto' infers chat-completions from an exact chat URL. */
+  protocol?: ChannelProtocolPreference
+  /** The channel's model catalog (alias → upstream id). */
+  models: ModelMapping[]
+  /**
+   * The channel's video model catalog (alias → upstream id). Kept separate from
+   * `models` because video models speak the async submit/poll contract rather
+   * than the synchronous image one, so the two lists route differently. Absent
+   * on channels configured before video support: an absent list is empty.
+   */
+  videoModels?: ModelMapping[]
+  /** Music model catalog. Internal routing may use it for availability diagnostics; users never pick from it. */
+  musicModels?: ModelMapping[]
+}
+
+/** Stored preference: auto keeps old channels on images unless the URL is explicit. */
+export type ChannelProtocolPreference = 'auto' | ChannelProtocol
+
+/**
+ * One model mapping in a channel's catalog: the display alias the user, the
+ * panel, and the Agent see, and the upstream model id actually sent to the
+ * gateway. The alias defaults to the upstream id but can be renamed freely.
+ */
+export interface ModelMapping {
+  /** User-facing model name (defaults to the upstream id). */
+  alias: string
+  /** Upstream model id sent to the gateway. */
+  id: string
+}
+
+/** Transport protocol a channel uses to reach its gateway.
+ *  `images` is the OpenAI-compatible /images/generations + /images/edits pair;
+ *  `chat-completions` asks an image-capable chat model to answer with an image. */
+export type ChannelProtocol = 'images' | 'chat-completions'
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-imagegen-video -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-jobs-local -->
 <a id="deepseek-aidsh-jobs-local"></a>
 
@@ -6847,6 +7058,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-user-questions` | — | [`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-workflow-run` | — | [`packages/client/ui-workflow-run/src/index.ts`](../packages/client/ui-workflow-run/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-workspace` | — | [`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts) |
+| `@deepseek-ai/dsh-codex-pet` | `webServer` | [`packages/companion/codex-pet/src/index.ts`](../packages/companion/codex-pet/src/index.ts) |
 | `@deepseek-ai/dsh-command-compact` | `commands` · `compaction` | [`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts) |
 | `@deepseek-ai/dsh-command-feedback` | `commands` | [`packages/feedback/command-feedback/src/index.ts`](../packages/feedback/command-feedback/src/index.ts) |
 | `@deepseek-ai/dsh-command-goal` | `commands` · `goals` | [`packages/goal/command-goal/src/index.ts`](../packages/goal/command-goal/src/index.ts) |

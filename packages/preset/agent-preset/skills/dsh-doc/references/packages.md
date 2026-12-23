@@ -160,6 +160,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-compaction-image-offload` | no | Durable image offload for image-capable routes: replace over-budget request images with placeholders and retry |
 | `@deepseek-ai/dsh-compaction-tool-result-pruner` | yes | Replay-safe model-free head/middle/tail pruning for tool-result surface nodes |
 
+## companion
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-codex-pet` | no | DSH Codex Pet — 为 DeepSeek Harness 提供宠物陪伴、多任务提醒与交互，以及 Skill 自定义宠物 · A pet companion with multi-task notifications, interactions, and Skill-based custom pets for DeepSeek Harness |
+
 ## computer-use
 
 | Package | Config | Description |
@@ -212,6 +218,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-tool-registry-native` | yes | Native tool registry plugin |
 | `@deepseek-ai/dsh-tool-registry-ptc` | yes | PTC program execution, tool bindings, and generated SDK prompts |
 | `@deepseek-ai/dsh-tools` | no | Tool registry and execution pipeline for the DeepSeek Harness |
+
+## creative
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-imagegen-video` | yes | 蒜狸小助手的图像、视频、音乐与语音创作工作台：文生图、图生图、文生视频、写歌、配音、无限画布、画廊与模板库。 |
 
 ## credentials
 
