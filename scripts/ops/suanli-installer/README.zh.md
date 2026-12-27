@@ -32,7 +32,8 @@ User --> EdgeOne edge --(hit)--> cached response
 ```
 
 - `sync.py`：每十五分钟读取已发布的 `latest.json`，包括 `size` 和 `sha256`。未变更的文件不下载；变更文件使用六路并发 HTTP Range 下载，校验后原子替换，再从 `<target>/latest/<stable>` 硬链接到版本文件：两个名称共用一份内容。
-- `sync.py` OBS 镜像：使用 S3 API 列出 R2 的 `versions/` 目录，把完全相同的版本目录、blockmap、浮动副本、feed 和 `latest.json` 上传到 OBS。OBS 保留的版本数量与 R2 一致：R2 有三代，OBS 就保留三代；R2 有两代，OBS 就保留两代。R2 已不存在的版本目录会从 OBS 删除。
+- `sync.py` OBS 镜像：读取每个目标的公开 `versions.json` 清单，把清单中的版本目录、blockmap、浮动副本、feed 和 `latest.json` 上传到 OBS。OBS 保留的版本数量与 R2 一致：R2 有三代，OBS 就保留三代；R2 有两代，OBS 就保留两代。R2 已不存在的版本目录会从 OBS 删除。
+- 每次运行会清理缓存目录下未完成的 `.part`/`.new` 下载文件，以及 `/tmp` 下遗留的 `suanli-obs-*` 临时文件或目录，避免中断的运行累积占用磁盘。
 - `serve.py`：只监听回环地址，支持 GET/HEAD 和 Range。`/versions/` 缓存一年且不可变，`/latest/` 缓存五分钟。请求必须携带 `X-Origin-Token`。缺失文件代理到 R2，因此发布与同步间隔内只会慢一次，不会返回 404。
 - `publish` 之后，发布工作流向 `https://<origin-host>/suanli-assistant/__sync` 发起 POST。`suanli-installer-sync.path` 立即启动同步，无需等待十五分钟定时器。
 

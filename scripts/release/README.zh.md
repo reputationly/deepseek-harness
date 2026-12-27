@@ -118,7 +118,7 @@ R2 上传通过 `curl --aws-sigv4` 使用 Cloudflare R2 的 S3 兼容接口；OB
 
 ## 华为 OBS 镜像
 
-生产环境的 OBS 镜像由国内源站主机上的 `scripts/ops/suanli-installer/sync.py` 维护，不由这个发布工作流上传。它列出 R2 的 `versions/` 目录，让 OBS 保留与其完全相同的版本集合。因此 R2 的保留数量也控制 OBS：R2 保留三代，OBS 就保留三代；R2 保留两代，OBS 就保留两代。镜像会上传对应的安装包、blockmap、feed、`latest.json` 索引和稳定下载副本，并把元数据 URL 重写到 `https://download.obs.cn-central-221.ovaijisuan.com`。默认桶是 `https://obs.cn-central-221.ovaijisuan.com` 上的 `download`。
+生产环境的 OBS 镜像由国内源站主机上的 `scripts/ops/suanli-installer/sync.py` 维护，不由这个发布工作流上传。它读取每个目标公开的 `versions.json` 清单，让 OBS 保留与其完全相同的版本集合。因此 R2 的保留数量也控制 OBS：R2 保留三代，OBS 就保留三代；R2 保留两代，OBS 就保留两代。镜像会上传对应的安装包、blockmap、feed、`latest.json` 索引和稳定下载副本，并把元数据 URL 重写到 `https://download.obs.cn-central-221.ovaijisuan.com`。默认桶是 `https://obs.cn-central-221.ovaijisuan.com` 上的 `download`。
 
 该主机从 `/etc/suanli/obs.env` 读取 `OBS_ACCESS_KEY_ID` 和 `OBS_SECRET_ACCESS_KEY`，可选覆盖项为 `OBS_ENDPOINT`、`OBS_BUCKET`、`OBS_PUBLIC_BASE` 和 `OBS_OBJECT_ACL`。同步任务读取每个目标公开的 `versions.json` 清单来获知 R2 保留的版本集合，因此不需要 R2 凭据。部署和验收命令见[国内源站说明](../ops/suanli-installer/README.zh.md)。
 

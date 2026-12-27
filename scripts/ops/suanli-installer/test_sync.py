@@ -1,5 +1,6 @@
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -67,6 +68,33 @@ class RetainedVersionManifestTests(unittest.TestCase):
         with mock.patch.object(installer_sync, "http_text", return_value=body):
             with self.assertRaises(ValueError):
                 installer_sync.read_manifest("win32-x64")
+
+
+class CleanupTests(unittest.TestCase):
+    def test_removes_partial_cache_files_recursively(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root, "win32-x64", "versions", "1.0.0")
+            directory.mkdir(parents=True)
+            (directory / "installer.exe.part0").write_text("partial")
+            (directory / "installer.exe.new").write_text("partial")
+            (directory / "installer.exe").write_text("complete")
+            installer_sync.cleanup_partial_files(root)
+            self.assertFalse((directory / "installer.exe.part0").exists())
+            self.assertFalse((directory / "installer.exe.new").exists())
+            self.assertTrue((directory / "installer.exe").exists())
+
+    def test_removes_stale_obs_temp_entries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "suanli-obs-old").mkdir()
+            (Path(directory) / "suanli-obs-old" / "part").write_text("partial")
+            (Path(directory) / "suanli-obs-meta-old.tmp").write_text("partial")
+            keep = Path(directory) / "unrelated"
+            keep.write_text("keep")
+            with mock.patch.object(installer_sync.tempfile, "gettempdir", return_value=directory):
+                installer_sync.cleanup_obs_temp_files()
+            self.assertFalse((Path(directory) / "suanli-obs-old").exists())
+            self.assertFalse((Path(directory) / "suanli-obs-meta-old.tmp").exists())
+            self.assertTrue(keep.exists())
 
 
 class ObsMirrorTests(unittest.TestCase):

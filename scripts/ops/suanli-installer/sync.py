@@ -726,6 +726,7 @@ def sync_obs():
     if settings is None:
         print("OBS mirror not configured; skipping", flush=True)
         return
+    cleanup_obs_temp_files()
     state = load_obs_state()
     changed = False
     with tempfile.TemporaryDirectory(prefix="suanli-obs-") as temp_root:
@@ -747,6 +748,43 @@ def sync_obs():
         save_obs_state(state)
 
 
+def cleanup_partial_files(root):
+    """Remove incomplete downloads left anywhere below the cache root."""
+    for current, _, files in os.walk(root):
+        for name in files:
+            if ".part" not in name and not name.endswith(".new"):
+                continue
+            path = os.path.join(current, name)
+            try:
+                os.unlink(path)
+                print("removed partial %s" % os.path.relpath(path, root), flush=True)
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                sys.stderr.write("could not remove partial %s: %s\n" % (path, error))
+
+
+def cleanup_obs_temp_files():
+    """Remove OBS temporary downloads left by an interrupted run."""
+    directory = tempfile.gettempdir()
+    root = os.path.realpath(ROOT)
+    for name in os.listdir(directory):
+        if not name.startswith("suanli-obs-"):
+            continue
+        path = os.path.join(directory, name)
+        if os.path.realpath(path) == root:
+            continue
+        try:
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(path)
+            else:
+                os.unlink(path)
+        except FileNotFoundError:
+            pass
+        except OSError as error:
+            sys.stderr.write("could not remove OBS temp %s: %s\n" % (path, error))
+
+
 def main():
     os.makedirs(ROOT, exist_ok=True)
     lock = open(LOCK, "w")
@@ -756,9 +794,7 @@ def main():
         print("already running", flush=True)
         return
 
-    for name in os.listdir(ROOT):
-        if ".part" in name or name.endswith(".new"):
-            os.unlink(os.path.join(ROOT, name))
+    cleanup_partial_files(ROOT)
 
     wanted = current_files()
     if not wanted:

@@ -32,7 +32,8 @@ User --> EdgeOne edge --(hit)--> cached response
 ```
 
 - `sync.py`: reads published `latest.json`, including `size` and `sha256`, every fifteen minutes. Unchanged files are not downloaded. Changed files use six concurrent HTTP Range requests, are verified and atomically replaced, then hard-linked from `<target>/latest/<stable>` to the versioned file: two names share one set of bytes.
-- `sync.py` OBS mirror: lists R2's `versions/` directories with the S3 API and uploads exactly those version directories, blockmaps, floating copies, feeds and `latest.json` to OBS. OBS keeps the same number of versions as R2: if R2 has three generations, OBS keeps three; if R2 has two, OBS keeps two. Version directories that R2 no longer has are removed from OBS.
+- `sync.py` OBS mirror: reads each target's public `versions.json` manifest and uploads exactly those version directories, blockmaps, floating copies, feeds and `latest.json` to OBS. OBS keeps the same number of versions as R2: if R2 has three generations, OBS keeps three; if R2 has two, OBS keeps two. Version directories that R2 no longer has are removed from OBS.
+- Each run removes incomplete `.part`/`.new` downloads under the cache root and stale `suanli-obs-*` temporary files or directories under `/tmp`, so interrupted runs do not accumulate disk usage.
 - `serve.py`: listens only on loopback and supports GET/HEAD and Range. `/versions/` receives one-year immutable caching; `/latest/` receives five minutes. Requests require `X-Origin-Token`. Missing files proxy to R2, so the interval between publication and synchronization is slow once rather than returning 404.
 - After `publish`, the release workflow POSTs to `https://<origin-host>/suanli-assistant/__sync`. `suanli-installer-sync.path` starts synchronization immediately instead of waiting for the fifteen-minute timer.
 
