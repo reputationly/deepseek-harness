@@ -124,7 +124,7 @@ The host loads `OBS_ACCESS_KEY_ID` and `OBS_SECRET_ACCESS_KEY` from `/etc/suanli
 
 `aurora-publish.mjs` still accepts `--storage obs` or `--storage both` for manual one-off publication from a local artifact directory. The release workflow uses only R2 because direct GitHub runner uploads to OBS are too slow.
 
-R2 remains the origin embedded in packaged clients. Switching client updates to OBS requires changing `DSH_BRAND_UPDATE_BASE` and the packaged release settings.
+Packaged clients check for updates on OBS: the release workflow sets `DSH_BRAND_UPDATE_BASE` to `https://download.obs.cn-central-221.ovaijisuan.com`, so new unsigned builds embed the OBS public origin in `app-update.yml`. R2 remains the publication source, and existing installations keep the origin embedded in their build until they install a new version. The domestic-origin sync task refreshes the OBS feed every fifteen minutes, so a new release can take that long to appear there.
 
 <a id="after-publishing-refresh-pointers"></a>
 
@@ -157,7 +157,7 @@ The package contains `Contents/Resources/app-update.yml`, or `resources/app-upda
 
 ```yaml
 provider: generic
-url: https://download.ovaijisuan.com/suanli-assistant/darwin-arm64
+url: https://download.obs.cn-central-221.ovaijisuan.com/suanli-assistant/darwin-arm64
 channel: nightly
 ```
 

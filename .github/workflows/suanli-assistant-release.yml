@@ -113,8 +113,9 @@ jobs:
         if: startsWith(matrix.target, 'win-')
         shell: pwsh
         run: |
-          # Unsigned Windows builds still read the release settings file; it also carries the update
-          # origin the installed application later polls.
+          # Unsigned Windows builds still read the release settings file for the mandatory-update
+          # policy and test auto-update settings. The installed application's updater feed origin
+          # comes from DSH_BRAND_UPDATE_BASE on the build step below.
           @"
           DSH_DESKTOP_APP_ID=com.ovaijisuan.jianli.office
           DSH_DESKTOP_AUTO_UPDATE_ENV=test
@@ -125,8 +126,8 @@ jobs:
           "@ | Out-File -FilePath apps/desktop/.env.windows -Encoding utf8
       - name: Build the installer
         env:
-          # The installed application polls this origin; unsigned builds carry no other update config.
-          DSH_BRAND_UPDATE_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+          # The installed application polls the OBS public origin; unsigned builds carry no other update config.
+          DSH_BRAND_UPDATE_BASE: https://download.obs.cn-central-221.ovaijisuan.com
           DSH_OFFICE_SMOKE_DIAGNOSTICS_DIR: ${{ runner.temp }}/office-smoke-diagnostics
         run: pnpm --dir apps/desktop run ${{ matrix.script }} -- --build-version "${{ needs.prepare.outputs.version }}"
       # Every run saves its own entry, even when packaging fails, so a retry reuses whatever already

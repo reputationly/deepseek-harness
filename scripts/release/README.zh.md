@@ -124,7 +124,7 @@ R2 上传通过 `curl --aws-sigv4` 使用 Cloudflare R2 的 S3 兼容接口；OB
 
 `aurora-publish.mjs` 仍支持 `--storage obs` 或 `--storage both`，用于从本地产物目录执行一次性手动发布。发布工作流只使用 R2，因为从 GitHub Runner 直接上传到 OBS 太慢。
 
-安装包内的客户端仍以 R2 作为更新源。把客户端更新切换到 OBS 需要修改 `DSH_BRAND_UPDATE_BASE` 和打包时的发布配置。
+打包后的客户端从 OBS 检查更新：发布工作流将 `DSH_BRAND_UPDATE_BASE` 设为 `https://download.obs.cn-central-221.ovaijisuan.com`，因此新的未签名构建会在 `app-update.yml` 中写入 OBS 公开源站。R2 仍是发布源；已安装的旧版本会继续使用其构建中写入的源站，直到安装新版本。国内源站的同步任务每十五分钟刷新一次 OBS feed，因此新版本在该域名上最多可能延迟十五分钟出现。
 
 <a id="after-publishing-refresh-pointers"></a>
 
@@ -157,7 +157,7 @@ node scripts/release/eo-cache.mjs --index artifacts/win32-x64-latest.json --dry-
 
 ```yaml
 provider: generic
-url: https://download.ovaijisuan.com/suanli-assistant/darwin-arm64
+url: https://download.obs.cn-central-221.ovaijisuan.com/suanli-assistant/darwin-arm64
 channel: nightly
 ```
 

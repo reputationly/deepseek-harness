@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 import { obsAuthorization, obsStringToSign, obsUrl, resolveObsConfig } from './obs.mjs'
+
+const OBS_PUBLIC_ORIGIN = 'https://download.obs.cn-central-221.ovaijisuan.com'
 
 describe('OBS request signing', () => {
   it('signs the method, resource, and canonical x-obs headers in order', () => {
@@ -90,5 +95,15 @@ describe('OBS mirror configuration', () => {
     [{ OBS_ACCESS_KEY_ID: 'test-ak', OBS_SECRET_ACCESS_KEY: 'test-sk', OBS_ENDPOINT: 'http://obs.example.test' }, 'must use https'],
   ])('rejects an incomplete or unsafe configuration', (env, message) => {
     expect(() => resolveObsConfig(env)).toThrow(message)
+  })
+})
+
+describe('client update origin', () => {
+  it('embeds the OBS public origin in builds from the release workflow', () => {
+    const workflow = yaml.load(readFileSync(resolve(import.meta.dirname, '../../.github/workflows/suanli-assistant-release.yml'), 'utf8')) as {
+      jobs: { build: { steps: Array<{ name?: string; env?: Record<string, string> }> } }
+    }
+    const step = workflow.jobs.build.steps.find(step => step.name === 'Build the installer')
+    expect(step?.env?.DSH_BRAND_UPDATE_BASE).toBe(OBS_PUBLIC_ORIGIN)
   })
 })
