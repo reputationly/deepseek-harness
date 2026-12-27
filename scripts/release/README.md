@@ -157,7 +157,7 @@ The package contains `Contents/Resources/app-update.yml`, or `resources/app-upda
 
 ```yaml
 provider: generic
-url: https://aijisuan.kdns.fr/suanli-assistant/darwin-arm64
+url: https://download.ovaijisuan.com/suanli-assistant/darwin-arm64
 channel: nightly
 ```
 
