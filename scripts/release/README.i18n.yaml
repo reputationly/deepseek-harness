@@ -6,26 +6,29 @@
   en: 388cc390d5b3cecf
   zh: acf6a85294cfed8a
 /suanli-assistant-releases-and-updates/summary:
-  en: 8f3690ad582f1515
-  zh: 85fdb02762e5d386
+  en: 137e632d5ac92814
+  zh: 44600d15cec3f4d1
 /suanli-assistant-releases-and-updates/table-of-contents:
-  en: db59d900ad9636b5
-  zh: 114b94f0da84e46e
+  en: 12d55ab2d1b2bbe4
+  zh: d273198124f94840
 /suanli-assistant-releases-and-updates/version-numbering:
   en: e96bbd94dc290ea0
   zh: 8eec32f0f9608bce
 /suanli-assistant-releases-and-updates/publishing:
-  en: 2d0f7710ba110eb1
-  zh: c118b307841cfada
+  en: 25c8b1351b3c064a
+  zh: 3fe3ddebdebba16f
 /suanli-assistant-releases-and-updates/bucket-layout:
-  en: cbee235b7c49a884
-  zh: 55c9a6257de81685
+  en: 7c23c6b91e0d03d2
+  zh: 05e488b79da9d88e
 /suanli-assistant-releases-and-updates/bucket-layout/three-entry-points:
   en: 714f613439a6d704
   zh: 6412ea13c21431a6
 /suanli-assistant-releases-and-updates/bucket-layout/cache-headers:
-  en: 770e3aaac5e47507
-  zh: 060abb2dc22e284c
+  en: e2c864d97b51de89
+  zh: 436c27a1d52ef29f
+/suanli-assistant-releases-and-updates/huawei-obs-mirror:
+  en: fd61e6f6ebae4386
+  zh: 30a77d0dd95847ed
 /suanli-assistant-releases-and-updates/after-publishing-refresh-pointers:
   en: 660661879cae789e
   zh: f13f359377e4d474

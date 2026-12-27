@@ -174,8 +174,15 @@ jobs:
       R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      OBS_ACCESS_KEY_ID: ${{ secrets.OBS_ACCESS_KEY_ID }}
+      OBS_SECRET_ACCESS_KEY: ${{ secrets.OBS_SECRET_ACCESS_KEY }}
+      OBS_ENDPOINT: ${{ secrets.OBS_ENDPOINT }}
+      OBS_BUCKET: ${{ secrets.OBS_BUCKET }}
+      OBS_PUBLIC_BASE: ${{ secrets.OBS_PUBLIC_BASE }}
+      OBS_OBJECT_ACL: ${{ secrets.OBS_OBJECT_ACL }}
       # `secrets` cannot be read from a step-level `if`, so resolve the switch once for the job.
       EO_ENABLED: ${{ secrets.EO_SECRET_ID != '' }}
+      OBS_ENABLED: ${{ secrets.OBS_ACCESS_KEY_ID != '' || secrets.OBS_SECRET_ACCESS_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -190,9 +197,20 @@ jobs:
         # download would collapse into one feed for two architectures.
         run: |
           for dir in artifacts/installer-*/; do
-            node scripts/release/aurora-publish.mjs --artifacts "$dir" --version "${{ needs.prepare.outputs.version }}" --keep "${{ inputs.keep }}"
+            node scripts/release/aurora-publish.mjs --artifacts "$dir" --version "${{ needs.prepare.outputs.version }}" --keep "${{ inputs.keep }}" --storage r2
             cp "$dir"*-latest.json artifacts/
           done
+      # Keep the mirror separate from the primary step: a failed OBS upload must not undo a complete
+      # R2 release, and a retry can republish both without changing object filenames.
+      - name: Mirror every target to Huawei OBS
+        if: env.OBS_ENABLED == 'true'
+        run: |
+          for dir in artifacts/installer-*/; do
+            node scripts/release/aurora-publish.mjs --artifacts "$dir" --version "${{ needs.prepare.outputs.version }}" --keep "${{ inputs.keep }}" --storage obs
+          done
+      - name: Report missing OBS mirror
+        if: env.OBS_ENABLED != 'true'
+        run: echo "::warning::OBS mirror credentials are not configured; only R2 was published."
       # Artifacts are live at this point; a CDN hiccup must not mark the release failed, but it must
       # be visible: the run shows the warning and the log carries the reason. Only the pointers are
       # refreshed: the free plan's pre-warm quota is zero, so CreatePrefetchTask would always fail.
@@ -224,21 +242,30 @@ jobs:
       - name: Verify the published pointers
         run: |
           version="${{ needs.prepare.outputs.version }}"
-          for target in darwin-arm64:nightly-mac.yml darwin-x64:nightly-mac.yml win32-x64:nightly.yml win32-arm64:nightly.yml linux-x64:nightly-linux.yml; do
-            dir="${target%%:*}"; feed="${target##*:}"
-            # The bucket is read through a CDN: a pointer published seconds ago can still answer
-            # with the previous release until its own short lifetime runs out.
-            for attempt in 1 2 3 4 5 6; do
-              body="$(curl -fsS "$R2_PUBLIC_BASE/suanli-assistant/$dir/$feed" || true)"
-              echo "$body" | grep -q "version: $version" && break
-              sleep 15
-            done
-            echo "$body"
-            echo "$body" | grep -q "version: $version" || { echo "::error::feed $dir/$feed does not name $version"; exit 1; }
+          verify_base() {
+            base="$1"; label="$2"
+            for target in darwin-arm64:nightly-mac.yml darwin-x64:nightly-mac.yml win32-x64:nightly.yml win32-arm64:nightly.yml linux-x64:nightly-linux.yml; do
+              dir="${target%%:*}"; feed="${target##*:}"
+              # The bucket is read through a CDN: a pointer published seconds ago can still answer
+              # with the previous release until its own short lifetime runs out.
+              for _ in 1 2 3 4 5 6; do
+                body="$(curl -fsS "$base/suanli-assistant/$dir/$feed" || true)"
+                echo "$body" | grep -q "version: $version" && break
+                sleep 15
+              done
+              echo "$body"
+              echo "$body" | grep -q "version: $version" || { echo "::error::$label feed $dir/$feed does not name $version"; exit 1; }
+              echo "$body" | grep -q "$base/suanli-assistant/$dir/versions/$version/" || { echo "::error::$label feed $dir/$feed does not link the $base version directory"; exit 1; }
 
-            index="$(curl -fsS "$R2_PUBLIC_BASE/suanli-assistant/$dir/latest.json" || true)"
-            echo "$index"
-            echo "$index" | grep -q "\"version\": \"$version\"" || { echo "::error::$dir/latest.json does not name $version"; exit 1; }
-            echo "$index" | grep -q "/versions/$version/" || { echo "::error::$dir/latest.json does not link the version directory"; exit 1; }
-            echo "::notice::$R2_PUBLIC_BASE/suanli-assistant/$dir/latest.json"
-          done
+              index="$(curl -fsS "$base/suanli-assistant/$dir/latest.json" || true)"
+              echo "$index"
+              echo "$index" | grep -q "\"version\": \"$version\"" || { echo "::error::$label $dir/latest.json does not name $version"; exit 1; }
+              echo "$index" | grep -q "$base/suanli-assistant/$dir/versions/$version/" || { echo "::error::$label $dir/latest.json does not link the $base version directory"; exit 1; }
+              echo "::notice::$base/suanli-assistant/$dir/latest.json"
+            done
+          }
+          verify_base "$R2_PUBLIC_BASE" R2
+          if [ "$OBS_ENABLED" = "true" ]; then
+            obs_base="$(node --input-type=module -e 'import { resolveObsConfig } from "./scripts/release/obs.mjs"; const config = resolveObsConfig(); if (config === undefined) process.exit(1); process.stdout.write(config.publicBase)')"
+            verify_base "$obs_base" OBS
+          fi

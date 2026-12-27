@@ -6,7 +6,7 @@
 
 ## 摘要
 
-使用这些脚本发布各平台安装包，保持更新入口一致，并配置客户端更新。
+使用这些脚本把各平台安装包发布到 Cloudflare R2 及其华为 OBS 镜像，保持更新入口一致，并配置客户端更新。
 
 <a id="table-of-contents"></a>
 
@@ -17,6 +17,7 @@
 - [存储桶布局](#bucket-layout)
 - [三类入口](#three-entry-points)
 - [缓存头](#cache-headers)
+- [华为 OBS 镜像](#huawei-obs-mirror)
 - [发布后刷新入口](#after-publishing-refresh-pointers)
 - [客户端发现更新](#client-update-discovery)
 - [未签名安装包限制](#unsigned-package-limitations)
@@ -49,7 +50,7 @@
 | `version` | 留空则自动生成 |
 | `keep` | 每个平台保留的版本目录数，默认 2 |
 
-流程为 `prepare → build(matrix) → publish`：先计算一个版本号，各平台打包并上传构建产物，全部成功后才在 `publish` 中上传安装包、更新入口并清理旧版本。构建矩阵包含 macOS arm64、macOS x64、Windows x64、Windows ARM64 与 Linux x64。
+流程为 `prepare → build(matrix) → publish`：先计算一个版本号，各平台打包并上传构建产物，全部成功后才在 `publish` 中上传安装包、更新入口并清理旧版本。构建矩阵包含 macOS arm64、macOS x64、Windows x64、Windows ARM64 与 Linux x64。`publish` 先写入 R2，配置 OBS 凭据后再把同一版本镜像到 OBS。
 
 任一平台失败时，所有平台都不发布。若入口指向缺失的平台产物，客户端更新会返回 404。
 
@@ -80,6 +81,8 @@ suanli-assistant/
     versions/<version>/...
 ```
 
+R2 与 OBS 镜像使用相同的对象键布局。两个存储各自的 feed 和 `latest.json` 链接到自己的公开源站，因此从 OBS 下载时链接仍位于 OBS 域名下。
+
 - 新增版本目录时保留已有版本。重复发布同一个版本会覆盖它，发布前须检查版本号。
 - 每个目标保留最近 `keep` 个目录；清理时排除当前正在发布的版本。
 - 在 `latest/` 下保留一份固定文件名的副本并原位替换。不要再增加带版本号的重复副本：没有链接使用它，却会使存储、CDN 缓存和预取用量翻倍。
@@ -108,7 +111,31 @@ CDN 也需要匹配配置：
 - `nightly.yml`、`nightly-mac.yml`、`nightly-linux.yml` 和 `latest.json`：不缓存或最多缓存 60 秒。长时间缓存这些入口会阻止客户端发现更新。
 - 开启分片回源。关闭预刷新和智能压缩；安装包本身已经压缩。
 
-上传通过 `curl --aws-sigv4` 使用 Cloudflare R2 的 S3 兼容接口，无需 AWS CLI。
+R2 上传通过 `curl --aws-sigv4` 使用 Cloudflare R2 的 S3 兼容接口；OBS 上传使用其原生的 `Authorization: OBS` 签名。两者都无需 AWS CLI 或 SDK。
+
+<a id="huawei-obs-mirror"></a>
+
+## 华为 OBS 镜像
+
+OBS 镜像默认使用 `https://obs.cn-central-221.ovaijisuan.com` 上的 `download` 桶，公开访问域为 `https://download.obs.cn-central-221.ovaijisuan.com`。它的 `nightly*.yml` feed、`latest.json` 索引和安装包都使用 OBS 公开源站。
+
+在仓库配置这些 secrets 以启用镜像：
+
+| Secret | 含义 |
+|---|---|
+| `OBS_ACCESS_KEY_ID` / `OBS_SECRET_ACCESS_KEY` | 对 `suanli-assistant/` 下对象拥有上传、列举和删除权限的 OBS AK/SK；两者都必须配置 |
+| `OBS_ENDPOINT` | 可选区域终端节点；默认使用上面的终端节点 |
+| `OBS_BUCKET` | 可选桶名；默认为 `download` |
+| `OBS_PUBLIC_BASE` | 可选公开源站；默认为 `https://<桶名>.<终端节点主机名>` |
+| `OBS_OBJECT_ACL` | 可选对象 ACL：`public-read`（默认）、`private`，或 `none` 表示不发送该头 |
+
+两个凭据都未配置时，发布任务会打印警告，仅发布到 R2。只配置其中一个凭据会让 OBS 步骤失败。
+
+上传会设置与 R2 相同的 `Cache-Control` 和 `Content-Disposition` 元数据。默认的 `public-read` ACL 让对象可通过公开源站读取；如果桶策略已经授予公开读权限，可设置 `OBS_OBJECT_ACL=none`。
+
+OBS 镜像在 R2 之后作为独立步骤运行，因此 OBS 失败不会中断已经完成的 R2 发布；但在镜像完成前，整次运行仍会失败。安装包内的客户端仍以 R2 作为更新源。把客户端更新切换到 OBS 需要修改 `DSH_BRAND_UPDATE_BASE` 和打包时的发布配置。
+
+`aurora-publish.mjs` 默认使用 `--storage r2`。可用 `--storage obs` 只发布镜像，或用 `--storage both` 在一次调用中发布到两边。
 
 <a id="after-publishing-refresh-pointers"></a>
 

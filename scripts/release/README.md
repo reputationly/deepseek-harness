@@ -6,7 +6,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use these scripts to publish platform packages, keep update pointers consistent and configure client updates.
+Use these scripts to publish platform packages to Cloudflare R2 and its Huawei OBS mirror, keep update pointers consistent and configure client updates.
 
 <a id="table-of-contents"></a>
 
@@ -17,6 +17,7 @@ Use these scripts to publish platform packages, keep update pointers consistent 
 - [Bucket layout](#bucket-layout)
 - [Three entry points](#three-entry-points)
 - [Cache headers](#cache-headers)
+- [Huawei OBS mirror](#huawei-obs-mirror)
 - [After publishing: refresh pointers](#after-publishing-refresh-pointers)
 - [Client update discovery](#client-update-discovery)
 - [Unsigned-package limitations](#unsigned-package-limitations)
@@ -49,7 +50,7 @@ Manually trigger `.github/workflows/suanli-assistant-release.yml` with these inp
 | `version` | Leave empty to generate automatically |
 | `keep` | Version directories retained per platform; default 2 |
 
-The flow is `prepare → build(matrix) → publish`: calculate one version; package and upload an artifact per platform; then upload packages, update pointers and clean up in `publish` after every platform succeeds. The matrix builds macOS arm64 and x64, Windows x64 and ARM64, and Linux x64.
+The flow is `prepare → build(matrix) → publish`: calculate one version; package and upload an artifact per platform; then upload packages, update pointers and clean up in `publish` after every platform succeeds. The matrix builds macOS arm64 and x64, Windows x64 and ARM64, and Linux x64. `publish` writes R2 first and then mirrors the same version to OBS when OBS credentials are configured.
 
 If a platform fails, no platform is published. Advancing a pointer to a missing platform artifact would make client updates return 404.
 
@@ -80,6 +81,8 @@ suanli-assistant/
     versions/<version>/...
 ```
 
+R2 and the OBS mirror use the same key layout. Each store's feed and `latest.json` link to that store's public origin, so OBS downloads stay on the OBS domain.
+
 - Add version directories without changing existing versions. Republishing the same version overwrites it, so check the version before publishing.
 - Retain the latest `keep` directories per target and exclude the version currently being published from cleanup.
 - Keep one fixed-name copy under `latest/`, replaced in place. Do not add a version-named duplicate: it doubles storage, CDN caching and prefetch usage without any link using it.
@@ -108,7 +111,31 @@ Configure the CDN consistently:
 - `nightly.yml`, `nightly-mac.yml`, `nightly-linux.yml` and `latest.json`: no caching or at most 60 seconds. Long caching of these pointers prevents clients from discovering updates.
 - Enable range-based origin fetching. Disable pre-refresh and smart compression; packages are already compressed.
 
-Uploads use Cloudflare R2's S3-compatible interface with `curl --aws-sigv4`; AWS CLI is not required.
+R2 uploads use Cloudflare R2's S3-compatible interface with `curl --aws-sigv4`; OBS uploads use its native `Authorization: OBS` signature. Neither requires AWS CLI or an SDK.
+
+<a id="huawei-obs-mirror"></a>
+
+## Huawei OBS mirror
+
+The OBS mirror defaults to bucket `download` at `https://obs.cn-central-221.ovaijisuan.com`, served from `https://download.obs.cn-central-221.ovaijisuan.com`. Its `nightly*.yml` feeds, `latest.json` indexes, and installers use the OBS public origin.
+
+Configure these repository secrets to enable the mirror:
+
+| Secret | Meaning |
+|---|---|
+| `OBS_ACCESS_KEY_ID` / `OBS_SECRET_ACCESS_KEY` | OBS AK/SK with permission to upload, list, and delete objects below `suanli-assistant/`; both are required |
+| `OBS_ENDPOINT` | Optional regional endpoint; defaults to the endpoint above |
+| `OBS_BUCKET` | Optional bucket; defaults to `download` |
+| `OBS_PUBLIC_BASE` | Optional public origin; defaults to `https://<bucket>.<endpoint host>` |
+| `OBS_OBJECT_ACL` | Optional object ACL: `public-read` (default), `private`, or `none` to omit the header |
+
+When both credentials are absent, the publish job prints a warning and publishes only to R2. Supplying only one credential fails the OBS step.
+
+Uploads set the same `Cache-Control` and `Content-Disposition` metadata as R2. The default `public-read` ACL makes objects readable through the public origin; set `OBS_OBJECT_ACL=none` when a bucket policy already grants public reads.
+
+The OBS mirror runs as a separate step after R2, so an OBS failure does not interrupt a completed R2 publication; the run still fails while the mirror is incomplete. R2 remains the origin embedded in packaged clients. Switching client updates to OBS requires changing `DSH_BRAND_UPDATE_BASE` and the packaged release settings.
+
+`aurora-publish.mjs` defaults to `--storage r2`. Use `--storage obs` to publish only the mirror or `--storage both` to publish to both from one invocation.
 
 <a id="after-publishing-refresh-pointers"></a>
 

@@ -1,5 +1,5 @@
 /**
- * Publish one completed Aurora build to the installer bucket.
+ * Publish one completed Aurora build to the installer bucket and its OBS mirror.
  *
  * Layout: every target keeps mutable pointers beside immutable version directories.
  *
@@ -32,9 +32,16 @@
  * being published. Rollback is republishing an older pointer, which only works while that directory
  * still exists — that is what the retention budget buys.
  *
+ * R2 is the primary destination. `--storage obs` writes the same layout to Huawei OBS,
+ * with feed and index URLs rewritten to the OBS public origin; `--storage both` publishes to
+ * both in that order. The release workflow runs R2 and OBS as separate steps so an OBS outage
+ * cannot hold back the primary pointers.
+ *
  *     R2_ACCOUNT_ID=… R2_BUCKET=… R2_PUBLIC_BASE=… \
  *     R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… \
  *     node scripts/release/aurora-publish.mjs --artifacts <dir> --version <version> [--keep 2]
+ *     OBS_ACCESS_KEY_ID=… OBS_SECRET_ACCESS_KEY=… \
+ *     node scripts/release/aurora-publish.mjs --artifacts <dir> --version <version> --storage obs
  *     node scripts/release/aurora-publish.mjs --artifacts <dir> --version <v> --dry-run
  */
 
@@ -43,6 +50,7 @@ import { createHash } from 'node:crypto'
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { createObsBackend, resolveObsConfig } from './obs.mjs'
 
 /**
  * Cloudflare R2 connection read from the environment.
@@ -229,7 +237,17 @@ function s3(method, path, options = {}) {
     ...(options.upload === undefined ? [] : ['--upload-file', options.upload]),
     `${options.endpoint}/${options.bucket}${path}${options.query ?? ''}`,
   ]
-  return execFileSync('curl', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  try {
+    return execFileSync('curl', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (error) {
+    if (error instanceof Error) {
+      const stderr = 'stderr' in error ? String(error.stderr).trim() : ''
+      const stdout = 'stdout' in error ? String(error.stdout).trim() : ''
+      const detail = [stderr, stdout].filter(line => line !== '').join('\n')
+      throw new Error(`aurora publish: ${method} ${path} failed${detail === '' ? '' : `: ${detail}`}`, { cause: error })
+    }
+    throw error
+  }
 }
 
 /** Content type for one artifact, so a browser or CDN does not guess. */
@@ -353,31 +371,93 @@ export function rewriteFeed(source, publicBase, namespace, target, version) {
 }
 
 /**
- * Publish one build.
- * @param options - parsed command line.
+ * Build the Cloudflare R2 backend.
+ * @returns upload, delete, and list operations for the primary bucket.
  */
-function publish(options) {
+function r2Backend() {
   const endpointUrl = endpoint()
   const bucket = required(CONNECTION.bucket)
   const publicBase = required(CONNECTION.publicBase).replace(/\/+$/u, '')
+  return {
+    name: 'R2',
+    publicBase,
+    /**
+     * Upload one object.
+     * @param key - object key.
+     * @param upload - local file path.
+     * @param contentType - response content type.
+     * @param headers - additional HTTP headers, including cache metadata.
+     */
+    put(key, upload, contentType, headers = []) {
+      s3('PUT', `/${key}`, { endpoint: endpointUrl, bucket, upload, contentType, headers })
+    },
+    /**
+     * Delete one object.
+     * @param key - object key.
+     */
+    delete(key) {
+      s3('DELETE', `/${key}`, { endpoint: endpointUrl, bucket })
+    },
+    /**
+     * List every object below one prefix.
+     * @param prefix - object key prefix.
+     * @returns the ListBucketResult XML.
+     */
+    list(prefix) {
+      return s3('GET', '', { endpoint: endpointUrl, bucket, query: `?list-type=2&prefix=${encodeURIComponent(prefix)}` })
+    },
+  }
+}
+
+/**
+ * Select the storage destinations requested by the command line.
+ * @param storage - `r2`, `obs`, or `both`.
+ * @returns storage backends in publication order.
+ */
+function selectedBackends(storage) {
+  if (storage === 'r2') return [r2Backend()]
+  const obsConfig = resolveObsConfig()
+  if (obsConfig === undefined) {
+    throw new Error(`aurora publish: --storage ${storage} requires OBS_ACCESS_KEY_ID and OBS_SECRET_ACCESS_KEY`)
+  }
+  const obs = createObsBackend(obsConfig)
+  return storage === 'obs' ? [obs] : [r2Backend(), obs]
+}
+
+/**
+ * Publish one build to the selected storage destinations.
+ * @param options - parsed command line.
+ */
+function publish(options) {
+  for (const backend of selectedBackends(options.storage)) publishToBackend(backend, options)
+}
+
+/**
+ * Publish one build to one storage backend.
+ * @param backend - upload, delete, and list operations for the destination.
+ * @param options - parsed command line.
+ */
+function publishToBackend(backend, options) {
+  const publicBase = backend.publicBase
   const { artifacts, version, namespace, keep, dryRun } = options
   const grouped = collect(artifacts)
   if (grouped.size === 0) throw new Error(`aurora publish: no installers in ${artifacts}`)
   const upload = (key, path, contentType, headers = []) => {
     if (dryRun) {
-      console.log(`  would upload ${key}${headers.length === 0 ? '' : ` [${headers[0]}]`}`)
+      console.log(`  ${backend.name} would upload ${key}${headers.length === 0 ? '' : ` [${headers[0]}]`}`)
       return
     }
-    s3('PUT', `/${key}`, { endpoint: endpointUrl, bucket, upload: path, contentType, headers })
-    console.log(`  uploaded ${key}`)
+    backend.put(key, path, contentType, headers)
+    console.log(`  ${backend.name} uploaded ${key}`)
   }
   for (const [target, entry] of grouped) {
     const { feed, files } = entry
-    console.log(`aurora publish: ${target}`)
+    console.log(`aurora publish: ${backend.name} ${target}`)
+    const uploaded = new Set()
     for (const file of files) {
       const path = join(artifacts, file)
       upload(objectKey(namespace, target, version, file), path, contentTypeOf(file), installerHeaders(CACHE_CONTROL.immutable, file))
-      entry.uploaded.add(file)
+      uploaded.add(file)
       // One stable name per installer, so a download page never has to know the current version.
       // Only the stable name is published: a second copy under the versioned name would double the
       // bytes, the CDN cache and the pre-warm quota for a URL nothing links to.
@@ -391,7 +471,7 @@ function publish(options) {
       // Unsigned builds stop at the installer; the updater still needs a feed (and a ZIP on macOS).
       writeFileSync(feedPath, synthesizeFeed({ artifacts, target, version, files }))
       for (const file of files) {
-        if (!entry.uploaded.has(file)) {
+        if (!uploaded.has(file)) {
           upload(objectKey(namespace, target, version, file), join(artifacts, file), contentTypeOf(file), installerHeaders(CACHE_CONTROL.immutable, file))
         }
       }
@@ -405,13 +485,13 @@ function publish(options) {
     const floatingKeep = new Set(
       files.filter(file => !file.endsWith('.blockmap')).map(file => latestName(namespace, target, file)),
     )
-    pruneFloating({ bucket, endpoint: endpointUrl, namespace, target, keep: floatingKeep, dryRun })
+    pruneFloating({ backend, namespace, target, keep: floatingKeep, dryRun })
     upload(`${namespace}/${target}/${feed}`, staged, 'text/yaml; charset=utf-8', [`cache-control: ${CACHE_CONTROL.pointer}`])
     // Last, so the index never names a build whose bytes are still on their way up.
     const stagedIndex = join(artifacts, `${target}-${INDEX_FILE}`)
     writeFileSync(stagedIndex, buildIndex({ namespace, publicBase, target, version, feed, files, artifacts }))
     upload(`${namespace}/${target}/${INDEX_FILE}`, stagedIndex, 'application/json; charset=utf-8', [`cache-control: ${CACHE_CONTROL.pointer}`])
-    prune({ bucket, endpoint: endpointUrl, namespace, target, keep, current: version, dryRun })
+    prune({ backend, namespace, target, keep, current: version, dryRun })
   }
 }
 
@@ -422,13 +502,13 @@ function publish(options) {
  * listed there that is not part of the current release is left over from an older layout and is
  * removed here.
  *
- * @param options - bucket connection, target, the current release's file names, and the dry-run flag.
+ * @param options - storage backend, target, the current release's file names, and the dry-run flag.
  */
-function pruneFloating({ bucket, endpoint, namespace, target, keep, dryRun }) {
+function pruneFloating({ backend, namespace, target, keep, dryRun }) {
   const prefix = `${namespace}/${target}/${LATEST_DIRECTORY}/`
   let listing
   try {
-    listing = s3('GET', '', { endpoint, bucket, query: `?list-type=2&prefix=${encodeURIComponent(prefix)}` })
+    listing = backend.list(prefix)
   } catch (error) {
     console.log(`  (could not list ${prefix}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)})`)
     return
@@ -438,24 +518,23 @@ function pruneFloating({ bucket, endpoint, namespace, target, keep, dryRun }) {
     .filter(key => !keep.has(key.slice(prefix.length)))
   for (const key of stale) {
     if (dryRun) {
-      console.log(`  would delete ${key}`)
+      console.log(`  ${backend.name} would delete ${key}`)
       continue
     }
-    s3('DELETE', `/${key}`, { endpoint, bucket })
-    console.log(`  deleted ${key}`)
+    backend.delete(key)
+    console.log(`  ${backend.name} deleted ${key}`)
   }
 }
 
 /**
  * Delete version directories beyond the retention budget.
- * @param options - bucket connection and retention inputs.
+ * @param options - storage backend and retention inputs.
  */
-function prune({ bucket, endpoint, namespace, target, keep, current, dryRun }) {
+function prune({ backend, namespace, target, keep, current, dryRun }) {
   const prefix = `${namespace}/${target}/versions/`
   let listing
   try {
-    // The bucket root takes no path segment; a trailing slash would list a `//` prefix.
-    listing = s3('GET', '', { endpoint, bucket, query: `?list-type=2&prefix=${encodeURIComponent(prefix)}` })
+    listing = backend.list(prefix)
   } catch (error) {
     // An unreadable listing must not fail the release, but it must not look like "no old versions".
     console.log(`  (could not list ${prefix}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)})`)
@@ -470,11 +549,11 @@ function prune({ bucket, endpoint, namespace, target, keep, current, dryRun }) {
   for (const version of doomed) {
     const stale = keys.filter(key => key.startsWith(`${prefix}${version}/`))
     if (dryRun) {
-      console.log(`  would delete ${String(stale.length)} object(s) under ${prefix}${version}/`)
+      console.log(`  ${backend.name} would delete ${String(stale.length)} object(s) under ${prefix}${version}/`)
       continue
     }
-    for (const key of stale) s3('DELETE', `/${key}`, { endpoint, bucket })
-    console.log(`  deleted ${prefix}${version}/ (${String(stale.length)} object(s))`)
+    for (const key of stale) backend.delete(key)
+    console.log(`  ${backend.name} deleted ${prefix}${version}/ (${String(stale.length)} object(s))`)
   }
 }
 
@@ -485,6 +564,7 @@ function main() {
       version: { type: 'string' },
       namespace: { type: 'string', default: DEFAULT_NAMESPACE },
       keep: { type: 'string', default: String(DEFAULT_KEEP) },
+      storage: { type: 'string', default: 'r2' },
       'dry-run': { type: 'boolean', default: false },
       'feed-only': { type: 'boolean', default: false },
     },
@@ -495,6 +575,9 @@ function main() {
   }
   const keep = Number(values.keep)
   if (!Number.isInteger(keep) || keep < 1) throw new Error('aurora publish: --keep must be a positive integer')
+  if (!['r2', 'obs', 'both'].includes(values.storage)) {
+    throw new Error('aurora publish: --storage must be r2, obs, or both')
+  }
   if (values['feed-only']) {
     // Runs on the build machine: only macOS can zip an application bundle faithfully, while the
     // publish step may run anywhere once the ZIP and feed exist.
@@ -512,6 +595,7 @@ function main() {
     version: values.version,
     namespace: values.namespace,
     keep,
+    storage: values.storage,
     dryRun: values['dry-run'],
   })
 }
