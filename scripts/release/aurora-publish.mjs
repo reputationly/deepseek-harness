@@ -5,6 +5,7 @@
  *
  *   suanli-assistant/darwin-arm64/nightly-mac.yml                          <- update pointer, rewritten per release
  *   suanli-assistant/darwin-arm64/latest.json                             <- version/size/hash of the current build
+ *   suanli-assistant/darwin-arm64/versions.json                           <- retained version directories and file sizes
  *   suanli-assistant/darwin-arm64/latest/<stable name>                    <- stable download URL, bytes float
  *   suanli-assistant/darwin-arm64/versions/<version>/<installer>          <- immutable, one directory per build
  *   suanli-assistant/darwin-x64/...                                       <- Intel Macs, same layout as darwin-arm64
@@ -34,8 +35,9 @@
  *
  * R2 is the primary destination. `--storage obs` writes the same layout to Huawei OBS,
  * with feed and index URLs rewritten to the OBS public origin; `--storage both` publishes to
- * both in that order. The release workflow runs R2 and OBS as separate steps so an OBS outage
- * cannot hold back the primary pointers.
+ * both in that order. Each target also publishes a public `versions.json` manifest listing the
+ * version directories retained after cleanup. The domestic origin sync task reads that manifest to
+ * mirror R2's version set without needing R2 credentials.
  *
  *     R2_ACCOUNT_ID=… R2_BUCKET=… R2_PUBLIC_BASE=… \
  *     R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… \
@@ -43,11 +45,13 @@
  *     OBS_ACCESS_KEY_ID=… OBS_SECRET_ACCESS_KEY=… \
  *     node scripts/release/aurora-publish.mjs --artifacts <dir> --version <version> --storage obs
  *     node scripts/release/aurora-publish.mjs --artifacts <dir> --version <v> --dry-run
+ *     node scripts/release/aurora-publish.mjs --write-manifests
  */
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createObsBackend, resolveObsConfig } from './obs.mjs'
@@ -371,6 +375,90 @@ export function rewriteFeed(source, publicBase, namespace, target, version) {
 }
 
 /**
+ * Compare two retained version files by name.
+ * @param left - first file.
+ * @param right - second file.
+ * @returns a negative, zero, or positive ordering result.
+ */
+function compareVersionFiles(left, right) {
+  if (left.name < right.name) return -1
+  if (left.name > right.name) return 1
+  return 0
+}
+
+/**
+ * Parse retained version directories from a bucket listing.
+ * @param xml - ListBucketResult XML.
+ * @param namespace - product namespace.
+ * @param target - target directory.
+ * @returns versions and their files, sorted by name.
+ */
+export function parseVersionListing(xml, namespace, target) {
+  if (/<IsTruncated>true<\/IsTruncated>/u.test(xml)) {
+    throw new Error(`aurora publish: version listing for ${target} is truncated`)
+  }
+  const prefix = `${namespace}/${target}/versions/`
+  const versions = new Map()
+  for (const match of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/gu)) {
+    const key = /<Key>([^<]+)<\/Key>/u.exec(match[1])?.[1]
+    const sizeText = /<Size>(\d+)<\/Size>/u.exec(match[1])?.[1]
+    if (key === undefined || sizeText === undefined) {
+      throw new Error(`aurora publish: incomplete version listing entry for ${target}`)
+    }
+    if (!key.startsWith(prefix)) continue
+    const rest = key.slice(prefix.length)
+    const slash = rest.indexOf('/')
+    if (slash <= 0) continue
+    const version = rest.slice(0, slash)
+    const name = rest.slice(slash + 1)
+    if (name === '') continue
+    const files = versions.get(version) ?? []
+    files.push({ name, size: Number(sizeText) })
+    versions.set(version, files)
+  }
+  return [...versions.keys()].sort().map(version => ({
+    version,
+    files: [...versions.get(version)].sort(compareVersionFiles),
+  }))
+}
+
+/**
+ * Build the public manifest describing the version directories retained in one bucket.
+ * @param options - target and retained versions.
+ * @returns the JSON manifest text.
+ */
+export function buildVersionManifest({ target, versions }) {
+  return `${JSON.stringify({
+    schema: 1,
+    target,
+    generatedAt: new Date().toISOString(),
+    versions,
+  }, null, 2)}\n`
+}
+
+/**
+ * Write one backend's public retained-version manifest after its cleanup has finished.
+ * @param options - backend, target, output directory, and dry-run flag.
+ */
+function writeVersionManifest({ backend, namespace, target, directory, dryRun }) {
+  const prefix = `${namespace}/${target}/versions/`
+  const versions = parseVersionListing(backend.list(prefix), namespace, target)
+  if (versions.length === 0) {
+    console.log(`  ${backend.name} ${target}: no retained versions; skipping manifest`)
+    return
+  }
+  const key = `${namespace}/${target}/versions.json`
+  if (dryRun) {
+    console.log(`  ${backend.name} would upload ${key}`)
+    return
+  }
+  const path = join(directory, `${target}-versions.json`)
+  writeFileSync(path, buildVersionManifest({ target, versions }))
+  backend.put(key, path, 'application/json; charset=utf-8', [`cache-control: ${CACHE_CONTROL.pointer}`])
+  console.log(`  ${backend.name} uploaded ${key}`)
+}
+
+/**
  * Build the Cloudflare R2 backend.
  * @returns upload, delete, and list operations for the primary bucket.
  */
@@ -433,6 +521,29 @@ function publish(options) {
 }
 
 /**
+ * Write retained-version manifests for every known target without publishing artifacts.
+ * @param options - namespace, storage selection, and dry-run flag.
+ */
+function publishManifests(options) {
+  const directory = mkdtempSync(join(tmpdir(), 'aurora-manifests-'))
+  try {
+    for (const backend of selectedBackends(options.storage)) {
+      for (const target of [...new Set(TARGETS.map(entry => entry.target))]) {
+        writeVersionManifest({
+          backend,
+          namespace: options.namespace,
+          target,
+          directory,
+          dryRun: options.dryRun,
+        })
+      }
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+}
+
+/**
  * Publish one build to one storage backend.
  * @param backend - upload, delete, and list operations for the destination.
  * @param options - parsed command line.
@@ -492,6 +603,7 @@ function publishToBackend(backend, options) {
     writeFileSync(stagedIndex, buildIndex({ namespace, publicBase, target, version, feed, files, artifacts }))
     upload(`${namespace}/${target}/${INDEX_FILE}`, stagedIndex, 'application/json; charset=utf-8', [`cache-control: ${CACHE_CONTROL.pointer}`])
     prune({ backend, namespace, target, keep, current: version, dryRun })
+    writeVersionManifest({ backend, namespace, target, directory: artifacts, dryRun })
   }
 }
 
@@ -567,16 +679,25 @@ function main() {
       storage: { type: 'string', default: 'r2' },
       'dry-run': { type: 'boolean', default: false },
       'feed-only': { type: 'boolean', default: false },
+      'write-manifests': { type: 'boolean', default: false },
     },
     allowPositionals: false,
   })
-  if (values.artifacts === undefined || values.version === undefined) {
-    throw new Error('aurora publish: --artifacts and --version are required')
-  }
   const keep = Number(values.keep)
   if (!Number.isInteger(keep) || keep < 1) throw new Error('aurora publish: --keep must be a positive integer')
   if (!['r2', 'obs', 'both'].includes(values.storage)) {
     throw new Error('aurora publish: --storage must be r2, obs, or both')
+  }
+  if (values['write-manifests']) {
+    publishManifests({
+      namespace: values.namespace,
+      storage: values.storage,
+      dryRun: values['dry-run'],
+    })
+    return
+  }
+  if (values.artifacts === undefined || values.version === undefined) {
+    throw new Error('aurora publish: --artifacts and --version are required unless --write-manifests is set')
   }
   if (values['feed-only']) {
     // Runs on the build machine: only macOS can zip an application bundle faithfully, while the

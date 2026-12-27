@@ -6,7 +6,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use these scripts to publish platform packages to Cloudflare R2 and its Huawei OBS mirror, keep update pointers consistent and configure client updates.
+Use these scripts to publish platform packages to Cloudflare R2, keep update pointers consistent and configure client updates. The domestic origin sync task mirrors the retained R2 versions to Huawei OBS.
 
 <a id="table-of-contents"></a>
 
@@ -50,7 +50,7 @@ Manually trigger `.github/workflows/suanli-assistant-release.yml` with these inp
 | `version` | Leave empty to generate automatically |
 | `keep` | Version directories retained per platform; default 2 |
 
-The flow is `prepare → build(matrix) → publish`: calculate one version; package and upload an artifact per platform; then upload packages, update pointers and clean up in `publish` after every platform succeeds. The matrix builds macOS arm64 and x64, Windows x64 and ARM64, and Linux x64. `publish` writes R2 first and then mirrors the same version to OBS when OBS credentials are configured.
+The flow is `prepare → build(matrix) → publish`: calculate one version; package and upload an artifact per platform; then upload packages, update pointers and clean up in `publish` after every platform succeeds. The matrix builds macOS arm64 and x64, Windows x64 and ARM64, and Linux x64. `publish` writes R2 and updates its pointers; the domestic origin host then mirrors R2's retained version set to Huawei OBS through its synchronization task.
 
 If a platform fails, no platform is published. Advancing a pointer to a missing platform artifact would make client updates return 404.
 
@@ -65,6 +65,7 @@ suanli-assistant/
   darwin-arm64/
     nightly-mac.yml                    # update pointer, rewritten on release
     latest.json                        # current version, size and sha256
+    versions.json                      # retained versions and file sizes
     latest/suanli-assistant-*.dmg/.zip  # fixed filenames, replaced on release
     versions/<version>/...             # immutable rollback/differential files
   darwin-x64/                          # Intel Macs, same layout as darwin-arm64
@@ -117,25 +118,13 @@ R2 uploads use Cloudflare R2's S3-compatible interface with `curl --aws-sigv4`; 
 
 ## Huawei OBS mirror
 
-The OBS mirror defaults to bucket `download` at `https://obs.cn-central-221.ovaijisuan.com`, served from `https://download.obs.cn-central-221.ovaijisuan.com`. Its `nightly*.yml` feeds, `latest.json` indexes, and installers use the OBS public origin.
+The production OBS mirror is maintained by `scripts/ops/suanli-installer/sync.py` on the domestic origin host, not by this release workflow. It lists R2's `versions/` directories and makes OBS contain exactly that version set. R2's retention therefore controls OBS too: three retained R2 generations produce three OBS generations; two produce two. The mirror uploads the matching installers, blockmaps, feeds, `latest.json` indexes and stable download copies, with metadata URLs rewritten to `https://download.obs.cn-central-221.ovaijisuan.com`. The default bucket is `download` at `https://obs.cn-central-221.ovaijisuan.com`.
 
-Configure these repository secrets to enable the mirror:
+The host loads `OBS_ACCESS_KEY_ID` and `OBS_SECRET_ACCESS_KEY` from `/etc/suanli/obs.env`, with optional `OBS_ENDPOINT`, `OBS_BUCKET`, `OBS_PUBLIC_BASE` and `OBS_OBJECT_ACL` overrides. The sync task reads each target's public `versions.json` manifest to learn the retained R2 version set, so it does not need R2 credentials. See the [domestic origin README](../ops/suanli-installer/README.md) for deployment and acceptance commands.
 
-| Secret | Meaning |
-|---|---|
-| `OBS_ACCESS_KEY_ID` / `OBS_SECRET_ACCESS_KEY` | OBS AK/SK with permission to upload, list, and delete objects below `suanli-assistant/`; both are required |
-| `OBS_ENDPOINT` | Optional regional endpoint; defaults to the endpoint above |
-| `OBS_BUCKET` | Optional bucket; defaults to `download` |
-| `OBS_PUBLIC_BASE` | Optional public origin; defaults to `https://<bucket>.<endpoint host>` |
-| `OBS_OBJECT_ACL` | Optional object ACL: `public-read` (default), `private`, or `none` to omit the header |
+`aurora-publish.mjs` still accepts `--storage obs` or `--storage both` for manual one-off publication from a local artifact directory. The release workflow uses only R2 because direct GitHub runner uploads to OBS are too slow.
 
-When both credentials are absent, the publish job prints a warning and publishes only to R2. Supplying only one credential fails the OBS step.
-
-Uploads set the same `Cache-Control` and `Content-Disposition` metadata as R2. The default `public-read` ACL makes objects readable through the public origin; set `OBS_OBJECT_ACL=none` when a bucket policy already grants public reads.
-
-The OBS mirror runs as a separate step after R2, so an OBS failure does not interrupt a completed R2 publication; the run still fails while the mirror is incomplete. R2 remains the origin embedded in packaged clients. Switching client updates to OBS requires changing `DSH_BRAND_UPDATE_BASE` and the packaged release settings.
-
-`aurora-publish.mjs` defaults to `--storage r2`. Use `--storage obs` to publish only the mirror or `--storage both` to publish to both from one invocation.
+R2 remains the origin embedded in packaged clients. Switching client updates to OBS requires changing `DSH_BRAND_UPDATE_BASE` and the packaged release settings.
 
 <a id="after-publishing-refresh-pointers"></a>
 

@@ -3,7 +3,17 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { buildIndex, collect, latestName, rewriteFeed, synthesizeFeed, type AuroraIndex } from './aurora-publish.mjs'
+import {
+  buildIndex,
+  buildVersionManifest,
+  collect,
+  latestName,
+  parseVersionListing,
+  rewriteFeed,
+  synthesizeFeed,
+  type AuroraIndex,
+  type AuroraVersion,
+} from './aurora-publish.mjs'
 
 describe('aurora publish artifact grouping', () => {
   it('names the channel feeds packaged clients request', () => {
@@ -121,5 +131,49 @@ describe('synthesized Windows ARM64 and Linux feeds', () => {
       `path: ${base}/${installer}`,
       `sha512: ${sha512}`,
     ].join('\n'))
+  })
+})
+
+describe('retained version manifest', () => {
+  it('groups retained version files in sorted order', () => {
+    const xml = [
+      '<ListBucketResult>',
+      '<IsTruncated>false</IsTruncated>',
+      '<Contents><Key>suanli-assistant/win32-x64/versions/2.0.0/b.exe</Key><Size>200</Size></Contents>',
+      '<Contents><Key>suanli-assistant/win32-x64/versions/1.0.0/a.exe</Key><Size>100</Size></Contents>',
+      '<Contents><Key>suanli-assistant/win32-x64/versions/2.0.0/b.exe.blockmap</Key><Size>5</Size></Contents>',
+      '<Contents><Key>suanli-assistant/win32-x64/latest.json</Key><Size>700</Size></Contents>',
+      '</ListBucketResult>',
+    ].join('')
+    expect(parseVersionListing(xml, 'suanli-assistant', 'win32-x64')).toEqual([
+      { version: '1.0.0', files: [{ name: 'a.exe', size: 100 }] },
+      {
+        version: '2.0.0',
+        files: [
+          { name: 'b.exe', size: 200 },
+          { name: 'b.exe.blockmap', size: 5 },
+        ],
+      },
+    ])
+  })
+
+  it('refuses a truncated version listing', () => {
+    expect(() => parseVersionListing(
+      '<ListBucketResult><IsTruncated>true</IsTruncated></ListBucketResult>',
+      'suanli-assistant',
+      'win32-x64',
+    )).toThrow('truncated')
+  })
+
+  it('builds the public manifest', () => {
+    const versions: AuroraVersion[] = [{ version: '1.0.0', files: [{ name: 'a.exe', size: 100 }] }]
+    const manifest = JSON.parse(buildVersionManifest({ target: 'win32-x64', versions })) as {
+      schema: number
+      target: string
+      generatedAt: string
+      versions: AuroraVersion[]
+    }
+    expect(manifest).toMatchObject({ schema: 1, target: 'win32-x64', versions })
+    expect(Number.isNaN(Date.parse(manifest.generatedAt))).toBe(false)
   })
 })

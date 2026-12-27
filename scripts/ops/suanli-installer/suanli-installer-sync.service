@@ -1,11 +1,13 @@
 [Unit]
-Description=Keep the 蒜狸小助手 installers current on the origin host
+Description=Keep the 蒜狸小助手 installers current on the origin host and mirror R2 versions to OBS
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/suanli-installer-sync
+EnvironmentFile=-/etc/suanli/obs.env
+EnvironmentFile=-/etc/suanli/sync.env
 TimeoutStartSec=2h
 Nice=15
 IOSchedulingClass=idle

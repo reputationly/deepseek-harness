@@ -6,7 +6,7 @@
 
 ## 摘要
 
-使用这些脚本把各平台安装包发布到 Cloudflare R2 及其华为 OBS 镜像，保持更新入口一致，并配置客户端更新。
+使用这些脚本把各平台安装包发布到 Cloudflare R2，保持更新入口一致，并配置客户端更新。国内源站的同步任务会把 R2 保留的版本镜像到华为 OBS。
 
 <a id="table-of-contents"></a>
 
@@ -50,7 +50,7 @@
 | `version` | 留空则自动生成 |
 | `keep` | 每个平台保留的版本目录数，默认 2 |
 
-流程为 `prepare → build(matrix) → publish`：先计算一个版本号，各平台打包并上传构建产物，全部成功后才在 `publish` 中上传安装包、更新入口并清理旧版本。构建矩阵包含 macOS arm64、macOS x64、Windows x64、Windows ARM64 与 Linux x64。`publish` 先写入 R2，配置 OBS 凭据后再把同一版本镜像到 OBS。
+流程为 `prepare → build(matrix) → publish`：先计算一个版本号，各平台打包并上传构建产物，全部成功后才在 `publish` 中上传安装包、更新入口并清理旧版本。构建矩阵包含 macOS arm64、macOS x64、Windows x64、Windows ARM64 与 Linux x64。`publish` 写入 R2 并更新入口；国内源站主机随后通过同步任务把 R2 保留的版本集合镜像到华为 OBS。
 
 任一平台失败时，所有平台都不发布。若入口指向缺失的平台产物，客户端更新会返回 404。
 
@@ -65,6 +65,7 @@ suanli-assistant/
   darwin-arm64/
     nightly-mac.yml                    # update pointer, rewritten on release
     latest.json                        # current version, size and sha256
+    versions.json                      # retained versions and file sizes
     latest/suanli-assistant-*.dmg/.zip  # fixed filenames, replaced on release
     versions/<version>/...             # immutable rollback/differential files
   darwin-x64/                          # Intel Macs, same layout as darwin-arm64
@@ -117,25 +118,13 @@ R2 上传通过 `curl --aws-sigv4` 使用 Cloudflare R2 的 S3 兼容接口；OB
 
 ## 华为 OBS 镜像
 
-OBS 镜像默认使用 `https://obs.cn-central-221.ovaijisuan.com` 上的 `download` 桶，公开访问域为 `https://download.obs.cn-central-221.ovaijisuan.com`。它的 `nightly*.yml` feed、`latest.json` 索引和安装包都使用 OBS 公开源站。
+生产环境的 OBS 镜像由国内源站主机上的 `scripts/ops/suanli-installer/sync.py` 维护，不由这个发布工作流上传。它列出 R2 的 `versions/` 目录，让 OBS 保留与其完全相同的版本集合。因此 R2 的保留数量也控制 OBS：R2 保留三代，OBS 就保留三代；R2 保留两代，OBS 就保留两代。镜像会上传对应的安装包、blockmap、feed、`latest.json` 索引和稳定下载副本，并把元数据 URL 重写到 `https://download.obs.cn-central-221.ovaijisuan.com`。默认桶是 `https://obs.cn-central-221.ovaijisuan.com` 上的 `download`。
 
-在仓库配置这些 secrets 以启用镜像：
+该主机从 `/etc/suanli/obs.env` 读取 `OBS_ACCESS_KEY_ID` 和 `OBS_SECRET_ACCESS_KEY`，可选覆盖项为 `OBS_ENDPOINT`、`OBS_BUCKET`、`OBS_PUBLIC_BASE` 和 `OBS_OBJECT_ACL`。同步任务读取每个目标公开的 `versions.json` 清单来获知 R2 保留的版本集合，因此不需要 R2 凭据。部署和验收命令见[国内源站说明](../ops/suanli-installer/README.zh.md)。
 
-| Secret | 含义 |
-|---|---|
-| `OBS_ACCESS_KEY_ID` / `OBS_SECRET_ACCESS_KEY` | 对 `suanli-assistant/` 下对象拥有上传、列举和删除权限的 OBS AK/SK；两者都必须配置 |
-| `OBS_ENDPOINT` | 可选区域终端节点；默认使用上面的终端节点 |
-| `OBS_BUCKET` | 可选桶名；默认为 `download` |
-| `OBS_PUBLIC_BASE` | 可选公开源站；默认为 `https://<桶名>.<终端节点主机名>` |
-| `OBS_OBJECT_ACL` | 可选对象 ACL：`public-read`（默认）、`private`，或 `none` 表示不发送该头 |
+`aurora-publish.mjs` 仍支持 `--storage obs` 或 `--storage both`，用于从本地产物目录执行一次性手动发布。发布工作流只使用 R2，因为从 GitHub Runner 直接上传到 OBS 太慢。
 
-两个凭据都未配置时，发布任务会打印警告，仅发布到 R2。只配置其中一个凭据会让 OBS 步骤失败。
-
-上传会设置与 R2 相同的 `Cache-Control` 和 `Content-Disposition` 元数据。默认的 `public-read` ACL 让对象可通过公开源站读取；如果桶策略已经授予公开读权限，可设置 `OBS_OBJECT_ACL=none`。
-
-OBS 镜像在 R2 之后作为独立步骤运行，因此 OBS 失败不会中断已经完成的 R2 发布；但在镜像完成前，整次运行仍会失败。安装包内的客户端仍以 R2 作为更新源。把客户端更新切换到 OBS 需要修改 `DSH_BRAND_UPDATE_BASE` 和打包时的发布配置。
-
-`aurora-publish.mjs` 默认使用 `--storage r2`。可用 `--storage obs` 只发布镜像，或用 `--storage both` 在一次调用中发布到两边。
+安装包内的客户端仍以 R2 作为更新源。把客户端更新切换到 OBS 需要修改 `DSH_BRAND_UPDATE_BASE` 和打包时的发布配置。
 
 <a id="after-publishing-refresh-pointers"></a>
 

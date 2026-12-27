@@ -50,6 +50,37 @@ export declare function synthesizeFeed(options: AuroraFeedOptions): string
  */
 export declare function rewriteFeed(source: string, publicBase: string, namespace: string, target: string, version: string): string
 
+/** One file inside a retained version directory. */
+export interface AuroraVersionFile {
+  readonly name: string
+  readonly size: number
+}
+
+/** One retained version directory and its files. */
+export interface AuroraVersion {
+  readonly version: string
+  readonly files: readonly AuroraVersionFile[]
+}
+
+/**
+ * Parse retained version directories from a bucket listing.
+ * @param xml - ListBucketResult XML.
+ * @param namespace - product namespace.
+ * @param target - target directory.
+ * @returns versions and their files, sorted by name.
+ */
+export declare function parseVersionListing(xml: string, namespace: string, target: string): AuroraVersion[]
+
+/**
+ * Build the public manifest describing the version directories retained in one bucket.
+ * @param options - target and retained versions.
+ * @returns the JSON manifest text.
+ */
+export declare function buildVersionManifest(options: {
+  target: string
+  versions: readonly AuroraVersion[]
+}): string
+
 /**
  * Stable file name of one installer inside the floating directory.
  * @param namespace - product namespace.

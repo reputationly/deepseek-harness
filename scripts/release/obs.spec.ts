@@ -1,23 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 import { obsAuthorization, obsStringToSign, obsUrl, resolveObsConfig } from './obs.mjs'
-
-interface WorkflowStep {
-  readonly name?: string
-  readonly if?: string
-  readonly run?: string
-}
-
-interface ReleaseWorkflow {
-  readonly jobs: {
-    readonly publish: {
-      readonly env?: Readonly<Record<string, string>>
-      readonly steps: readonly WorkflowStep[]
-    }
-  }
-}
 
 describe('OBS request signing', () => {
   it('signs the method, resource, and canonical x-obs headers in order', () => {
@@ -108,23 +90,5 @@ describe('OBS mirror configuration', () => {
     [{ OBS_ACCESS_KEY_ID: 'test-ak', OBS_SECRET_ACCESS_KEY: 'test-sk', OBS_ENDPOINT: 'http://obs.example.test' }, 'must use https'],
   ])('rejects an incomplete or unsafe configuration', (env, message) => {
     expect(() => resolveObsConfig(env)).toThrow(message)
-  })
-})
-
-describe('release workflow OBS mirror', () => {
-  const workflow = yaml.load(readFileSync(resolve(import.meta.dirname, '../../.github/workflows/suanli-assistant-release.yml'), 'utf8')) as ReleaseWorkflow
-
-  it('publishes R2 first and mirrors to OBS as a separate optional step', () => {
-    const publish = workflow.jobs.publish
-    expect(publish.env).toMatchObject({
-      OBS_ACCESS_KEY_ID: '${{ secrets.OBS_ACCESS_KEY_ID }}',
-      OBS_SECRET_ACCESS_KEY: '${{ secrets.OBS_SECRET_ACCESS_KEY }}',
-    })
-    expect(publish.env?.OBS_ENABLED).toContain('secrets.OBS_ACCESS_KEY_ID')
-    expect(publish.env?.OBS_ENABLED).toContain('secrets.OBS_SECRET_ACCESS_KEY')
-    expect(publish.steps.find(step => step.name === 'Publish every target')?.run).toContain('--storage r2')
-    const mirror = publish.steps.find(step => step.name === 'Mirror every target to Huawei OBS')
-    expect(mirror?.if).toBe("env.OBS_ENABLED == 'true'")
-    expect(mirror?.run).toContain('--storage obs')
   })
 })
