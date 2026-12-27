@@ -194,7 +194,7 @@ describe('optional bundles', () => {
   })
 
   it('ships all five lightweight bundles and selects only session search in a default template', () => {
-    const defaults = Object.values(PROFILE_TEMPLATES).flatMap(template => template.bundles)
+    const defaults: readonly string[] = Object.values(PROFILE_TEMPLATES).flatMap(template => template.bundles)
     for (const name of lightweight) {
       expect(OPTIONAL_BUNDLES).toContain(name)
       expect(defaults.includes(name)).toBe(name === '@deepseek-ai/dsh-experimental-session-search')

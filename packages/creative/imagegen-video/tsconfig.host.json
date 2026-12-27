@@ -38,7 +38,7 @@
       "path": "../../interaction/commands"
     },
     {
-      "path": "../../host/webserver"
+      "path": "../../host/webserver/tsconfig.host.json"
     },
     {
       "path": "../../settings/settings"

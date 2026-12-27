@@ -909,13 +909,13 @@ describe('desktop main startup', () => {
     expect((await handler(new Request('dsh-app://unknown/update-dialog.html'))).status).toBe(404)
   })
 
-  it('offers command management in a packaged AppImage for a regular user', async () => {
+  it('does not offer command management in a packaged AppImage for a regular user', async () => {
     vi.stubGlobal('process', { ...process, platform: 'linux', getuid: () => 1000,
       env: { ...process.env, APPIMAGE: '/tmp/dsh.AppImage' } })
     vi.spyOn(await import('../src/linux-appimage-entry.ts'), 'installLinuxAppImageEntry').mockResolvedValue(undefined)
     vi.spyOn(harness.app, 'getPreferredSystemLanguages').mockReturnValue(['en'])
     await readyForUpdate()
-    expect(applicationMenuItems().some(item => item.label === en.cliCommandMenu)).toBe(true)
+    expect(applicationMenuItems().some(item => item.label === en.cliCommandMenu)).toBe(false)
   })
 
   it.each(([

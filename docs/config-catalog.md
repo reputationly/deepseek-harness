@@ -220,6 +220,27 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-gateway -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-gateway-status -->
+<a id="deepseek-aidsh-api-gateway-status"></a>
+
+## `@deepseek-ai/dsh-api-gateway-status`
+
+- `inject`: `credentials` · `typert`
+- `source`: [`packages/api/gateway-status/src/index.ts`](../packages/api/gateway-status/src/index.ts)
+
+```ts config-catalog
+/** Gateway health policy: the endpoint to ask and the credential that authorizes the question. */
+export interface Config {
+  /** Gateway root that already carries its API prefix, the same endpoint model calls use. */
+  readonly baseURL: string
+  /** Credential reference holding the key; resolved at every probe. */
+  readonly apiKeyEnv: string
+  /** Request budget per probe, in milliseconds (default 8000). */
+  readonly timeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-gateway-status -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-job-controller -->
 <a id="deepseek-aidsh-api-job-controller"></a>
 
@@ -435,6 +456,31 @@ export interface AppCastClientConfig {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-app-cast -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-assistant-feedback -->
+<a id="deepseek-aidsh-assistant-feedback"></a>
+
+## `@deepseek-ai/dsh-assistant-feedback`
+
+- `inject`: `credentials` · `sessions` · `typert`
+- `source`: [`packages/feedback/assistant-feedback/src/index.ts`](../packages/feedback/assistant-feedback/src/index.ts)
+
+```ts config-catalog
+/** Where submissions go and how much conversation they may carry. */
+export interface Config {
+  /** Gateway root that carries its API prefix; the feedback endpoint is derived from it. */
+  readonly baseURL: string
+  /** Credential reference holding the gateway key; resolved at every submission. */
+  readonly apiKeyEnv: string
+  /** Request budget per submission, in milliseconds. */
+  readonly timeoutMs?: number
+  /** Serialized byte ceiling for the attached snapshot. */
+  readonly maxContextBytes?: number
+  /** Newest turns kept before the byte ceiling applies. */
+  readonly maxTurns?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-assistant-feedback -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-attachment-local -->
 <a id="deepseek-aidsh-attachment-local"></a>
@@ -2186,6 +2232,8 @@ export interface Config {
   maxResponseBytes: number
   /** Minimum interval between intermediate download progress notifications. */
   progressIntervalMs: number
+  /** Download and verify resources in the background when the plugin starts, without blocking activation. */
+  prepareOnStart: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-experimental-speech-to-text-sensevoice -->
@@ -2937,6 +2985,217 @@ export type SessionCommandsLocale = 'zh' | 'en'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-im-session-commands -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-imagegen-video -->
+<a id="deepseek-aidsh-imagegen-video"></a>
+
+## `@deepseek-ai/dsh-imagegen-video`
+
+- `inject`: `webServer` · `systemPrompt` · `commands`
+- `source`: [`packages/creative/imagegen-video/src/index.ts`](../packages/creative/imagegen-video/src/index.ts)
+
+```ts config-catalog
+/**
+ * Plugin config, validated by the same-named schemastery schema.
+ *
+ * Everything the deployment itself owns — the gateway endpoint, its model
+ * catalog and the credential that authenticates it — comes from the host's
+ * gateway catalog, not from this document. The fields below that once carried
+ * those values stay DECLARED so an older settings document still parses; the
+ * deprecated ones are read by nothing and their secrets are cleared by the
+ * migration in `apply`.
+ */
+export interface Config {
+  /** Master switch for the plugin (routes, prompt section). */
+  enabled?: boolean
+  /** Announce the plugin in every agent's system prompt. */
+  announceToAgent?: boolean
+  /** Allow Agents to submit and retrieve image-generation tasks. */
+  allowAgentImageGeneration?: boolean
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Channels come from the host gateway catalog. Kept so an older
+   * settings document still parses; the value is never read.
+   */
+  channels?: ChannelConfig[]
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The gateway credential lives in the host credential service.
+   * Kept so an older settings document still parses; the migration empties it.
+   */
+  channelSecrets?: Record<string, string>
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The single gateway channel is the only channel. Kept so an
+   * older settings document still parses; the value is never read.
+   */
+  defaultChannelId?: string
+  /** Model alias selected by default for GUI, canvas and Agent generation. Empty uses the gateway's default. */
+  defaultModel?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Prompt editing runs on the host conversation model. Kept so an
+   * older settings document still parses; the value is never read.
+   */
+  promptApiUrl?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Prompt editing runs on the host conversation model. Kept so an
+   * older settings document still parses; the migration empties it.
+   */
+  promptApiKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Prompt editing runs on the host conversation model. Kept so an
+   * older settings document still parses; the value is never read.
+   */
+  promptModel?: string
+  /** Model alias selected by default for video generation. Empty uses the gateway's default. */
+  defaultVideoModel?: string
+  /** Allow Agents to submit and retrieve video-generation tasks. */
+  allowAgentVideoGeneration?: boolean
+  /** Local root for generated/history/gallery/canvas images. Empty keeps the default under DSH_HOME. */
+  localStoragePath?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageEnabled?: boolean
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageEndpoint?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageRegion?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storagePrefix?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageAccessKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed; the migration empties this secret.
+   */
+  storageSecretKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageSyncGallery?: boolean
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Object-storage sync was removed. Kept so an older settings document still parses.
+   */
+  storageSyncHistory?: boolean
+  /* ------------------------- infinite-canvas skills ------------------------- */
+  /** Master switch for canvas skills (menu, runs, produced nodes). */
+  skillsEnabled?: boolean
+  /** Allow heavy skills, which run a headless DSH agent (slow, token-hungry). */
+  allowHeavySkills?: boolean
+  /** External-skill allowlist (comma/newline separated; empty = all installed). */
+  skillAllowlist?: string
+  /** Working directory for heavy skill runs; empty uses `<data>/canvas/runs`. */
+  skillOutputDir?: string
+  /** Heavy-skill timeout in minutes (0 disables the timeout). */
+  skillHeavyTimeoutMinutes?: number
+  /** Headless-agent preset used for heavy runs; empty uses the host default. */
+  skillAgentPreset?: string
+  /* --------------------------- skill configuration -------------------------- */
+  /**
+   * Per-skill configuration values declared by `skill.config.json`, keyed
+   * `<skill>/<field>` (see `the creative-plugin design notes`). Non-secret values only; the
+   * secret half lives in `skillConfigSecrets`.
+   */
+  skillConfig?: Record<string, string>
+  /** Secret half of the skill configuration, stored redacted. */
+  skillConfigSecrets?: Record<string, string>
+  /* ----- deprecated legacy single-endpoint fields (no longer read) ----- */
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The gateway endpoint comes from the host catalog.
+   */
+  apiUrl?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated The gateway credential lives in the host credential service; the migration empties this secret.
+   */
+  apiKey?: string
+  /**
+   * Legacy settings field retained so older documents still parse.
+   * @deprecated Model catalogs come from the host catalog. Kept so an older settings document still parses.
+   */
+  imageModels?: string[]
+}
+
+/**
+ * One configured image channel (provider). Secrets never live here — the API
+ * key is stored at `channelSecrets.<channelId>` in the settings document so
+ * whole-array writes can never clobber keys the user did not re-enter.
+ */
+export interface ChannelConfig {
+  /** Legacy channel preset retained so older documents still parse. @deprecated Channel presets were removed. */
+  preset?: string
+  /** Legacy watermark switch retained so older documents still parse. @deprecated Channel watermark selection was removed. */
+  watermark?: boolean
+  /** Legacy reference-limit switch retained so older documents still parse. @deprecated The reference limit is owned by the host gateway. */
+  autoReferenceLimit?: boolean
+  /** Legacy account authentication choice retained so older documents still parse. @deprecated Only host gateway credentials are used. */
+  auth?: 'api-key' | 'subscription'
+  /** Legacy subscription identifier retained so older documents still parse. @deprecated Subscription accounts were removed. */
+  subscription?: string
+  /** Stable channel id. */
+  id: string
+  /** Display name shown in the list, the panel, and Agent guidance. */
+  name: string
+  /** OpenAI-compatible base URL, or the exact generation URL when apiUrlFull is true. */
+  apiUrl: string
+  /** Use apiUrl verbatim instead of appending /images/generations or /images/edits. */
+  apiUrlFull: boolean
+  /** Request protocol; 'auto' infers chat-completions from an exact chat URL. */
+  protocol?: ChannelProtocolPreference
+  /** The channel's model catalog (alias → upstream id). */
+  models: ModelMapping[]
+  /**
+   * The channel's video model catalog (alias → upstream id). Kept separate from
+   * `models` because video models speak the async submit/poll contract rather
+   * than the synchronous image one, so the two lists route differently. Absent
+   * on channels configured before video support: an absent list is empty.
+   */
+  videoModels?: ModelMapping[]
+  /** Music model catalog. Internal routing may use it for availability diagnostics; users never pick from it. */
+  musicModels?: ModelMapping[]
+}
+
+/** Stored preference: auto keeps old channels on images unless the URL is explicit. */
+export type ChannelProtocolPreference = 'auto' | ChannelProtocol
+
+/**
+ * One model mapping in a channel's catalog: the display alias the user, the
+ * panel, and the Agent see, and the upstream model id actually sent to the
+ * gateway. The alias defaults to the upstream id but can be renamed freely.
+ */
+export interface ModelMapping {
+  /** User-facing model name (defaults to the upstream id). */
+  alias: string
+  /** Upstream model id sent to the gateway. */
+  id: string
+}
+
+/** Transport protocol a channel uses to reach its gateway.
+ *  `images` is the OpenAI-compatible /images/generations + /images/edits pair;
+ *  `chat-completions` asks an image-capable chat model to answer with an image. */
+export type ChannelProtocol = 'images' | 'chat-completions'
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-imagegen-video -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-jobs-local -->
 <a id="deepseek-aidsh-jobs-local"></a>
 
@@ -3039,6 +3298,18 @@ export interface Config extends Omit<ProtocolConfig, 'models'>, ModelListingConf
 export interface Config extends ProtocolConfig, ModelListingConfig {
   /** Credential reference resolved per request; defaults to DEEPSEEK_API_KEY. */
   apiKeyEnv: Volatile<string>
+  /** Provider name shown in model menus and settings; defaults to DeepSeek API. */
+  displayName: string
+  /**
+   * Path of the model listing on this endpoint (default `/models`). A gateway that serves an
+   * OpenAI-compatible API under a prefix answers at `/v1/models`.
+   */
+  modelsPath: string
+  /**
+   * Follow the endpoint's listing even off the official origin. Off by default because a
+   * third-party endpoint's catalog is only authoritative for its own models.
+   */
+  followListing: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-deepseek-api-key -->
@@ -5216,6 +5487,62 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-storage-sqlite -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-suanli-media-tasks -->
+<a id="deepseek-aidsh-suanli-media-tasks"></a>
+
+## `@deepseek-ai/dsh-suanli-media-tasks`
+
+- `inject`: `credentials` · `typert`
+- `source`: [`packages/llm/suanli-media-tasks/src/index.ts`](../packages/llm/suanli-media-tasks/src/index.ts)
+
+```ts config-catalog
+/** Deployment facts one generation call needs. */
+export interface Config {
+  /** Gateway root that already carries its API prefix. */
+  readonly baseURL: string
+  /** Credential reference holding the gateway key. */
+  readonly apiKeyEnv: string
+  /** Image collection path (default `/v1/images/generations`). */
+  readonly imagesPath?: string
+  /** Video and music collection path (default `/v1/videos`). */
+  readonly videosPath?: string
+  /** Request budget of one task-transport call, in milliseconds. */
+  readonly timeoutMs?: number
+  /** Request budget of one image call, in milliseconds; image generation blocks until the file exists. */
+  readonly imagesTimeoutMs?: number
+  /** Interval between two status reads, in milliseconds. */
+  readonly pollIntervalMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-suanli-media-tasks -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-suanli-model-catalog -->
+<a id="deepseek-aidsh-suanli-model-catalog"></a>
+
+## `@deepseek-ai/dsh-suanli-model-catalog`
+
+- `inject`: `credentials` · `settings` · `typert`
+- `source`: [`packages/llm/suanli-model-catalog/src/index.ts`](../packages/llm/suanli-model-catalog/src/index.ts)
+
+```ts config-catalog
+/** Catalog source policy: which gateway answers, which key authorizes it, and who receives the result. */
+export interface Config {
+  /** Gateway origin or root that already carries its API prefix. */
+  readonly baseURL: string
+  /** Credential reference holding the gateway key. */
+  readonly apiKeyEnv: string
+  /** Settings entry whose `models` field receives the catalog (default `llm-deepseek`). */
+  readonly settingsNamespace?: string
+  /** Provider id whose catalog-changed event the browser follows (default `deepseek-official`). */
+  readonly provider?: string
+  /** Path of the Hilo model catalog on the gateway origin (default `/api/v1/models/catalog`). */
+  readonly catalogPath?: string
+  /** Request budget of one catalog read, in milliseconds. */
+  readonly timeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-suanli-model-catalog -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent -->
 <a id="deepseek-aidsh-subagent"></a>
 
@@ -5452,6 +5779,12 @@ export interface Config {
    * applies once the value turns false.
    */
   includeHarnessIdentity: Volatile<boolean>
+  /**
+   * Product name the harness identity sentence credits (default `蒜狸小助手`).
+   * A deployment shipping another product name restates it here; the sentence around
+   * the name stays fixed so presets and snapshots compare one shape.
+   */
+  identityBrand?: string
   /**
    * Include optional runtime-context snapshots in model history (default true); required context remains. Each
    * assembly and each context refresh reads the current value, and a configuration update keeps the plugin mounted.
@@ -6810,6 +7143,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-approval` | — | [`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-attachment` | — | [`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-brand-official` | — | [`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-brand-suanli` | — | [`packages/client/ui-brand-suanli/src/index.ts`](../packages/client/ui-brand-suanli/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-chat` | — | [`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-code-viewer` | — | [`packages/client/ui-code-viewer/src/index.ts`](../packages/client/ui-code-viewer/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-commands` | — | [`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts) |
@@ -6826,6 +7160,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-entry-customization` | — | [`packages/client/ui-entry-customization/src/index.ts`](../packages/client/ui-entry-customization/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-actions` | — | [`packages/client/ui-file-actions/src/index.ts`](../packages/client/ui-file-actions/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-drag` | — | [`packages/client/ui-file-drag/src/index.ts`](../packages/client/ui-file-drag/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-gateway-status` | — | [`packages/client/ui-gateway-status/src/index.ts`](../packages/client/ui-gateway-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-goal` | — | [`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-im-connector` | `imConnector` | [`packages/experimental/client-ui-im-connector/src/index.ts`](../packages/experimental/client-ui-im-connector/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-input-trigger` | — | [`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts) |
@@ -6871,6 +7206,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-user-questions` | — | [`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-workspace` | — | [`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-worktree` | `worktrees` · `workingDirectory` · `agents` | [`packages/experimental/client-ui-worktree/src/index.ts`](../packages/experimental/client-ui-worktree/src/index.ts) |
+| `@deepseek-ai/dsh-codex-pet` | `webServer` | [`packages/companion/codex-pet/src/index.ts`](../packages/companion/codex-pet/src/index.ts) |
 | `@deepseek-ai/dsh-command-compact` | `commands` · `compaction` | [`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts) |
 | `@deepseek-ai/dsh-command-feedback` | `commands` | [`packages/feedback/command-feedback/src/index.ts`](../packages/feedback/command-feedback/src/index.ts) |
 | `@deepseek-ai/dsh-command-goal` | `commands` · `goals` | [`packages/goal/command-goal/src/index.ts`](../packages/goal/command-goal/src/index.ts) |
@@ -6921,6 +7257,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-shared-texture` | — | [`packages/shared-texture/shared-texture/src/index.ts`](../packages/shared-texture/shared-texture/src/index.ts) |
 | `@deepseek-ai/dsh-skill-badge` | `skills` | [`packages/experimental/skill-badge/src/index.ts`](../packages/experimental/skill-badge/src/index.ts) |
 | `@deepseek-ai/dsh-storage` | — | [`packages/storage/storage/src/index.ts`](../packages/storage/storage/src/index.ts) |
+| `@deepseek-ai/dsh-suanli-media-tools` | `tools` · `systemPrompt` · `fs` · `suanliModels` · `suanliMedia` · `userQuestions` · `workingDirectory` · `sessionProjections` | [`packages/llm/suanli-media-tools/src/index.ts`](../packages/llm/suanli-media-tools/src/index.ts) |
 | `@deepseek-ai/dsh-subprocess-local` | — | [`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts) |
 | `@deepseek-ai/dsh-subprocess-ssh` | `ssh` | [`packages/ssh/subprocess-ssh/src/index.ts`](../packages/ssh/subprocess-ssh/src/index.ts) |
 | `@deepseek-ai/dsh-terminal` | — | [`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts) |
@@ -7030,6 +7367,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@deepseek-ai/dsh-session-snapshot` | — | [`packages/test-support/session-snapshot/src/index.ts`](../packages/test-support/session-snapshot/src/index.ts) |
 | `@deepseek-ai/dsh-session-telemetry` | — | [`packages/session/session-telemetry/src/index.ts`](../packages/session/session-telemetry/src/index.ts) |
 | `@deepseek-ai/dsh-session-title-llm` | — | [`packages/session/session-title-llm/src/index.ts`](../packages/session/session-title-llm/src/index.ts) |
+| `@deepseek-ai/dsh-slide` | — | [`packages/document/slide/src/index.ts`](../packages/document/slide/src/index.ts) |
 | `@deepseek-ai/dsh-ssh-helper-runtime` | — | [`packages/ssh/ssh-helper-runtime/src/index.ts`](../packages/ssh/ssh-helper-runtime/src/index.ts) |
 | `@deepseek-ai/dsh-timeout` | — | [`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts) |
 | `@deepseek-ai/dsh-tool-testkit` | — | [`packages/test-support/tool-testkit/src/index.ts`](../packages/test-support/tool-testkit/src/index.ts) |

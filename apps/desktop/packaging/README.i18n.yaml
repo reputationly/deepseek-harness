@@ -21,8 +21,8 @@
   en: 6d0c3cad939711e6
   zh: a33673892a46dd64
 /desktop-packaging/configuration-and-local-builds:
-  en: 2aa0145692041b62
-  zh: 3dadf6b75d3ebc06
+  en: 13f386e1b951c4ef
+  zh: 1c24b3575dee9c82
 /desktop-packaging/linux-runner-vm-operations:
   en: 7e46eb98e5a1a8a6
   zh: 5db278b0e061a739
@@ -39,8 +39,8 @@
   en: a1e28f287f369742
   zh: 1af2562e17ed639e
 /desktop-packaging/local-macos-dmg-without-release-signing:
-  en: 1146bbc11be43960
-  zh: 7c13543a0513c059
+  en: ed81eaa5b98ce805
+  zh: f9c8e3620861ff74
 /desktop-packaging/macos-release-signing-and-diagnostics:
   en: 5112146456cbf925
   zh: 17ed5833357559f3
@@ -51,8 +51,8 @@
   en: b42f103358d0dfd7
   zh: a534164ad9eb00da
 /desktop-packaging/runtime-file-selection-and-installation-checks:
-  en: e1bc9c0fe3674170
-  zh: 32d98507f1a297fe
+  en: c09cc4d6691e83fb
+  zh: b2563918b9b35c38
 /desktop-packaging/desktop-runtime-preparation:
   en: 0f6ef217bbc01268
   zh: b7162dc3efc74b70

@@ -32,7 +32,7 @@ const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
 const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
 const DESKTOP_BUNDLES = [...WEB_PROFILE.bundles, DESKTOP_HOST_PACKAGE]
 /** Recovery keeps only the built-in layers; optional bundles the template selects, such as the IM assistant, go off. */
-const RECOVERY_BUNDLES = DESKTOP_BUNDLES.filter(name => !OPTIONAL_BUNDLES.includes(name))
+const RECOVERY_BUNDLES = DESKTOP_BUNDLES.filter(name => !(OPTIONAL_BUNDLES as readonly string[]).includes(name))
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 const PROFILE_BUILD_SETTINGS = 'allowBuilds:\n  protobufjs: false\n'
 function writeJson(path: string, value: unknown): void {

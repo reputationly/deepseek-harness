@@ -246,7 +246,6 @@ export function resolveClientBuildEnvironment(
       ...(environment.DSH_CLIENT_GIT_DIRTY === 'true' ? { DSH_CLIENT_GIT_DIRTY: 'true' } : {}),
     }),
   }
-  }
 }
 
 /**

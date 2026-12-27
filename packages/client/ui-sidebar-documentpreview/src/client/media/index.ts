@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '../index.ts'
 import type { DocumentPreviewDefinition } from '../document/registry.ts'
+import { locationOf } from '../rpc.ts'
 import { MediaBody, type MediaBodyInjected } from './MediaBody.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
 
@@ -39,7 +40,7 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
     name: 'sidebar.right.tab.document', key: MEDIA_BODY_ID, locale: 'sidebarMedia',
     inject: (): MediaBodyInjected => ({
-      statFile: (file, signal) => ctx.remote.workspaceFiles.stat(file.sessionId, file.path, signal),
+      statFile: (file, signal) => ctx.remote.workspaceFiles.stat(file.sessionId, locationOf(file), signal),
     }),
   }, MediaBody)), 'document-media: body')
 }

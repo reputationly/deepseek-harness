@@ -43,12 +43,13 @@ it('migrates unversioned documents to version 1 and resets legacy nightly prefer
   })
 })
 
-it.each([false, true])('loads the persisted keep-awake preference without rewriting it: %s', async (preventSleep) => {
+it.each([false, true])('loads the persisted keep-awake preference and records a missing default channel: %s', async (preventSleep) => {
   const { userData, path } = fixture()
-  const raw = JSON.stringify({ version: '1', power: { preventSleep }, extension: { keep: true } })
-  writeFileSync(path, raw)
+  writeFileSync(path, JSON.stringify({ version: '1', power: { preventSleep }, extension: { keep: true } }))
   expect((await readDesktopSettings(userData)).power).toEqual({ preventSleep })
-  expect(readFileSync(path, 'utf8')).toBe(raw)
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+    version: '1', power: { preventSleep }, extension: { keep: true }, updates: { channel: 'stable' },
+  })
 })
 
 it('loads explicit opt-in and opt-out on version 1 documents without rewriting them or changing an earlier snapshot', async () => {
@@ -111,7 +112,7 @@ it('keeps valid update preferences when the invalid tray setting warning fails',
   const { userData, path } = fixture()
   writeFileSync(path, '{"version":"1","linuxTrayEnabled":"false","updates":{"allowTestAuthPopupWindow":true}}')
   vi.mocked(console.warn).mockImplementation(() => { throw new Error('output unavailable') })
-  expect(await readDesktopSettings(userData)).toEqual({ linuxTrayEnabled: true, updates: { allowTestAuthPopupWindow: true } })
+  expect(await readDesktopSettings(userData)).toEqual({ linuxTrayEnabled: true, updates: { allowTestAuthPopupWindow: true }, power: { preventSleep: false } })
   expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('linuxTrayEnabled'))
 })
 

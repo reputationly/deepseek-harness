@@ -7,9 +7,9 @@ const patch = parseEntryYaml(readFileSync(new URL('../cordis.patch.yml', import.
 
 it.each([
   ['win32', 'arm64', false], ['win32', 'x64', true], ['darwin', 'arm64', true], ['linux', 'arm64', true],
-] as const)('selects available providers on %s/%s', (platform, arch, local) => {
+] as const)('selects only the local provider on supported %s/%s hosts', (platform, arch, local) => {
   const rows = patch.flatMap(change => change.insert ?? [])
   const active = rows.filter(row => !interpolate({ process: { platform, arch } }, row.disabled)).map(row => row.id)
-  expect(active).toContain('speech-to-text-deepseek')
+  expect(active).not.toContain('speech-to-text-deepseek')
   expect(active.includes('speech-to-text-sensevoice')).toBe(local)
 })

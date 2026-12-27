@@ -1,4 +1,7 @@
 /** With empty local caches, enabling voice input guides the user to local setup without starting installation. */
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
@@ -13,7 +16,13 @@ it('guides a newly enabled voice plugin to local setup and lets the user postpon
   onTestFinished(async () => {
     try { await resources.browser?.close() } finally { await resources.scaffold?.close() }
   })
-  const scaffold = await launchWebScaffold({ profile: { packages: [{ dir: bundle, enabled: false }] } })
+  // This fork starts background model preparation by default. Disable it here so
+  // the guided first-use dialog and its explicit navigation remain covered.
+  const root = await mkdtemp(join(tmpdir(), 'dsh-voice-setup-'))
+  onTestFinished(async () => { await rm(root, { recursive: true, force: true }) })
+  const overlay = join(root, 'voice.patch.yml')
+  await writeFile(overlay, `- id: speech-to-text-sensevoice\n  config:\n    dataRoot: ${JSON.stringify(join(root, 'models'))}\n    prepareOnStart: false\n`)
+  const scaffold = await launchWebScaffold({ profile: { packages: [{ dir: bundle, enabled: false }] }, extraOverlayPath: overlay })
   resources.scaffold = scaffold
   const browser = await chromium.launch()
   resources.browser = browser
