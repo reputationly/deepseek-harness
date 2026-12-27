@@ -140,7 +140,8 @@ export function createElectronBuilderConfig(
   const update = unsigned ? undefined : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
   // Unsigned product builds still ship an update feed: without `app-update.yml` the installed
   // application never asks whether a newer build exists. The feed is a generic static directory,
-  // so it needs no credentials and no release identity.
+  // so it needs no credentials and no release identity. macOS and Windows unsigned builds take
+  // the installer handoff instead of attempting an in-place update; Linux AppImage keeps the updater.
   const brandUpdate = unsigned ? productUpdateFeed(env, resolvedPlatform, resolvedArch) : undefined
   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
@@ -158,9 +159,10 @@ export function createElectronBuilderConfig(
       name: PACKAGE_NAME,
       dshDesktopAppId: appId,
       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
-      // Unsigned builds cannot be replaced in place (Squirrel.Mac rejects the adhoc signature,
-      // the Windows verifier rejects an unsigned updater), so they ship the installer handoff.
-      dshDesktopManualUpdate: unsigned === true,
+      // Unsigned macOS and Windows builds cannot be replaced in place (Squirrel.Mac rejects the
+      // adhoc signature, the Windows verifier rejects an unsigned updater), so they ship the
+      // installer handoff. Linux AppImage can be replaced by its updater.
+      dshDesktopManualUpdate: unsigned === true && resolvedPlatform !== 'linux',
       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
@@ -354,7 +356,7 @@ export function createElectronBuilderConfig(
 function productUpdateFeed(env, platform, arch) {
   const base = env.DSH_BRAND_UPDATE_BASE?.trim()
   if (base === undefined || base === '') return undefined
-  const target = `${platform === 'darwin' ? 'darwin' : 'win32'}-${arch}`
+  const target = `${platform === 'darwin' ? 'darwin' : platform === 'linux' ? 'linux' : 'win32'}-${arch}`
   const directory = join(env.DSH_DESKTOP_PACKAGING_RUN_DIR ?? tmpdir(), 'brand-update')
   mkdirSync(directory, { recursive: true })
   const path = join(directory, `app-update-${target}.yml`)

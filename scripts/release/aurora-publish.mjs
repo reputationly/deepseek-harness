@@ -11,6 +11,12 @@
  *   suanli-assistant/win32-x64/nightly.yml
  *   suanli-assistant/win32-x64/latest.json
  *   suanli-assistant/win32-x64/versions/<version>/<installer>
+ *   suanli-assistant/win32-arm64/nightly.yml
+ *   suanli-assistant/win32-arm64/latest.json
+ *   suanli-assistant/win32-arm64/versions/<version>/<installer>
+ *   suanli-assistant/linux-x64/nightly-linux.yml
+ *   suanli-assistant/linux-x64/latest.json
+ *   suanli-assistant/linux-x64/versions/<version>/<installer>
  *
  * Every object carries its own `Cache-Control`, because the bucket is served through a CDN in front
  * of R2 and R2 itself sends none: without it the CDN falls back to a `(now - Last-Modified) * 10%`
@@ -89,6 +95,8 @@ const TARGETS = [
   { match: /-mac-arm64-unsigned\.(?:dmg|zip)(?:\.blockmap)?$/u, target: 'darwin-arm64', feed: 'nightly-mac.yml' },
   { match: /-mac-x64-unsigned\.(?:dmg|zip)(?:\.blockmap)?$/u, target: 'darwin-x64', feed: 'nightly-mac.yml' },
   { match: /-win-x64-unsigned\.exe(?:\.blockmap)?$/u, target: 'win32-x64', feed: 'nightly.yml' },
+  { match: /-win-arm64-unsigned\.exe(?:\.blockmap)?$/u, target: 'win32-arm64', feed: 'nightly.yml' },
+  { match: /-linux-x86_64-unsigned\.AppImage(?:\.blockmap)?$/u, target: 'linux-x64', feed: 'nightly-linux.yml' },
 ]
 
 /**
@@ -305,7 +313,7 @@ export function synthesizeFeed({ artifacts, target, version, files }) {
     if (!files.includes(zipName)) files.push(zipName)
     entries = [zipName, diskImage]
   } else {
-    const installer = files.find(name => name.endsWith('.exe'))
+    const installer = files.find(name => name.endsWith('.exe') || name.endsWith('.AppImage'))
     if (installer === undefined) throw new Error(`aurora publish: ${target} produced no installer`)
     entries = [installer]
   }

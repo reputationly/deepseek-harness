@@ -13,12 +13,16 @@ describe('aurora publish artifact grouping', () => {
       'suanli-assistant-1.0.0-mac-arm64-unsigned.dmg',
       'suanli-assistant-1.0.0-mac-x64-unsigned.dmg',
       'suanli-assistant-1.0.0-win-x64-unsigned.exe',
+      'suanli-assistant-1.0.0-win-arm64-unsigned.exe',
+      'suanli-assistant-1.0.0-linux-x86_64-unsigned.AppImage',
       'unrelated.txt',
     ]) writeFileSync(join(directory, name), 'x')
     const grouped = collect(directory)
     expect(grouped.get('darwin-arm64')?.feed).toBe('nightly-mac.yml')
     expect(grouped.get('darwin-x64')?.feed).toBe('nightly-mac.yml')
     expect(grouped.get('win32-x64')?.feed).toBe('nightly.yml')
+    expect(grouped.get('win32-arm64')?.feed).toBe('nightly.yml')
+    expect(grouped.get('linux-x64')?.feed).toBe('nightly-linux.yml')
   })
 })
 
@@ -28,6 +32,10 @@ describe('floating download names', () => {
       .toBe('suanli-assistant-win32-x64-unsigned.exe')
     expect(latestName('suanli-assistant', 'darwin-arm64', 'suanli-assistant-0.2.2-rc.1.ov.202611091348-mac-arm64-unsigned.dmg'))
       .toBe('suanli-assistant-darwin-arm64-unsigned.dmg')
+    expect(latestName('suanli-assistant', 'win32-arm64', 'suanli-assistant-0.2.2-rc.1.ov.202611091348-win-arm64-unsigned.exe'))
+      .toBe('suanli-assistant-win32-arm64-unsigned.exe')
+    expect(latestName('suanli-assistant', 'linux-x64', 'suanli-assistant-0.2.2-rc.1.ov.202611091348-linux-x86_64-unsigned.AppImage'))
+      .toBe('suanli-assistant-linux-x64-unsigned.AppImage')
   })
 })
 
@@ -85,6 +93,33 @@ describe('synthesized macOS feed', () => {
       '    size: 10',
       `path: ${base}/${zip}`,
       `sha512: ${sha512('zip payload')}`,
+    ].join('\n'))
+  })
+})
+
+describe('synthesized Windows ARM64 and Linux feeds', () => {
+  it.each([
+    ['win32-arm64', 'suanli-assistant-1.0.0-win-arm64-unsigned.exe'],
+    ['linux-x64', 'suanli-assistant-1.0.0-linux-x86_64-unsigned.AppImage'],
+  ])('builds the %s feed from its single installer', (target, installer) => {
+    const directory = mkdtempSync(join(tmpdir(), 'aurora-feed-'))
+    onTestFinished(() => { rmSync(directory, { recursive: true, force: true }) })
+    writeFileSync(join(directory, installer), 'installer bytes')
+    const files = [installer]
+    const feed = rewriteFeed(
+      synthesizeFeed({ artifacts: directory, target, version: '1.0.0', files }),
+      'https://download.example.test', 'suanli-assistant', target, '1.0.0',
+    )
+    const base = `https://download.example.test/suanli-assistant/${target}/versions/1.0.0`
+    const sha512 = createHash('sha512').update('installer bytes').digest('base64')
+    expect(feed).toContain([
+      'version: 1.0.0',
+      'files:',
+      `  - url: ${base}/${installer}`,
+      `    sha512: ${sha512}`,
+      '    size: 15',
+      `path: ${base}/${installer}`,
+      `sha512: ${sha512}`,
     ].join('\n'))
   })
 })

@@ -64,6 +64,30 @@ it.each(['stable', 'develop', 'nightly'] as const)('accepts a %s prerelease in a
 })
 
 it.each([
+  ['win32', 'arm64', 'win32-arm64', true],
+  ['linux', 'x64', 'linux-x64', false],
+] as const)('writes the unsigned %s %s generic feed using %s and its handoff mode', (platform, arch, target, manual) => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+  const version = `${desktopBuildVersionPrefix(manifest.version)}20261103.1`
+  const run = mkdtempSync(join(tmpdir(), 'dsh-desktop-channel-'))
+  onTestFinished(() => { rmSync(run, { recursive: true, force: true }) })
+  const config = createElectronBuilderConfig({
+    DSH_DESKTOP_APP_ID: 'com.example.channel-test',
+    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+    DSH_DESKTOP_UPDATE_CHANNEL: 'stable',
+    DSH_DESKTOP_BUILD_VERSION: version,
+    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
+    DSH_DESKTOP_UNSIGNED: '1',
+    DSH_DESKTOP_PACKAGING_RUN_DIR: run,
+    DSH_BRAND_UPDATE_BASE: 'https://updates.example.com',
+  }, platform, arch)
+  expect(config.extraMetadata).toMatchObject({ name: PACKAGE_NAME, dshDesktopManualUpdate: manual })
+  expect(config.publish).toBeNull()
+  expect(readFileSync(join(run, 'brand-update', `app-update-${target}.yml`), 'utf8'))
+    .toBe(`provider: generic\nurl: https://updates.example.com/suanli-assistant/${target}\nchannel: nightly\n`)
+})
+
+it.each([
   [undefined, 'arm64'], ['x64', 'x64'],
 ] as const)('with target override %s, uses %s for Electron, native files and Office', (override, expected) => {
   const config = createElectronBuilderConfig({

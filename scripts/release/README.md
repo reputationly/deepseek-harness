@@ -49,7 +49,7 @@ Manually trigger `.github/workflows/suanli-assistant-release.yml` with these inp
 | `version` | Leave empty to generate automatically |
 | `keep` | Version directories retained per platform; default 2 |
 
-The flow is `prepare → build(matrix) → publish`: calculate one version; package and upload an artifact per platform; then upload packages, update pointers and clean up in `publish` after every platform succeeds.
+The flow is `prepare → build(matrix) → publish`: calculate one version; package and upload an artifact per platform; then upload packages, update pointers and clean up in `publish` after every platform succeeds. The matrix builds macOS arm64 and x64, Windows x64 and ARM64, and Linux x64.
 
 If a platform fails, no platform is published. Advancing a pointer to a missing platform artifact would make client updates return 404.
 
@@ -71,6 +71,12 @@ suanli-assistant/
     nightly.yml
     latest.json
     latest/suanli-assistant-win32-x64-unsigned.exe
+    versions/<version>/...
+  win32-arm64/                         # Windows on ARM, same layout as win32-x64
+  linux-x64/
+    nightly-linux.yml
+    latest.json
+    latest/suanli-assistant-linux-x64-unsigned.AppImage
     versions/<version>/...
 ```
 
@@ -99,7 +105,7 @@ The publishing script sets cache headers. Without explicit `Cache-Control`, a CD
 Configure the CDN consistently:
 
 - Packages under `versions/` and `latest/`: follow their own `Cache-Control`.
-- `nightly.yml`, `nightly-mac.yml` and `latest.json`: no caching or at most 60 seconds. Long caching of these pointers prevents clients from discovering updates.
+- `nightly.yml`, `nightly-mac.yml`, `nightly-linux.yml` and `latest.json`: no caching or at most 60 seconds. Long caching of these pointers prevents clients from discovering updates.
 - Enable range-based origin fetching. Disable pre-refresh and smart compression; packages are already compressed.
 
 Uploads use Cloudflare R2's S3-compatible interface with `curl --aws-sigv4`; AWS CLI is not required.
@@ -115,7 +121,7 @@ At the end of `publish`, EdgeOne is refreshed when the repository has these secr
 | `EO_SECRET_ID` / `EO_SECRET_KEY` | Subaccount credentials requiring only `teo:CreatePrefetchTask` and `teo:CreatePurgeTask` |
 | `EO_ZONE_ID` | Zone ID such as `zone-…` |
 
-The step purges `nightly.yml`, `latest.json` and fixed filenames under `latest/` so pointers and downloaded packages agree.
+The step purges the target feed (`nightly.yml`, `nightly-mac.yml`, or `nightly-linux.yml`), `latest.json` and fixed filenames under `latest/` so pointers and downloaded packages agree.
 
 The existing EdgeOne free-plan limitation is described in the [plan comparison](https://cloud.tencent.com/document/product/1552/94165): URL prefetch has zero quota and returns `LimitExceeded.BatchQuota`. This step therefore does not call `CreatePrefetchTask`. If the plan later includes prefetch quota, add it using the URL list already collected by the script.
 
@@ -131,7 +137,7 @@ node scripts/release/eo-cache.mjs --index artifacts/win32-x64-latest.json --dry-
 
 ## Client update discovery
 
-The package contains `Contents/Resources/app-update.yml`, or `resources/app-update.yml` on Windows:
+The package contains `Contents/Resources/app-update.yml`, or `resources/app-update.yml` on Windows and Linux:
 
 ```yaml
 provider: generic
@@ -140,6 +146,7 @@ channel: nightly
 ```
 
 The build generates it from `DSH_BRAND_UPDATE_BASE`. When unset, the file is absent and the client does not check for updates.
+The target directory in the URL is `darwin-arm64`, `darwin-x64`, `win32-x64`, `win32-arm64`, or `linux-x64`.
 
 <a id="unsigned-package-limitations"></a>
 
@@ -148,6 +155,8 @@ The build generates it from `DSH_BRAND_UPDATE_BASE`. When unset, the file is abs
 macOS uses native Squirrel.Mac to install updates and validates the new package's code signature. An unsigned package can detect and download an update, but the system rejects replacement installation.
 
 Windows NSIS replacement installation does not apply that check. Unsigned packages can update automatically, with a SmartScreen prompt.
+
+Linux AppImage builds use electron-updater’s AppImage updater and the `nightly-linux.yml` feed.
 
 Working macOS automatic installation requires a Developer ID certificate and notarization.
 

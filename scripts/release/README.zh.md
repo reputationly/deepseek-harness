@@ -49,7 +49,7 @@
 | `version` | 留空则自动生成 |
 | `keep` | 每个平台保留的版本目录数，默认 2 |
 
-流程为 `prepare → build(matrix) → publish`：先计算一个版本号，各平台打包并上传构建产物，全部成功后才在 `publish` 中上传安装包、更新入口并清理旧版本。
+流程为 `prepare → build(matrix) → publish`：先计算一个版本号，各平台打包并上传构建产物，全部成功后才在 `publish` 中上传安装包、更新入口并清理旧版本。构建矩阵包含 macOS arm64、macOS x64、Windows x64、Windows ARM64 与 Linux x64。
 
 任一平台失败时，所有平台都不发布。若入口指向缺失的平台产物，客户端更新会返回 404。
 
@@ -71,6 +71,12 @@ suanli-assistant/
     nightly.yml
     latest.json
     latest/suanli-assistant-win32-x64-unsigned.exe
+    versions/<version>/...
+  win32-arm64/                         # Windows on ARM, same layout as win32-x64
+  linux-x64/
+    nightly-linux.yml
+    latest.json
+    latest/suanli-assistant-linux-x64-unsigned.AppImage
     versions/<version>/...
 ```
 
@@ -99,7 +105,7 @@ suanli-assistant/
 CDN 也需要匹配配置：
 
 - `versions/` 和 `latest/` 下的安装包：遵循各自的 `Cache-Control`。
-- `nightly.yml`、`nightly-mac.yml` 和 `latest.json`：不缓存或最多缓存 60 秒。长时间缓存这些入口会阻止客户端发现更新。
+- `nightly.yml`、`nightly-mac.yml`、`nightly-linux.yml` 和 `latest.json`：不缓存或最多缓存 60 秒。长时间缓存这些入口会阻止客户端发现更新。
 - 开启分片回源。关闭预刷新和智能压缩；安装包本身已经压缩。
 
 上传通过 `curl --aws-sigv4` 使用 Cloudflare R2 的 S3 兼容接口，无需 AWS CLI。
@@ -115,7 +121,7 @@ CDN 也需要匹配配置：
 | `EO_SECRET_ID` / `EO_SECRET_KEY` | 只需 `teo:CreatePrefetchTask` 和 `teo:CreatePurgeTask` 权限的子账号凭据 |
 | `EO_ZONE_ID` | 形如 `zone-…` 的站点 ID |
 
-该步骤刷新 `nightly.yml`、`latest.json` 和 `latest/` 下的固定文件名，使入口和下载的安装包保持一致。
+该步骤刷新目标 feed（`nightly.yml`、`nightly-mac.yml` 或 `nightly-linux.yml`）、`latest.json` 和 `latest/` 下的固定文件名，使入口和下载的安装包保持一致。
 
 现有 EdgeOne 免费套餐限制见[套餐对比](https://cloud.tencent.com/document/product/1552/94165)：URL 预热额度为零，会返回 `LimitExceeded.BatchQuota`。因此该步骤不调用 `CreatePrefetchTask`。若套餐以后包含预热额度，可使用脚本已收集的 URL 列表加入预热。
 
@@ -131,7 +137,7 @@ node scripts/release/eo-cache.mjs --index artifacts/win32-x64-latest.json --dry-
 
 ## 客户端发现更新
 
-安装包包含 `Contents/Resources/app-update.yml`，Windows 下为 `resources/app-update.yml`：
+安装包包含 `Contents/Resources/app-update.yml`，Windows 和 Linux 下为 `resources/app-update.yml`：
 
 ```yaml
 provider: generic
@@ -140,6 +146,7 @@ channel: nightly
 ```
 
 构建从 `DSH_BRAND_UPDATE_BASE` 生成该文件。未设置时不生成文件，客户端也不检查更新。
+URL 中的目标目录为 `darwin-arm64`、`darwin-x64`、`win32-x64`、`win32-arm64` 或 `linux-x64`。
 
 <a id="unsigned-package-limitations"></a>
 
@@ -148,6 +155,8 @@ channel: nightly
 macOS 使用系统 Squirrel.Mac 安装更新，并校验新安装包的代码签名。未签名安装包可以检测和下载更新，但系统会拒绝替换安装。
 
 Windows NSIS 替换安装不执行该项校验。未签名安装包可以自动更新，但会出现 SmartScreen 提示。
+
+Linux AppImage 构建使用 electron-updater 的 AppImage 更新器与 `nightly-linux.yml` feed。
 
 macOS 要完成自动安装，必须配置 Developer ID 证书和公证。
 

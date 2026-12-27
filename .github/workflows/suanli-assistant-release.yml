@@ -57,7 +57,7 @@ jobs:
             artifact: mac-arm64
           # Intel Macs build on a native Intel runner: under Rosetta the packaged runtime smoke's
           # LibreOffice conversion exceeds its timeout on hosted Apple silicon runners.
-          - os: macos-15-intel
+          - os: macos-26-intel
             script: package:mac:x64:unsigned
             target: mac-x64
             artifact: mac-x64
@@ -65,6 +65,14 @@ jobs:
             script: package:win:x64:unsigned
             target: win-x64
             artifact: win-x64
+          - os: windows-latest
+            script: package:win:arm64:unsigned
+            target: win-arm64
+            artifact: win-arm64
+          - os: ubuntu-24.04
+            script: package:linux:x64:local
+            target: linux-x64
+            artifact: linux-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -102,7 +110,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Write the Windows release settings
-        if: matrix.target == 'win-x64'
+        if: startsWith(matrix.target, 'win-')
         shell: pwsh
         run: |
           # Unsigned Windows builds still read the release settings file; it also carries the update
@@ -199,7 +207,9 @@ jobs:
           node scripts/release/eo-cache.mjs \
             --index artifacts/darwin-arm64-latest.json \
             --index artifacts/darwin-x64-latest.json \
-            --index artifacts/win32-x64-latest.json
+            --index artifacts/win32-x64-latest.json \
+            --index artifacts/win32-arm64-latest.json \
+            --index artifacts/linux-x64-latest.json
       # 国内源站是自己维护的副本：这里敲一下让它立刻同步新版本，而不是等 15 分钟的定时器。
       # 没有配置这两个 secret 时整步跳过，发布照常成功。
       - name: Ask the domestic origin to pick up the new version
@@ -214,7 +224,7 @@ jobs:
       - name: Verify the published pointers
         run: |
           version="${{ needs.prepare.outputs.version }}"
-          for target in darwin-arm64:nightly-mac.yml darwin-x64:nightly-mac.yml win32-x64:nightly.yml; do
+          for target in darwin-arm64:nightly-mac.yml darwin-x64:nightly-mac.yml win32-x64:nightly.yml win32-arm64:nightly.yml linux-x64:nightly-linux.yml; do
             dir="${target%%:*}"; feed="${target##*:}"
             # The bucket is read through a CDN: a pointer published seconds ago can still answer
             # with the previous release until its own short lifetime runs out.
