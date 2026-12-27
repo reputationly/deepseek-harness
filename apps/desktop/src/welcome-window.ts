@@ -28,6 +28,7 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
     // Windows draws acrylic only on some editions and sessions (not Server or remote desktop); a
     // transparent window there renders grey under the page tint and hides the copy, so it stays opaque.
     backgroundColor: platform === 'darwin' ? '#00000000' : platform === 'win32' && dark ? '#18191C' : '#FFFFFF',
+    ...(platform === 'linux' ? { frame: false, autoHideMenuBar: true } : {}),
     ...(platform === 'darwin' ? {
       titleBarStyle: 'hidden',
       trafficLightPosition: { x: 21, y: 21 },

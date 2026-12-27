@@ -171,7 +171,7 @@ export function readCtxService(ctx: unknown, name: string): unknown {
  */
 export function createSlideClientFace(ctx: unknown): SlideClientFace {
   const remoteOf = (): OilSlideRemoteWire | undefined =>
-    readCtxService(ctx, 'remote.slide') as OilSlideRemoteWire | undefined
+    readCtxService(ctx, 'remote:slide') as OilSlideRemoteWire | undefined
 
   const requireRemote = (): OilSlideRemoteWire => {
     const r = remoteOf()

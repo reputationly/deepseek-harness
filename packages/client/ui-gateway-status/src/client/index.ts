@@ -22,7 +22,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 const NS = 'gatewayStatus'
 
 /** Services this plugin uses: the footer slot, its dictionary, and the Host namespace. */
-export const inject = ['slots', 'locale', 'remote', 'remote.gatewayStatus']
+export const inject = ['slots', 'locale', 'remote', 'remote:gatewayStatus']
 
 /**
  * Register the footer connection light.

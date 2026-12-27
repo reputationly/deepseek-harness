@@ -37,8 +37,8 @@ async function bench(declare = true) {
   await ctx.plugin(SlotRegistry).await()
   ctx.provide('locale', { register: () => () => {} } as never)
   ctx.provide('remote', {} as never)
-  ctx.provide('remote.workspaceFiles', {} as never)
-  ctx.provide('remote.gatewayStatus', {
+  ctx.provide('remote:workspaceFiles', {} as never)
+  ctx.provide('remote:gatewayStatus', {
     read: async () => ({ ok: true, value: { state: 'connected', code: 'connected' } }),
     refresh: async () => ({ ok: true, value: { state: 'connected', code: 'connected' } }),
   } as never)
@@ -65,7 +65,7 @@ describe('product brand plugin', () => {
 
   it('declares the services it uses', () => {
     // The gateway namespace stays optional: a deployment without the row renders the light as not connected.
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.workspaceFiles'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote:workspaceFiles'])
   })
 
   it('fills every brand hole', async () => {

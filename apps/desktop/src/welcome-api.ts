@@ -25,8 +25,11 @@ export type WelcomeKeyFailure = 'invalid' | 'unreachable'
 /** Outcome of storing a gateway key. */
 export type WelcomeSaveResult = { readonly ok: true } | { readonly ok: false; readonly reason: WelcomeKeyFailure }
 
-/** One-time notification retained by the main process until Welcome receives it. */
-export type WelcomeNotice = 'session-expired'
+/**
+ * One-time notification retained by the main process until Welcome receives it:
+ * the account session expired, or a startup recovery moved the credentials document aside.
+ */
+export type WelcomeNotice = 'session-expired' | 'credentials-reset'
 
 type WelcomeEventName = 'auth_page_view' | 'auth_page_click' | 'api_key_save_click'
 

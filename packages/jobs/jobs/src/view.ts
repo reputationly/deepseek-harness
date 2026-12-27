@@ -38,8 +38,7 @@ export type JobKind = JobKindMap[keyof JobKindMap]
 
 /**
  * Stream label of one output chunk. `stdout` and `stderr` reach the model's
- * consuming read; `log` marks producer narration (a workflow's phase lines)
- * that only observers see. Consumers treat an unrecognized label like an
+ * consuming read. Only observers see producer narration marked as `log`. Consumers treat an unrecognized label like an
  * absent one.
  */
 export type JobChannel = 'stdout' | 'stderr' | 'log'
@@ -72,6 +71,8 @@ export interface JobView {
   readonly kind: string
   /** The producer-supplied one-line label. */
   readonly label: string
+  /** Optional human-readable description shown as the UI heading when present. */
+  readonly description?: string
   /** Owning session; absent for an unowned job, which every caller can see. */
   readonly owner?: SessionId
   /** Explicit opt-out from automatic model notification; absent retains normal completion delivery. */
@@ -80,6 +81,11 @@ export interface JobView {
   readonly outputLimitBytes?: number
   /** Current lifecycle state. */
   readonly status: JobStatus
+  /**
+   * True while a foreground caller still awaits this job before promotion;
+   * absent once detached or for work started directly in the background.
+   */
+  readonly attached?: true
   /** The producer's live progress line (`3/10`, the current phase); cleared at settlement. */
   readonly progress?: string
   /** Terminal reason (`exit code: 3`); a recorded kill reason is merged in. */

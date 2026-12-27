@@ -73,6 +73,7 @@ describe('desktop welcome window', () => {
       expect(welcomeWindowOptions('win32', resolveDesktopLocale('en'), true).backgroundColor).toBe('#18191C')
       expect(options.titleBarOverlay).toMatchObject({ height: 42 })
     } else {
+      expect(options).toMatchObject({ frame: false, autoHideMenuBar: true })
       expect(options.backgroundColor).toBe('#FFFFFF')
       expect(options.vibrancy).toBeUndefined()
       expect(options.backgroundMaterial).toBeUndefined()

@@ -35,7 +35,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 const NS = 'gatewayStatus'
 
 /** Services this plugin uses: the slots and their dictionary. The Host gateway namespace is optional. */
-export const inject = ['slots', 'locale', 'remote', 'remote.workspaceFiles']
+export const inject = ['slots', 'locale', 'remote', 'remote:workspaceFiles']
 
 /**
  * Fill the sidebar and blank-home brand slots with this product's artwork.
@@ -176,13 +176,13 @@ interface CreativeFace {
 }
 
 function catalogService(ctx: ClientContext): ClientContext['remote']['suanliModels'] {
-  const remote = ctx.get('remote.suanliModels') as ClientContext['remote']['suanliModels'] | undefined
+  const remote = ctx.get('remote:suanliModels') as ClientContext['remote']['suanliModels'] | undefined
   if (remote === undefined) throw new Error('the model catalog service is not mounted')
   return remote
 }
 
 function mediaService(ctx: ClientContext): ClientContext['remote']['suanliMedia'] | undefined {
-  return ctx.get('remote.suanliMedia') as ClientContext['remote']['suanliMedia'] | undefined
+  return ctx.get('remote:suanliMedia') as ClientContext['remote']['suanliMedia'] | undefined
 }
 
 /**
@@ -193,7 +193,7 @@ function mediaService(ctx: ClientContext): ClientContext['remote']['suanliMedia'
  */
 function gatewayStatus(ctx: ClientContext): ClientContext['remote']['gatewayStatus'] {
   // The namespace is absent where the deployment mounts no gateway-status row.
-  const remote = ctx.get('remote.gatewayStatus') as ClientContext['remote']['gatewayStatus'] | undefined
+  const remote = ctx.get('remote:gatewayStatus') as ClientContext['remote']['gatewayStatus'] | undefined
   if (remote === undefined) throw new Error('gateway status is not mounted')
   return remote
 }
