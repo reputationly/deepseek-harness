@@ -14,7 +14,7 @@ const target = resolveDesktopBuildTarget()
 const windows = target.startsWith('win-')
 const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
 const linux = target === 'linux-x64'
-const application = windows ? join(artifacts, 'win-unpacked')
+const application = windows ? join(artifacts, target === 'win-arm64' ? 'win-arm64-unpacked' : 'win-unpacked')
   : linux ? join(artifacts, 'linux-unpacked')
   : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', `${EXECUTABLE_NAME}.app`, 'Contents')
 const resources = join(application, windows || linux ? 'resources' : 'Resources')
