@@ -44,6 +44,7 @@ git merge --no-ff upstream/master
    b. **fork 独有路径**（新增包、`scripts/release/aurora-*`、`suanli-*.yml`、`brand.json`）：取 fork 版本。
    c. **上游自有文件里的品牌/发版差异**：手工合，只保留接缝（一行 import + 一次调用），逻辑放 fork 包。
    d. **已下线特性的冲突**（画布、媒体、时间线）：整块取上游。
+   e. **上游重构了既有接缝**（例如账号菜单、设置页、反馈弹层、桌面壳启动接线）：必须把 fork 行为重新接上并保留对应回归测试，不能因为上游文件能编译就整块采用上游版本。
 
 3. 重新生成派生文件。
 
@@ -65,6 +66,8 @@ corepack pnpm run typecheck
 corepack pnpm run test
 corepack pnpm run build
 ```
+
+除上述门禁外，必须逐项核对 [fork 功能回归清单](references/fork-feature-checklist.md)：其中每一项都是本 fork 必须保留的功能，被上游重构覆盖时要恢复实现和回归测试，不能直接取上游版本。把逐项结果和实际运行的命令写进对齐提交或 PR；清单未全部确认前不得进入下一步。
 
 5. 复测漂移并更新基线。数字应当**下降**；上升就说明这轮混进了本该放进 fork 包的改动。
 
@@ -95,7 +98,7 @@ git commit && git push                    # 版本提交进主干
 | 新增 fork 独有包 | 0 | `api/gateway-status`、`experimental/wechat` |
 | 构建期注入（`DSH_CLIENT_*`、`brand.json`、资源文件替换） | 0–低 | 产品名、图标、标题 |
 | `cordis.yml` 的 `config` / `disabled` / overlay | 0 | 功能开关、部署参数 |
-| 改上游文件（最后手段） | 高 | 桌面壳启动接线；必须登记进 `references/change-inventory.md` |
+| 改上游文件（最后手段） | 高 | 桌面壳启动接线；必须登记进 `references/fork-feature-checklist.md`（历史决策见 `references/change-inventory.md`） |
 
 ## 红线
 
@@ -103,6 +106,7 @@ git commit && git push                    # 版本提交进主干
 - 业务逻辑不写进上游文件；上游文件里只留接缝。
 - 不 import 上游包的**内部类型面**（`.../types` 跨包内部导入）；用公开 Service 定义或自声明类型。这种耦合是上游重构时最先断的。
 - 不通过删上游测试/夹具来消除品牌差异；正确做法是换组合，让上游的测试继续有效。
+- 不整块采用上游版本覆盖 fork 接缝；上游重构后必须恢复行为并保留回归测试（对照 `references/fork-feature-checklist.md`）。
 - 不用 `git rebase` 对齐，不用 `--force` 推主干。
 - 派生文件永远不手工合并。
 

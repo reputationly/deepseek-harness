@@ -1,5 +1,7 @@
 # fork 改动清单：保留 / 删除
 
+> 历史记录：本清单量测于 `dsh-v0.2.2-rc.1` 对齐轮（2026-11-04）。微信、旧画布/媒体/时间线、外部 `@suanli/dsh-slide`、IM 助理以及模型目录刷新/按角色手选等已在后续提交中有意下线或迁移；当前每次对齐必须逐项核对 [fork 功能回归清单](fork-feature-checklist.md)，本文件只保留当时的决策背景。
+
 量测口径：`corepack pnpm exec tsx scripts/fork-drift.ts`。分叉点 `dsh-v0.2.2-rc.1` 那轮合并（2026-11-04）。
 
 - fork 独有文件：508 个，+80701 行 —— **对齐零成本**

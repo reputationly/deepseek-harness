@@ -63,6 +63,10 @@ Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/
 - Develop with `build:artifacts`; before claiming completion, run `build:check` after the latest `build:artifacts`, or `build` ([layout](docs/development.md#typescript-project-layout)).
 - **Web browser automation and GIF recording:** launch with `pnpm dsh web --patch apps/web/tests/pin-browse-picker.overlay.yml` to use the [in-page directory picker](apps/web/tests/pin-browse-picker.overlay.yml); omit this override only when testing native picker behavior explicitly.
 
+### Upstream alignment
+
+This fork ships product customizations that an upstream merge must not drop. When aligning to an upstream tag, follow [dsh-fork-align-upstream](.agents/skills/dsh-fork-align-upstream/SKILL.md) and verify every item in its [fork feature checklist](.agents/skills/dsh-fork-align-upstream/references/fork-feature-checklist.md); the alignment is incomplete until every item holds, and the evidence belongs in the alignment commit or PR.
+
 ## Secrets / .env
 
 Windows packaging/signing: [required reading](apps/desktop/windows-signing/README.md).
