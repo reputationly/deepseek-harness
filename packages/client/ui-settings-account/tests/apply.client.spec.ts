@@ -128,6 +128,7 @@ it('shares account actions across seats, publishes dialog ownership, and opens c
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   vi.stubGlobal('dshDesktop', {})
   const c = await start()
+  await c.unload('@deepseek-ai/dsh-client-ui-message-feedback')
   const actions = operations(c)
   expect(c.ctx.slots.entries('settings.models.sign-in')[0]!.inject!()).toBe(actions)
   // The account UI reads the theme through the global `useTheme` standard prop, not an injected source.
@@ -178,11 +179,23 @@ it('shares account actions across seats, publishes dialog ownership, and opens c
   expect(c.ctx.slots.entries('settings.launcher')).toHaveLength(0)
 }, 60_000)
 
+it('opens the in-app feedback dialog from the account menu when the deployment ships it', async ({ start }) => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const c = await start()
+  const feedbackUi = c.ctx.get('feedbackUi') as { openGeneral?: () => void } | undefined
+  expect(feedbackUi?.openGeneral).toBeTypeOf('function')
+  const openGeneral = vi.spyOn(feedbackUi!, 'openGeneral')
+  operations(c).contactUs()
+  expect(openGeneral).toHaveBeenCalledOnce()
+  expect(open).not.toHaveBeenCalled()
+}, 60_000)
+
 it('prefills the native device description from the Desktop bridge on every click', async ({ start }) => {
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const deviceInfo = vi.fn(async () => 'platform=darwin; os=15.0; app_arch=arm64; cpu=Apple M3; memory_gib=16.0')
   vi.stubGlobal('dshDesktop', { deviceInfo })
   const c = await start()
+  await c.unload('@deepseek-ai/dsh-client-ui-message-feedback')
   const actions = operations(c)
   actions.contactUs()
   await vi.waitFor(() => { expect(open).toHaveBeenCalledOnce() })
@@ -205,6 +218,7 @@ it('opens the questionnaire with screen resolution when the native read fails', 
   const deviceInfo = vi.fn(async (): Promise<string> => { throw new Error('platform ipc unavailable') })
   vi.stubGlobal('dshDesktop', { deviceInfo })
   const c = await start()
+  await c.unload('@deepseek-ai/dsh-client-ui-message-feedback')
   operations(c).contactUs()
   await vi.waitFor(() => { expect(open).toHaveBeenCalledOnce() })
   const url = new URL(String(open.mock.calls.at(-1)![0]))
@@ -219,6 +233,7 @@ it('reports the account sampled by the click when a native read outlasts a sign-
   const device = Promise.withResolvers<string>()
   vi.stubGlobal('dshDesktop', { deviceInfo: vi.fn(() => device.promise) })
   const c = await start()
+  await c.unload('@deepseek-ai/dsh-client-ui-message-feedback')
   const actions = operations(c)
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
