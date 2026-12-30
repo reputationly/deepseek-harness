@@ -11,6 +11,15 @@ English | [中文](README.zh.md)
 
 The creative workbench provides the 「创作」 sidebar entry and a full studio for image generation and editing, video, music, voice, infinite canvas, gallery and templates. It mounts its Host routes and browser UI through the official bundle and resolves models, credentials and media transport from the host's gateway services. History, gallery and generated files live in the host data directory. The package owns the whole studio, its templates, skills, and its standalone test scripts.
 
+## Table of Contents
+
+- [Use this package](#use-this-package)
+- [Understand the implementation](#understand-the-implementation)
+- [Further Exploration](#further-exploration)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
+
 ## Use this package
 
 The Web profile mounts this bundle by default. Its patch inserts the root plugin and the independent feature rows; the browser half is delivered as the `./client` module and the token, amount and route settings remain local to the host.
@@ -47,3 +56,7 @@ The tool schemas and system-prompt section are stable while the plugin stays mou
 - Video, music, speech and image upscaling use long-running host tasks, so availability and duration depend on the host's gateway and local ffmpeg.
 - The package keeps its original custom Node test scripts rather than the host's Vitest and per-file coverage suite; test migration is deferred while source and behavior are moved.
 - The original extended product documentation remained in the standalone plugin repository; this README covers the host-facing package contract only.
+
+### Dev Note
+
+The workbench keeps its feature rows independent through `cordis.patch.yml`; the package owns its templates, skills and test scripts, so feature changes stay inside this package instead of the Web bundle.

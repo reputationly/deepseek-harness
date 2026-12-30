@@ -622,7 +622,7 @@ await check('W1-W3 a finished studio clip lands a referenced node and states are
       }
       // The host's product, reproduced faithfully: a video node REFERENCING the
       // stitched clip in the video store (`metadata.video.url` + `entryId`),
-      // NOT a canvas asset, and it carries the provenance the host writes.
+      // NOT a canvas asset, and it carries the origin metadata the host writes.
       // The FIRST stitch keeps the historical node id the C checks assert on;
       // a later stitch gets its own id so a second run cannot put two nodes with
       // one id on the canvas.

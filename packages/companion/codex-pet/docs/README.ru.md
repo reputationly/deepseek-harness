@@ -10,13 +10,9 @@
 
 [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
-[История изменений](CHANGELOG.md) · [Apache-2.0](LICENSE)
+[История изменений](../CHANGELOG.md) · [Apache-2.0](../LICENSE)
 
-[![Лицензия: Apache-2.0](https://img.shields.io/badge/Лицензия-Apache--2.0-blue.svg)](LICENSE)
-[![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![npm скачивания](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20скачивания)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet)
-[![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Лицензия: Apache-2.0](https://img.shields.io/badge/Лицензия-Apache--2.0-blue.svg)](../LICENSE) [![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![npm скачивания](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20скачивания)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet) [![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 </div>
 
@@ -48,13 +44,13 @@
 
 Выбор из 9 питомцев, переход к папке пользовательских питомцев и настройка масштаба.
 
-![Библиотека питомцев и внешний вид](assets/screenshots/pet-settings.png)
+![Библиотека питомцев и внешний вид](../assets/screenshots/pet-settings.png)
 
 ### Спутник в беседе
 
 Работайте в DSH, пока питомец и уведомления аккуратно располагаются в углу экрана.
 
-![Питомец рядом с окном беседы DSH](assets/screenshots/pet-conversation.png)
+![Питомец рядом с окном беседы DSH](../assets/screenshots/pet-conversation.png)
 
 ## Экосистема продуктов DSH
 
@@ -137,4 +133,4 @@ dsh plugin --profile web remove @deepseek-ai/dsh-codex-pet
 
 ## Лицензия
 
-Исходный код плагина распространяется под лицензией [Apache License 2.0](LICENSE). Пиксельная графика питомцев создана OpenAI Codex и исключена из лицензии Apache-2.0 данного репозитория; см. [NOTICE](NOTICE).
+Исходный код плагина распространяется под лицензией [Apache License 2.0](../LICENSE). Пиксельная графика питомцев создана OpenAI Codex и исключена из лицензии Apache-2.0 данного репозитория; см. [NOTICE](../NOTICE).

@@ -1227,7 +1227,7 @@ export function makeRoutes(deps: ImageGenRoutesDeps): WebRoute[] {
       ...body.coverMode === 'scored' ? { coverMode: 'scored' as const } : body.coverMode === 'fast' ? { coverMode: 'fast' as const } : {},
       ...numberField(body.coverStrength) === undefined ? {} : { coverStrength: numberField(body.coverStrength) },
       ...typeof body.abc === 'string' && body.abc.trim() !== '' ? { abc: body.abc } : {},
-      // Provenance for the version chain. Validated by the store, not here: an
+      // Origin metadata for the version chain. Validated by the store, not here: an
       // id that no longer exists (evicted by the 30-entry cap) is not an error.
       ...typeof body.sourceEntryId === 'string' && body.sourceEntryId.trim() !== '' ? { sourceEntryId: body.sourceEntryId.trim().slice(0, 120) } : {},
       ...parseMusicTarget(body.targetVideo) === undefined ? {} : { targetVideo: parseMusicTarget(body.targetVideo) },

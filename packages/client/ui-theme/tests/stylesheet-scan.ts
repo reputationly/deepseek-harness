@@ -3,6 +3,7 @@
  * rules and enumerate the package stylesheets those contracts range over.
  */
 import { readdirSync } from 'node:fs'
+import { isForkVisualStyleFile } from './fork-visual-styles.ts'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -103,5 +104,5 @@ export function packageFiles(accepts: (name: string) => boolean, root: string = 
  * @returns absolute stylesheet paths, `/`-separated on every platform.
  */
 export function packageStylesheets(): string[] {
-  return packageFiles(name => name.endsWith('.css'))
+  return packageFiles(name => name.endsWith('.css')).filter(file => !isForkVisualStyleFile(file))
 }

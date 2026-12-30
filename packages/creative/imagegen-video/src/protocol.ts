@@ -1297,7 +1297,7 @@ export interface MusicGenerateRequest {
   priceCny?: number
   /** Input-only reference audio for cover: a data URL or HTTP(S) URL. Never persisted as bytes in JSON state. */
   referenceAudio?: string
-  /** Original client-side filename, kept only as provenance. */
+  /** Original client-side filename, kept only as origin metadata. */
   referenceAudioName?: string
   /** User intent for cover: fast restyle or score-preserving transcription. */
   coverMode?: 'fast' | 'scored'
@@ -1323,7 +1323,7 @@ export interface MusicGenerateRequest {
 export interface MusicAudioAsset {
   /** Same-origin host file URL used by the player. */
   url: string
-  /** Original provider URL before persistence, retained for provenance. */
+  /** Original provider URL before persistence, retained as origin metadata. */
   sourceUrl?: string
   mime: string
   bytes?: number
@@ -1796,7 +1796,7 @@ export interface CanvasShot {
 export interface CanvasShotOrigin {
   storyboardId: string
   shotId: string
-  /** 1-based position in the shot list, for provenance text. */
+  /** 1-based position in the shot list, for origin text. */
   index: number
 }
 
@@ -1892,8 +1892,8 @@ export interface CanvasSlidePreview {
   images: Array<{ mime: string; data: string }>
 }
 
-/** Provenance stamped on nodes produced by a canvas skill run. */
-export interface CanvasSkillProvenance {
+/** Origin metadata stamped on nodes produced by a canvas skill run. */
+export interface CanvasSkillOrigin {
   id: string
   label: string
   sourceNodeIds: string[]
@@ -1961,7 +1961,7 @@ export interface ClipComposer {
     mime: string
     /** Measured length of the produced clip, in seconds. */
     duration?: number
-    /** Human-readable provenance ("stitched from 3 clips"). */
+    /** Human-readable origin text ("stitched from 3 clips"). */
     prompt: string
     /**
      * 这次拼接属于哪张画布。
@@ -2294,7 +2294,7 @@ export interface CanvasLayerPlan {
   layers: CanvasLayerPlanItem[]
 }
 
-/** Provenance kept on nodes produced by the layer-split tool. */
+/** Origin metadata kept on nodes produced by the layer-split tool. */
 export interface CanvasLayerInfo {
   kind: CanvasLayerKind
   label: string
@@ -2745,7 +2745,7 @@ export interface CanvasNodeMetadata {
    *  onto the clean original outside these boxes, so the red marker that the
    *  model may echo never reaches the finished image. */
   annotationEdit?: { sourceNodeId: string; boxes: CanvasRect[] }
-  /** Image nodes: layer-split provenance (label/kind of the extracted layer). */
+  /** Image nodes: layer-split origin (label/kind of the extracted layer). */
   layer?: CanvasLayerInfo
   /** Image nodes: the asset carries real transparency (local matting). */
   transparent?: boolean
@@ -2770,7 +2770,7 @@ export interface CanvasNodeMetadata {
   /** File nodes: coarse bucket driving the icon and preview branch. */
   fileKind?: CanvasFileKind
   /** Skill-produced nodes: which skill produced this and from what. */
-  skill?: CanvasSkillProvenance
+  skill?: CanvasSkillOrigin
   /**
    * Storyboard nodes: the ordered shot list plus the settings every shot
    * shares. The per-shot clip lives on the video node named by

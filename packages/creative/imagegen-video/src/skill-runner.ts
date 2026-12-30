@@ -930,7 +930,7 @@ export class SkillRunner {
   }
 
   /**
-   * Provenance for the history entry ("stitched from N clips: …").
+   * Origin text for the history entry ("stitched from N clips: …").
    *
    * Deliberately NOT localized: this string is persisted into the video index and
    * re-read later, possibly after the user switches language, so a translated

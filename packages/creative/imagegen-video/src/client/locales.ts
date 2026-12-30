@@ -2,7 +2,7 @@
  * dsh-imagegen surface copy: zh is the key source, en mirrors every key.
  */
 
-export const zh = {
+export const chineseDictionary = {
   'ppt.activityPreparing': '正在准备输入图片',
   'ppt.activityTextHints': '正在处理页面文字提示',
   'ppt.activityAssets': '正在重建页面图片素材',
@@ -2369,7 +2369,7 @@ export const zh = {
 
 } as const
 
-export const en: Record<keyof typeof zh, string> = {
+export const englishDictionary: Record<keyof typeof chineseDictionary, string> = {
   'ppt.activityPreparing': 'Preparing input images',
   'ppt.activityTextHints': 'Processing page text hints',
   'ppt.activityAssets': 'Rebuilding page image assets',
@@ -4716,10 +4716,10 @@ export const en: Record<keyof typeof zh, string> = {
 }
 
 /** Locale key union. */
-export type ImageGenKey = keyof typeof zh
+export type ImageGenKey = keyof typeof chineseDictionary
 
 /** Russian mirror of every key (полный словарь интерфейса). */
-export const ru: Record<keyof typeof zh, string> = {
+export const russianDictionary: Record<keyof typeof chineseDictionary, string> = {
   'ppt.activityPreparing': 'Подготовка исходных изображений',
   'ppt.activityTextHints': 'Обработка текстовых подсказок',
   'ppt.activityAssets': 'Воссоздание изображений',

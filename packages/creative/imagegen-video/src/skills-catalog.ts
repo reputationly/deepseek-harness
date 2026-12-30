@@ -49,7 +49,7 @@ const POLISH_STYLE_KEYS = {
   custom: 'canvas.polish.custom',
 } as const
 
-/** Built-in ids (stable: they are persisted on produced nodes as provenance). */
+/** Built-in ids (stable: they are persisted on produced nodes as origin metadata). */
 export const BUILTIN_POLISH = 'polish.text'
 export const BUILTIN_DESCRIBE = 'describe.image'
 export const BUILTIN_EXTRACT = 'extract.content'

@@ -21,7 +21,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ImageGenApi } from './api.ts'
 import { tt, applyHostLocale } from './helpers.ts'
-import { en, ru, zh, type ImageGenKey } from './locales.ts'
+import { chineseDictionary, englishDictionary, russianDictionary, type ImageGenKey } from './locales.ts'
 import { IMAGE_GEN_PANEL_ID, registerImageGenSlotSurface } from './slot-surface.tsx'
 import { refineImages } from './config-entry.tsx'
 import { ImageGenSettingsSection, ImageGenSettingsCardController } from './SettingsCard.tsx'
@@ -74,9 +74,18 @@ export { paintPoster } from './poster-render.ts'
  * @param ctx - client root context (services: slots, locale, connection).
  */
 export function apply(ctx: ClientContext): void {
-  // The host locale service only knows zh/en dictionaries (its type is
-  // fixed); ru rides the untyped single-locale registration instead.
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-imagegen: dictionaries')
+  // Every shipped locale receives a dictionary; languages without a reviewed
+  // translation keep the English copy until one lands.
+  ctx.effect(() => ctx.locale.register(NS, {
+    zh: chineseDictionary,
+    en: englishDictionary,
+    ja: englishDictionary,
+    es: englishDictionary,
+    fr: englishDictionary,
+    de: englishDictionary,
+    ru: russianDictionary,
+    pt: englishDictionary,
+  }), 'dsh-imagegen: dictionaries')
   // 对话里生成的图片卡片点「拿去精修」时调这里：工作台已关闭时返回 false；
   // 否则切到工作台的图生图页，这些图就是参考图。不写画廊：精修出的结果才进画廊。
   // `ready` 让卡片在工作台关闭时不显示这个按钮。
@@ -105,20 +114,8 @@ export function apply(ctx: ClientContext): void {
       return true
     },
   })
-  // Russian ships as a language pack: the dictionary lands in this plugin's
-  // namespace, and Russian joins the shared DSH language catalog (Settings →
-  // General → Language) with per-key fallback to English for host copy.
-  // Registration order/aggregation between register(NS, 'ru', …) and
-  // addLanguage differs across host builds and a duplicate throws — these
-  // surfaces must degrade silently, never fail the GUI boot.
-  ctx.effect(() => {
-    try {
-      return ctx.locale.register(NS, 'ru', ru)
-    } catch (error) {
-      console.warn('[dsh-imagegen] ru dictionary not registered:', error)
-      return () => {}
-    }
-  }, 'dsh-imagegen: ru dictionary')
+  // Russian joins the shared DSH language catalog (Settings → General →
+  // Language) with per-key fallback to English for host copy.
   ctx.effect(() => {
     try {
       if (ctx.locale.getLocale().locales.some(locale => locale.id === 'ru')) return () => {}

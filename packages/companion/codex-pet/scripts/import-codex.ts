@@ -7,7 +7,7 @@ import { BUILTINS } from '../src/model.ts';
 const archive = process.argv[2];
 if (!archive) throw new Error('用法：npm run assets:import -- <Codex app.asar 绝对路径>');
 const entries = listPackage(archive, { isPack: false });
-const provenance: unknown[] = [];
+const assetRecords: unknown[] = [];
 for (const [id] of BUILTINS) {
   const candidates = entries.filter(name => basename(name).startsWith(`${id}-spritesheet-`) && name.endsWith('.webp'));
   if (candidates.length !== 1) throw new Error(`${id} 图集匹配数为 ${candidates.length}，请核对 Codex 版本`);
@@ -16,7 +16,7 @@ for (const [id] of BUILTINS) {
   const folder = join('assets', 'codex', id);
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, 'spritesheet.webp'), bytes);
-  provenance.push({ id, original, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length });
+  assetRecords.push({ id, original, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length });
 }
-await writeFile('assets/codex/source.json', JSON.stringify({ source: archive, importedAt: new Date().toISOString(), assets: provenance }, null, 2), 'utf8');
-console.log(`已提取 ${provenance.length} 个原始图集，无应用代码。`);
+await writeFile('assets/codex/source.json', JSON.stringify({ source: archive, importedAt: new Date().toISOString(), assets: assetRecords }, null, 2), 'utf8');
+console.log(`已提取 ${assetRecords.length} 个原始图集，无应用代码。`);

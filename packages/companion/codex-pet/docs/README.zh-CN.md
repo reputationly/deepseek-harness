@@ -10,13 +10,9 @@
 
 [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
-[更新日志](CHANGELOG.zh-CN.md) · [Apache-2.0](LICENSE)
+[更新日志](../CHANGELOG.zh-CN.md) · [Apache-2.0](../LICENSE)
 
-[![许可证：Apache-2.0](https://img.shields.io/badge/许可证-Apache--2.0-blue.svg)](LICENSE)
-[![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![npm 下载量](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20%E4%B8%8B%E8%BD%BD%E9%87%8F)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet)
-[![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![许可证：Apache-2.0](https://img.shields.io/badge/许可证-Apache--2.0-blue.svg)](../LICENSE) [![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![npm 下载量](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20%E4%B8%8B%E8%BD%BD%E9%87%8F)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet) [![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 </div>
 
@@ -48,13 +44,13 @@
 
 选择内置的蒜狸宠物、打开自定义宠物目录，并调整宠物大小。
 
-![宠物库与外观设置](assets/screenshots/pet-settings.png)
+![宠物库与外观设置](../assets/screenshots/pet-settings.png)
 
 ### 会话内陪伴
 
 在 DSH 中继续工作，宠物和任务通知显示在页面角落。
 
-![DSH 会话中的宠物与任务通知](assets/screenshots/pet-conversation.png)
+![DSH 会话中的宠物与任务通知](../assets/screenshots/pet-conversation.png)
 
 ## DSH 产品生态
 
@@ -141,4 +137,4 @@ dsh plugin --profile web remove @deepseek-ai/dsh-codex-pet
 
 ## 许可证
 
-原创插件代码采用 [Apache License 2.0](LICENSE)。随包宠物图集来源于 OpenAI Codex，不属于本项目授予的 Apache-2.0 许可范围，详见 [NOTICE](NOTICE)。
+原创插件代码采用 [Apache License 2.0](../LICENSE)。随包宠物图集来源于 OpenAI Codex，不属于本项目授予的 Apache-2.0 许可范围，详见 [NOTICE](../NOTICE)。

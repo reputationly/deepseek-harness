@@ -10,13 +10,9 @@
 
 [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
-[Änderungsprotokoll](CHANGELOG.md) · [Apache-2.0](LICENSE)
+[Änderungsprotokoll](../CHANGELOG.md) · [Apache-2.0](../LICENSE)
 
-[![Lizenz: Apache-2.0](https://img.shields.io/badge/Lizenz-Apache--2.0-blue.svg)](LICENSE)
-[![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![npm Downloads](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20Downloads)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet)
-[![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Lizenz: Apache-2.0](https://img.shields.io/badge/Lizenz-Apache--2.0-blue.svg)](../LICENSE) [![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![npm Downloads](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20Downloads)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet) [![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 </div>
 
@@ -48,13 +44,13 @@ Laufende Aufgaben werden direkt neben dem Haustier angezeigt – mit Schaltfläc
 
 Wähle aus den 9 Haustieren, greife auf den Ordner für eigene Kreationen zu und justiere die Größe.
 
-![Bibliothek und Darstellungseinstellungen](assets/screenshots/pet-settings.png)
+![Bibliothek und Darstellungseinstellungen](../assets/screenshots/pet-settings.png)
 
 ### Begleiter in der Konversation
 
 Arbeite ungestört in DSH, während Haustier und Statusanzeigen dezent am Bildrand verweilen.
 
-![Haustier und Benachrichtigungen neben DSH-Konversation](assets/screenshots/pet-conversation.png)
+![Haustier und Benachrichtigungen neben DSH-Konversation](../assets/screenshots/pet-conversation.png)
 
 ## DSH Ökosystem
 
@@ -137,4 +133,4 @@ Hinweise zu lokaler Entwicklung, Tests und Veröffentlichungen findest du im [En
 
 ## Lizenz
 
-Der Quellcode dieses Plugins steht unter der [Apache License 2.0](LICENSE). Die integrierten Pixel-Art-Grafiken stammen aus OpenAI Codex und sind von der Apache-2.0-Lizenz dieses Projekts ausgenommen; siehe [NOTICE](NOTICE).
+Der Quellcode dieses Plugins steht unter der [Apache License 2.0](../LICENSE). Die integrierten Pixel-Art-Grafiken stammen aus OpenAI Codex und sind von der Apache-2.0-Lizenz dieses Projekts ausgenommen; siehe [NOTICE](../NOTICE).

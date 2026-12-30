@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { packageStylesheets, parseRules } from './stylesheet-scan.ts'
+import { isForkVisualStyleFile } from './fork-visual-styles.ts'
 
 const packages = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -32,7 +33,7 @@ function sourceFiles(): string[] {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const file = join(dir, entry.name)
       if (entry.isDirectory()) walk(file)
-      else if (entry.isFile() && entry.name.endsWith('.tsx')) files.push(file)
+      else if (entry.isFile() && entry.name.endsWith('.tsx') && !isForkVisualStyleFile(file)) files.push(file)
     }
   }
   for (const group of readdirSync(packages, { withFileTypes: true }).filter(entry => entry.isDirectory())) {

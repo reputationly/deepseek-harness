@@ -269,7 +269,7 @@ await check('M3b ace-music-flash submits its caption/lyrics contract and reads a
   }
 })
 
-await check('M4 the runtime persists audio and history with route/price provenance', async () => {
+await check('M4 the runtime persists audio and history with route and price metadata', async () => {
   const upstream = await startUpstream()
   try {
     const runtime = new host.ImageGenerationRuntime(() => ({

@@ -18,7 +18,7 @@
 ## 2. 网关、模型与设置
 
 - [ ] `brand-gateway` 生成的 desktop profile patch 仍启用并配置：`gateway-status`、`suanli-model-catalog`、`suanli-media-tasks`、`suanli-media-tools`、`assistant-feedback`；`baseURL` 和 `apiKeyEnv` 来自 `brand.json`（当前为 `https://maas.ovaijisuan.com/v1`、`AURORA_API_KEY`）。对应行仍在 `packages/bundle/base/cordis.patch.yml`／`web-app` 中存在。
-- [ ] `ui-gateway-status` 仍注册，侧栏连接灯读 `gateway-status`，正常时显示“已连接”。
+- [ ] 侧栏连接灯仍读 `gateway-status`，正常时显示“已连接”；它由 `ui-brand-suanli` 在 `sidebar.brand.name` 槽随文字标注册（此前的连接灯并入文字标变更把原 `ui-gateway-status` 行并入品牌包；`ui-gateway-status` 包保留，但不随默认组合装载）。
 - [ ] 设置→模型：`LOCKED_MODEL_SETTINGS` 仍锁定模型配置（`ui-settings-models`）；`ui-brand-suanli` 仍为 `llm-deepseek` 注册 `LockedKeyCard`，可打开网关令牌页 `/console/token`，只有校验通过的 key 才保存。
 - [ ] 模型角色仍展示目录选择结果、thinking effort 与自动审核开关（`ModelRolesRow` + `ui-brand-suanli` 注册）；按角色手选与目录手动刷新是在“锁定模型设置”时有意移除的，不要因看到缺失而恢复旧行为。
 - [ ] 对话图片／视频／音乐／语音卡片仍由 `ui-brand-suanli` 注册（`generate_image`、`generate_video`、`generate_music`、`generate_speech` 的 toolview、`readProgress`、`saveGeneratedMedia` 与「拿去精修」handoff）。

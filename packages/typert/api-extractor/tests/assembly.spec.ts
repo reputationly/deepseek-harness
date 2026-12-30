@@ -148,7 +148,10 @@ describe('api-map assembly', () => {
     expect(summary(forward)).not.toEqual(summary(backward))
     expect(summary(forward).map(row => row.id).sort()).toEqual(summary(backward).map(row => row.id).sort())
     const warnings: string[] = []
-    const every = composeEntries([...web, ...OPTIONAL_BUNDLES].map(raw), warning => warnings.push(warning))
+    // This fork's web template already selects some optional bundles; a replay deduplicates those selections.
+    const selected = new Set<string>(web)
+    const additional = OPTIONAL_BUNDLES.filter(name => !selected.has(name))
+    const every = composeEntries([...web, ...additional].map(raw), warning => warnings.push(warning))
     const all = replayAssembly(recipe, reader, { profile: 'web', optional: OPTIONAL_BUNDLES })
     expect(summary(all)).toEqual(statuses(every))
     expect(all.warnings.map(warning => warning.message)).toEqual(warnings)

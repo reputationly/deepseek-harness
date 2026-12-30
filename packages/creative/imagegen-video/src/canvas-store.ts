@@ -356,7 +356,7 @@ function isStoryboard(value: unknown): boolean {
 }
 
 /**
- * Provenance of a storyboard-produced clip. Deliberately NOT part of the save
+ * Origin metadata of a storyboard-produced clip. Deliberately NOT part of the save
  * gate's required set: it is display and lookup metadata, and refusing a whole
  * canvas document because one of its clips lost this field would be a data-loss
  * bug, not a consistency check.
@@ -511,7 +511,7 @@ function isNode(value: unknown): value is CanvasNode {
     // `video` is optional: a node that is still generating, failed, or was
     // never given a clip is a legitimate document.
     if (state.video !== undefined && !isVideoRef(state.video)) return false
-    // Storyboard provenance, when present, must be readable: the storyboard
+    // Storyboard origin metadata, when present, must be readable: the storyboard
     // node finds its clips through it, and a half-written origin would make a
     // shot look unproduced forever.
     if (state.shot !== undefined && !isShotOrigin(state.shot)) return false

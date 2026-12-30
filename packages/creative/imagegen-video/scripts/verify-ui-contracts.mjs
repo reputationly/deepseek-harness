@@ -235,7 +235,7 @@ if (/<(textarea|input)\b[^\n]*promptSet/.test(nodeBodySource)) {
 }
 {
   const localesSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/client/locales.ts'), 'utf8').replace(/\r\n?/g, '\n')
-  const blocks = localesSource.split(/\nexport const (?:zh|en|ru)(?:: [^=]*)? = \{/).slice(1)
+  const blocks = localesSource.split(/\nexport const (?:chineseDictionary|englishDictionary|russianDictionary)(?:: [^=]*)? = \{/).slice(1)
   if (blocks.length !== 3) {
     console.error('\nFAIL: locales.ts no longer has three blocks (zh/en/ru).')
     process.exit(1)

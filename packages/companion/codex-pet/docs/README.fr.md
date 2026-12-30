@@ -10,13 +10,9 @@
 
 [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
-[Journal des modifications](CHANGELOG.md) · [Apache-2.0](LICENSE)
+[Journal des modifications](../CHANGELOG.md) · [Apache-2.0](../LICENSE)
 
-[![Licence : Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-blue.svg)](LICENSE)
-[![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![Téléchargements npm](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20t%C3%A9l%C3%A9chargements)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet)
-[![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Licence : Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-blue.svg)](../LICENSE) [![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![Téléchargements npm](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20t%C3%A9l%C3%A9chargements)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet) [![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 </div>
 
@@ -48,13 +44,13 @@ Visualisez les tâches en cours à côté de votre compagnon, avec des boutons d
 
 Choisissez parmi les 9 animaux intégrés, ouvrez le dossier des animaux personnalisés et réglez la taille d'affichage.
 
-![Bibliothèque d'animaux et apparence](assets/screenshots/pet-settings.png)
+![Bibliothèque d'animaux et apparence](../assets/screenshots/pet-settings.png)
 
 ### Un compagnon dans votre conversation
 
 Poursuivez votre travail dans DSH pendant que l'animal et ses notifications veillent discrètement dans un coin de la page.
 
-![Animal et notifications aux côtés d'une conversation DSH](assets/screenshots/pet-conversation.png)
+![Animal et notifications aux côtés d'une conversation DSH](../assets/screenshots/pet-conversation.png)
 
 ## Écosystème DSH
 
@@ -137,4 +133,4 @@ Consultez le [guide de développement et de validation (en chinois)](https://git
 
 ## Licence
 
-Le code d'origine de ce plugin est sous licence [Apache License 2.0](LICENSE). Les sprites et animations pixel-art des animaux proviennent d'OpenAI Codex et sont exclus de la licence Apache-2.0 de ce dépôt ; consultez [NOTICE](NOTICE) pour plus de détails.
+Le code d'origine de ce plugin est sous licence [Apache License 2.0](../LICENSE). Les sprites et animations pixel-art des animaux proviennent d'OpenAI Codex et sont exclus de la licence Apache-2.0 de ce dépôt ; consultez [NOTICE](../NOTICE) pour plus de détails.

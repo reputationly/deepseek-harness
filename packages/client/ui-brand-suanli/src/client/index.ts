@@ -223,17 +223,16 @@ const MEDIA_CHUNK_BYTES = 256 * 1024
  * @throws When the Host refuses a window or the file exceeds the bound.
  */
 async function readWhole(ctx: ClientContext, sessionId: SessionId, path: string, mediaType: string, signal: AbortSignal): Promise<Blob> {
-  const parts: Uint8Array<ArrayBuffer>[] = []
+  const parts: Blob[] = []
   let offset = 0
   for (;;) {
     let answer = await ctx.remote.workspaceFiles.readBytes(sessionId, { path }, { range: { offset, length: MEDIA_CHUNK_BYTES } }, signal)
     if (!answer.ok && offset === 0) answer = await ctx.remote.workspaceFiles.readBytes(sessionId, { path }, {}, signal)
     if (!answer.ok) throw new Error(answer.error.message)
-    const data = new Uint8Array(answer.value.data.byteLength)
-    data.set(answer.value.data)
+    const data = answer.value.data
     parts.push(data)
-    offset += data.byteLength
-    if (answer.value.eof || data.byteLength === 0) return new Blob(parts, { type: mediaType })
+    offset += data.size
+    if (answer.value.eof || data.size === 0) return new Blob(parts, { type: mediaType })
     if (offset > MAX_MEDIA_BYTES) throw new Error(`"${path}" exceeds ${String(MAX_MEDIA_BYTES)} bytes`)
   }
 }

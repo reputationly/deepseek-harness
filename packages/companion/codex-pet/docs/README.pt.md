@@ -10,13 +10,9 @@
 
 [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
-[Histórico de alterações](CHANGELOG.md) · [Apache-2.0](LICENSE)
+[Histórico de alterações](../CHANGELOG.md) · [Apache-2.0](../LICENSE)
 
-[![Licença: Apache-2.0](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-blue.svg)](LICENSE)
-[![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![npm downloads](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20downloads)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet)
-[![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Licença: Apache-2.0](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-blue.svg)](../LICENSE) [![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![npm downloads](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20downloads)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet) [![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 </div>
 
@@ -48,13 +44,13 @@ Veja as tarefas em execução ao lado do seu mascote, com controles individuais 
 
 Escolha entre os 9 mascotes integrados, acesse a pasta de mascotes personalizados e ajuste o tamanho de exibição.
 
-![Biblioteca de mascotes e aparência](assets/screenshots/pet-settings.png)
+![Biblioteca de mascotes e aparência](../assets/screenshots/pet-settings.png)
 
 ### Um parceiro na sua conversa
 
 Trabalhe no DSH enquanto o mascote e as notificações permanecem discretamente no canto da página.
 
-![Mascote e notificações ao lado de uma conversa do DSH](assets/screenshots/pet-conversation.png)
+![Mascote e notificações ao lado de uma conversa do DSH](../assets/screenshots/pet-conversation.png)
 
 ## Ecossistema de produtos DSH
 
@@ -137,4 +133,4 @@ Consulte o [guia de desenvolvimento e validação (em chinês)](https://github.c
 
 ## Licença
 
-O código-fonte original deste plugin está sob a licença [Apache License 2.0](LICENSE). As artes em pixel-art dos mascotes foram originadas no OpenAI Codex e estão excluídas da concessão de licença Apache-2.0 deste projeto; veja [NOTICE](NOTICE).
+O código-fonte original deste plugin está sob a licença [Apache License 2.0](../LICENSE). As artes em pixel-art dos mascotes foram originadas no OpenAI Codex e estão excluídas da concessão de licença Apache-2.0 deste projeto; veja [NOTICE](../NOTICE).

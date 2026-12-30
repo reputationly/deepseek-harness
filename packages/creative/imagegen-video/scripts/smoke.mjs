@@ -1838,7 +1838,7 @@ await check('C4b task polling stays lightweight and hydrates completed results o
   assert.equal(summary?.status, 'completed')
   assert.equal(summary.result, undefined)
   assert.equal(summary.resultAvailable, true)
-  assert.equal(summary.request.workflow, 'replica', 'the host preserves replica provenance in lightweight polls')
+  assert.equal(summary.request.workflow, 'replica', 'the host preserves replica origin in lightweight polls')
   assert.equal(summary.request.image, undefined)
   assert.equal(summary.request.images, undefined)
 
@@ -1849,7 +1849,7 @@ await check('C4b task polling stays lightweight and hydrates completed results o
   assert.ok(hydrated.body.task.result.images.length > 0)
   assert.ok(
     persistedHistory.some(entry => entry.prompt === 'edit this lightweight task payload' && entry.workflow === 'replica'),
-    'history accepts replica provenance instead of rejecting its persisted result',
+    'history accepts replica origin instead of rejecting its persisted result',
   )
   const missing = await post('/api/dsh-imagegen/tasks/get', { id: 'missing-task' })
   assert.equal(missing.body.ok, false)

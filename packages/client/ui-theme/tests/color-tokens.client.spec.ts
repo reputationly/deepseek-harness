@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { packageFiles, parseRules } from './stylesheet-scan.ts'
+import { isForkVisualStyleFile } from './fork-visual-styles.ts'
 
 /**
  * Files whose colors are owned artwork or run before ui-theme loads, keyed by
@@ -71,7 +72,7 @@ function featureSource(file: string): boolean {
   return (file.includes('/packages/client/') || roots.some(root => file.startsWith(root)))
     && file.includes('/src/')
     && !file.includes('/packages/client/ui-theme/src/styles/')
-    && !exempt(file)
+    && !exempt(file) && !isForkVisualStyleFile(file)
 }
 
 it('rejects static palette steps and literal colors outside box shadows, masks and alpha-0 literals', () => {

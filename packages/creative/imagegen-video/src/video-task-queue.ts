@@ -63,7 +63,7 @@ export interface VideoRestoreOutcome {
  * Same reasoning as `task-queue.ts`, but the number is deliberately smaller:
  * a finished image task pins one base64 image, while a finished video task
  * pins its full `result` — the served clip URL plus the whole history entry
- * (which carries the reference frames' provenance and the clip metadata). A
+ * (which carries the reference frames' origin metadata and the clip metadata). A
  * video render also costs minutes of wall clock and hundreds of MiB upstream,
  * so a session accumulates far fewer of them than images; keeping 200 of these
  * would hold megabytes of result objects for work nobody will retry. Only

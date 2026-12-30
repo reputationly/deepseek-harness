@@ -530,10 +530,15 @@ describe('Messages images', () => {
     const prepared = await prepareImages(history, connection, model, store, access, signal)
     expect(prepared.versions.size).toBe(1)
     const request = serialize(options({ model }), connection, prepared.messages, prepared.versions, access)
-    expect(request.messages[1]?.content[0]).toMatchObject({ type: 'tool_result', content: [
-      { type: 'text', text: expect.not.stringContaining('image_resize_notice') as string }, { type: 'image' },
-      { type: 'text', text: expect.stringContaining('x = imageX * 1440 / 1610, y = imageY * 900 / 1006') as string }, { type: 'image' },
-    ] })
+    // This fork keeps image blocks beside the tool_result for OpenAI-compatible relays.
+    expect(request.messages[1]?.content).toMatchObject([
+      { type: 'tool_result', content: [
+        { type: 'text', text: expect.not.stringContaining('image_resize_notice') as string },
+        { type: 'text', text: expect.stringContaining('x = imageX * 1440 / 1610, y = imageY * 900 / 1006') as string },
+      ] },
+      { type: 'image' },
+      { type: 'image' },
+    ])
   })
 
   it('requires logged offload at exact encoded bytes and preserves durable references', async () => {

@@ -1,6 +1,6 @@
 # 开发与验证指南
 
-本文面向插件维护者，说明本地验证、端到端测试和发布检查。安装与使用请参阅 [中文 README](README.zh-CN.md) 或 [English README](README.md)。
+本文面向插件维护者，说明本地验证、端到端测试和发布检查。安装与使用请参阅 [中文 README](README.zh.md) 或 [English README](README.md)。
 
 ## 本地验证
 

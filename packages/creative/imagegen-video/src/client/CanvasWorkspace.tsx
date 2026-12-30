@@ -3241,7 +3241,7 @@ export function CanvasWorkspace(props: CanvasWorkspaceProps): React.JSX.Element 
   }, [polishTextNode])
 
   /** Mutation applier for one finished skill run: the produced nodes and edges
-   *  land in the current document, and the source nodes keep a provenance tag. */
+   *  land in the current document, and the source nodes keep an origin tag. */
   const applySkillOutput = useCallback((task: CanvasSkillTask, sourceNodeIds: string[]): number => {
     const output = task.output
     if (output === undefined) return 0

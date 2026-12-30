@@ -10,13 +10,9 @@
 
 [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
-[更新履歴](CHANGELOG.md) · [Apache-2.0](LICENSE)
+[更新履歴](../CHANGELOG.md) · [Apache-2.0](../LICENSE)
 
-[![ライセンス：Apache-2.0](https://img.shields.io/badge/ライセンス-Apache--2.0-blue.svg)](LICENSE)
-[![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![npm ダウンロード数](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20downloads)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet)
-[![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet)
-[![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![ライセンス：Apache-2.0](https://img.shields.io/badge/ライセンス-Apache--2.0-blue.svg)](../LICENSE) [![npm package](https://img.shields.io/npm/v/%40michengai%2Fdsh-codex-pet.svg?label=npm%20package)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![npm ダウンロード数](https://img.shields.io/npm/dt/%40michengai%2Fdsh-codex-pet.svg?label=npm%20downloads)](https://www.npmjs.com/package/@deepseek-ai/dsh-codex-pet) [![DSH Web Plugin](https://img.shields.io/badge/DSH%20Web-Plugin-0f766e.svg)](https://github.com/MichengAI/dsh-codex-pet) [![Node.js 22.19+](https://img.shields.io/badge/Node.js-22.19%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 </div>
 
@@ -48,13 +44,13 @@ DSH で作業中、かわいいペットが画面の隅であなたに寄り添�
 
 9 匹の組み込みペットから選択し、カスタムペットフォルダを開き、ペットの表示サイズを調整します。
 
-![ペットライブラリと外観設定](assets/screenshots/pet-settings.png)
+![ペットライブラリと外観設定](../assets/screenshots/pet-settings.png)
 
 ### 会話画面での同伴
 
 ペットと通知がページの隅に控えめに常駐するため、DSH での作業を妨げません。
 
-![DSH 会話とペット通知](assets/screenshots/pet-conversation.png)
+![DSH 会話とペット通知](../assets/screenshots/pet-conversation.png)
 
 ## DSH エコシステム製品
 
@@ -137,4 +133,4 @@ dsh plugin --profile web remove @deepseek-ai/dsh-codex-pet
 
 ## ライセンス
 
-本プラグインのオリジナルコードは [Apache License 2.0](LICENSE) の下で提供されます。同梱されているペットのドット絵アセットは OpenAI Codex に由来しており、本プロジェクトの Apache-2.0 ライセンス許諾の対象外となります。詳細は [NOTICE](NOTICE) をご覧ください。
+本プラグインのオリジナルコードは [Apache License 2.0](../LICENSE) の下で提供されます。同梱されているペットのドット絵アセットは OpenAI Codex に由来しており、本プロジェクトの Apache-2.0 ライセンス許諾の対象外となります。詳細は [NOTICE](../NOTICE) をご覧ください。

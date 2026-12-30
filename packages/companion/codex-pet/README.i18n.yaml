@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/companion/codex-pet/README.md
+/:
+  en: 1dfe92420cade448
+  zh: bbae1dd7e01bc007
+/deepseek-ai-dsh-codex-pet:
+  en: 46da4c0c4f6dfc68
+  zh: 34cf4f0cee40d4eb
+/deepseek-ai-dsh-codex-pet/summary:
+  en: 4c846850fb72598d
+  zh: e43314e565c887f8
+/deepseek-ai-dsh-codex-pet/table-of-contents:
+  en: 709684fdb2a91c0f
+  zh: 3606e08536054268
+/deepseek-ai-dsh-codex-pet/use-this-package:
+  en: a38238d19e30ec55
+  zh: b6642b4def391705
+/deepseek-ai-dsh-codex-pet/understand-the-implementation:
+  en: 6a88048a7dc8e7c0
+  zh: b293ec8998b1f70c
+/deepseek-ai-dsh-codex-pet/further-exploration:
+  en: cbb8c6fd3c4f5d77
+  zh: a2b75ac961056126
+/deepseek-ai-dsh-codex-pet/known-limitations-and-deferred-work:
+  en: 017753403d407887
+  zh: 9ea22a8a59a77d99
+/deepseek-ai-dsh-codex-pet/dev-note:
+  en: 9249fc0e88f43570
+  zh: 708baf2872133bca

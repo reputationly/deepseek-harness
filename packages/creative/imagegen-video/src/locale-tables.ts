@@ -11,7 +11,7 @@
  * that also holds React state, which the two bundles would instantiate twice.
  */
 
-import { en, ru, zh, type ImageGenKey } from './client/locales.ts'
+import { chineseDictionary, englishDictionary, russianDictionary, type ImageGenKey } from './client/locales.ts'
 
 /** Languages with a shipped dictionary. */
 export type ImageGenLanguage = 'zh' | 'en' | 'ru'
@@ -20,7 +20,7 @@ export type ImageGenLanguage = 'zh' | 'en' | 'ru'
 export type TranslateValues = Record<string, string | number>
 
 /** Every shipped dictionary, keyed by language. */
-export const IMAGEGEN_DICTIONARIES: Record<ImageGenLanguage, Record<string, string>> = { zh, en, ru }
+export const IMAGEGEN_DICTIONARIES: Record<ImageGenLanguage, Record<string, string>> = { zh: chineseDictionary, en: englishDictionary, ru: russianDictionary }
 
 /** Normalize any DSH locale id onto a shipped dictionary (unknown → English). */
 export function imageGenLanguageOf(value: unknown): ImageGenLanguage {
@@ -37,7 +37,7 @@ export function imageGenLanguageOf(value: unknown): ImageGenLanguage {
  * @returns the rendered copy.
  */
 export function interpolate(key: string, values: TranslateValues | undefined, language: ImageGenLanguage): string {
-  const text = IMAGEGEN_DICTIONARIES[language][key] ?? zh[key as ImageGenKey] ?? key
+  const text = IMAGEGEN_DICTIONARIES[language][key] ?? chineseDictionary[key as ImageGenKey] ?? key
   if (values === undefined) return text
   let rendered: string = text
   for (const [name, value] of Object.entries(values)) {

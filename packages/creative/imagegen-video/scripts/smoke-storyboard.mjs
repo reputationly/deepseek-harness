@@ -105,7 +105,7 @@ await check('H1 a storyboard document saves and reads back intact', async () => 
   assert.equal(storedBoard.metadata.storyboard.shots.length, 2, 'both shots survived')
   assert.equal(storedBoard.metadata.storyboard.continuity, 'carry', 'continuity survived')
   assert.equal(storedBoard.metadata.storyboard.shots[0].nodeId, 'clip-1', 'the shot -> clip link survived')
-  assert.equal(read.nodes.find(item => item.id === 'clip-1').metadata.shot.shotId, 'shot-1', 'clip provenance survived')
+  assert.equal(read.nodes.find(item => item.id === 'clip-1').metadata.shot.shotId, 'shot-1', 'clip origin metadata survived')
 })
 
 await check('H2 a board with missing optional fields is still savable', async () => {

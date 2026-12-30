@@ -732,7 +732,7 @@ await check('V3-V5 three clips stitch in canvas order and land as a referenced v
   assert.deepEqual([...new Set(snapshot.output.connections.map(edge => edge.toNodeId))], [produced.id])
   assert.deepEqual(snapshot.output.warnings, [])
 
-  // The publish call carried the human-readable provenance into the history.
+  // The publish call carried the human-readable origin text into the history.
   const publish = composer.record.publishes[0]
   assert.equal(publish.mime, 'video/mp4')
   assert.equal(publish.duration, 4)
@@ -750,7 +750,7 @@ await check('V3-V5 three clips stitch in canvas order and land as a referenced v
   assert.equal(produced.metadata.video.entryId, publish.id,
     'the produced node carries the history entryId — without it the canvas favorite button is disabled')
 
-  // V7 — provenance is persisted into the video index, so it must NOT be
+  // V7 — origin metadata is persisted into the video index, so it must NOT be
   // localized: a zh-composed entry re-read under an en UI would otherwise show
   // Chinese. Assert the stored string is language-independent.
   assert.match(publish.prompt, /^stitched from 3 clips:/)

@@ -197,7 +197,11 @@ it('samples one local environment at startup without validating watcher outputs'
       DSH_CLIENT_EXTRA: 'launch-value',
     })).toEqual({
       DSH_CLIENT_BUILD_PROFILE: 'official',
-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
+      DSH_CLIENT_TITLE: '蒜狸小助手',
+      DSH_CLIENT_ACCOUNT_ENTRY: 'hidden',
+      DSH_CLIENT_INSTALL_NOTICE: 'hidden',
+      DSH_CLIENT_MODEL_SEAT: 'hidden',
+      DSH_CLIENT_HERO: 'product',
       DSH_CLIENT_COMMIT_HASH: 'abc1234',
       DSH_CLIENT_VERSION: '1.2.3',
     })
