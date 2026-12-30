@@ -1,20 +1,20 @@
 {
   "note": "Fork drift ceilings recorded after an alignment review. --write-baseline resets them to the measured totals; see .agents/skills/dsh-fork-align-upstream.",
-  "measuredAt": "2026-12-27T09:19:03.766Z",
+  "measuredAt": "2026-12-30T03:19:41.582Z",
   "forkRef": "master",
   "upstreamRef": "upstream/master",
-  "mergeBaseTag": "dsh-v0.4.0-rc.1",
+  "mergeBaseTag": "dsh-v0.4.1-alpha.1",
   "totals": {
-    "upstreamOwnedFiles": 570,
-    "upstreamOwnedAdded": 8228,
-    "upstreamOwnedRemoved": 2629,
-    "forkOnlyFiles": 1056,
-    "forkOnlyAdded": 304758,
+    "upstreamOwnedFiles": 577,
+    "upstreamOwnedAdded": 8292,
+    "upstreamOwnedRemoved": 2644,
+    "forkOnlyFiles": 1058,
+    "forkOnlyAdded": 304909,
     "removedUpstreamFiles": 0
   },
   "thresholds": {
-    "upstreamOwnedFiles": 570,
-    "upstreamOwnedAdded": 8228,
-    "upstreamOwnedRemoved": 2629
+    "upstreamOwnedFiles": 577,
+    "upstreamOwnedAdded": 8292,
+    "upstreamOwnedRemoved": 2644
   }
 }
