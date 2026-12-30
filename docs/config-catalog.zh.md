@@ -5332,6 +5332,23 @@ export type PythonEnvironment = 'workspace-dependencies' | 'user'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-office -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-skill-word-report -->
+<a id="deepseek-aidsh-skill-word-report"></a>
+
+## `@deepseek-ai/dsh-skill-word-report`
+
+- `inject`: `skills`
+- `source`: [`packages/skill/skill-word-report/src/index.ts`](../packages/skill/skill-word-report/src/index.ts)
+
+```ts config-catalog
+/** Configuration for the bundled Word report skill provider. */
+export interface Config {
+  /** Absolute assets directory containing the `word-report` skill folder; defaults to packaged assets. */
+  assetRoot?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-word-report -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-speech-to-text-deepseek -->
 <a id="deepseek-aidsh-speech-to-text-deepseek"></a>
 

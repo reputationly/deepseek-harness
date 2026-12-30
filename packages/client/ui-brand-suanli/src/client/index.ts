@@ -23,6 +23,11 @@ import type { ReadMediaProgress } from './MediaGeneratingPlaceholder.tsx'
 import { ModelRolesRow, type ModelRolesView } from './ModelRolesRow.tsx'
 import { LockedKeyCard } from './LockedKeyCard.tsx'
 import { de, en, es, fr, ja, pt, ru, zh, type GatewayStatusKey } from './locales.ts'
+import { ComposerQuickActions } from './quick-actions/ComposerQuickActions.tsx'
+import {
+  de as quickActionsDe, en as quickActionsEn, es as quickActionsEs, fr as quickActionsFr,
+  ja as quickActionsJa, pt as quickActionsPt, ru as quickActionsRu, zh as quickActionsZh,
+} from './quick-actions/locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -34,6 +39,9 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 /** Dictionary namespace owned by this plugin. */
 const NS = 'gatewayStatus'
 
+/** Dictionary namespace for the blank-home creation shortcuts. */
+const QUICK_ACTIONS_NS = 'quickActions'
+
 /** Services this plugin uses: the slots and their dictionary. The Host gateway namespace is optional. */
 export const inject = ['slots', 'locale', 'remote', 'remote:workspaceFiles']
 
@@ -43,8 +51,19 @@ export const inject = ['slots', 'locale', 'remote', 'remote:workspaceFiles']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh, ja, es, fr, de, ru, pt }), 'brand: connection dictionaries')
+  ctx.effect(() => ctx.locale.register(QUICK_ACTIONS_NS, {
+    en: quickActionsEn, zh: quickActionsZh, ja: quickActionsJa, es: quickActionsEs,
+    fr: quickActionsFr, de: quickActionsDe, ru: quickActionsRu, pt: quickActionsPt,
+  }), 'brand: creation shortcut dictionaries')
   ctx.slots.inject('conversation.hero.brand.mark', () =>
     ctx.slots.register({ name: 'conversation.hero.brand.mark' }, BrandMark))
+  // Six even shortcuts under the blank-home composer; each opens two starter requests that fill the draft.
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock',
+    id: '@deepseek-ai/dsh-client-ui-brand-suanli: quick-actions',
+    order: 10,
+    locale: QUICK_ACTIONS_NS,
+  }, ComposerQuickActions))
   // One gateway key calls every role; the user only picks which catalog model fills each one.
   ctx.slots.inject('settings.models.footer', () => ctx.slots.register({
     name: 'settings.models.footer', id: 'model-roles', order: 40, locale: NS,

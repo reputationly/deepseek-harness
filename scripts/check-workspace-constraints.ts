@@ -283,6 +283,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // installed entry, so both trees publish verbatim.
   '@deepseek-ai/dsh-slide': ['skill', 'assets'],
   '@deepseek-ai/dsh-skill-office': ['assets'],
+  '@deepseek-ai/dsh-skill-word-report': ['assets'],
   '@deepseek-ai/dsh-tool-media': ['assets'],
   '@deepseek-ai/dsh-subprocess': ['lib/control.js'],
   // The execution host daemon is copied alone to another machine as its own bundle.

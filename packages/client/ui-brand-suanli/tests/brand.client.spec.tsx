@@ -20,6 +20,9 @@ const HOLES = ['sidebar.brand.mark', 'sidebar.brand.name'] as const
 
 const HERO_HOLE = 'conversation.hero.brand.mark'
 
+/** The blank-home composer row this plugin fills with creation shortcuts. */
+const INPUT_DOCK = 'conversation.input.dock'
+
 /** The Models-settings seat this plugin fills with the catalog-refresh row. */
 const CATALOG_HOLE = 'settings.models.footer'
 
@@ -49,6 +52,7 @@ async function bench(declare = true) {
       'sidebar.brand.mark': { kind: 'single' as const, scope: 'root' as const },
       'sidebar.brand.name': { kind: 'single' as const, scope: 'root' as const },
       'conversation.hero.brand.mark': { kind: 'single' as const, scope: 'root' as const },
+      'conversation.input.dock': { kind: 'list' as const, scope: 'session' as const },
       'settings.models.footer': { kind: 'list' as const, scope: 'root' as const },
       'settings.models.provider-card': { kind: 'keyed' as const, scope: 'root' as const },
       'tool.call.toolview': { kind: 'keyed' as const, scope: 'session' as const },
@@ -73,6 +77,7 @@ describe('product brand plugin', () => {
     await subject.ctx.plugin({ inject: [...inject], apply }).await()
     for (const hole of HOLES) expect(subject.slots.entries(hole)).toHaveLength(1)
     expect(subject.slots.entries(HERO_HOLE)).toHaveLength(1)
+    expect(subject.slots.entries(INPUT_DOCK)).toHaveLength(1)
     expect(subject.slots.entries(CATALOG_HOLE)).toHaveLength(1)
     expect(subject.slots.entries('settings.models.provider-card')).toHaveLength(1)
     // The blank home keeps its frame slot free for other occupants.
@@ -84,12 +89,15 @@ describe('product brand plugin', () => {
     const fiber = before.ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(1)
+    expect(before.slots.entries(INPUT_DOCK)).toHaveLength(1)
 
     before.disposeHoles?.()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(0)
+    expect(before.slots.entries(INPUT_DOCK)).toHaveLength(0)
     before.declareHoles()
     await Promise.resolve()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(1)
+    expect(before.slots.entries(INPUT_DOCK)).toHaveLength(1)
 
     await fiber.dispose()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(0)
@@ -97,9 +105,11 @@ describe('product brand plugin', () => {
     const after = await bench(false)
     await after.ctx.plugin({ inject: [...inject], apply }).await()
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(0)
+    expect(after.slots.entries(INPUT_DOCK)).toHaveLength(0)
     after.declareHoles()
     await Promise.resolve()
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(1)
+    expect(after.slots.entries(INPUT_DOCK)).toHaveLength(1)
   })
 
   it('fills the image, video, and music tool cards and removes them on teardown', async () => {

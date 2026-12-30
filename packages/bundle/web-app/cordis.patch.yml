@@ -375,6 +375,9 @@
       config:
         pythonEnvironment: !!js "ctx.get('profileContext')?.name === 'desktop' && process.env.DSH_PRIMARY_RUNTIME ? 'workspace-dependencies' : 'user'"
 
+    - id: skill-word-report
+      name: '@deepseek-ai/dsh-skill-word-report'
+
     # Reusable read-only CodeMirror code viewer Factory (`code.viewer`), consumed
     # by document previews and other surfaces.
     - id: ui-code-viewer

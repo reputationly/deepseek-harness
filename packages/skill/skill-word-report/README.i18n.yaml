@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/skill/skill-word-report/README.md
+/:
+  en: ef882928130944d4
+  zh: 6bfe75fbcef3a522
+/deepseek-ai-dsh-skill-word-report:
+  en: 02d55c6753e02a19
+  zh: 19cf4c1cb71c714e
+/deepseek-ai-dsh-skill-word-report/summary:
+  en: 1685167cd7825c23
+  zh: f6a4ea24cf202889
+/deepseek-ai-dsh-skill-word-report/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 1db86285abf6c499
+/deepseek-ai-dsh-skill-word-report/use-this-package:
+  en: 97e6d5958b7b58cb
+  zh: 5051dd757c68add2
+/deepseek-ai-dsh-skill-word-report/understand-the-implementation:
+  en: 0eb0e2a0da64e211
+  zh: a46c9557ea98e204
+/deepseek-ai-dsh-skill-word-report/further-exploration:
+  en: f882d73ca32e39b1
+  zh: 32802a72d570396a
+/deepseek-ai-dsh-skill-word-report/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-skill-word-report/model-experience/word-report-skill:
+  en: b712756ab15f03da
+  zh: 914b38a67a01a286
+/deepseek-ai-dsh-skill-word-report/model-experience/word-report-skill/what-the-model-sees:
+  en: 21a110e5dc9b430d
+  zh: fe55ab7a6cb0ed51
+/deepseek-ai-dsh-skill-word-report/model-experience/word-report-skill/what-the-model-sees/packaged-skill-description:
+  en: f01dd433059982de
+  zh: 79eb4f2c1828f482
+/deepseek-ai-dsh-skill-word-report/model-experience/word-report-skill/token-effect:
+  en: 12a94ee1c3b1769d
+  zh: 3fb6a5ba951413d0
+/deepseek-ai-dsh-skill-word-report/model-experience/word-report-skill/kv-cache-effect:
+  en: 8bf67b8addbf9f5c
+  zh: c9cc541bccf98472
+/deepseek-ai-dsh-skill-word-report/known-limitations-and-deferred-work:
+  en: 8d0d63b44e7084ab
+  zh: aaebba9940ad56eb
+/deepseek-ai-dsh-skill-word-report/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

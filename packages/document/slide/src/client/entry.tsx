@@ -1,6 +1,7 @@
 import React, {
   Component,
   Fragment,
+  useMemo,
   useSyncExternalStore,
 } from 'react'
 import { FiberState, type Context as ClientContext } from '@deepseek-ai/cordis'
@@ -14,7 +15,6 @@ import { PACKAGE_NAME } from '../shared/remote-contract.ts'
 import { TYPERT_REMOTE } from '../shared/remote.ts'
 import type { PreviewSignal } from '../shared/types.ts'
 import { resolveUiLocale, tUi, type UiLocale } from './locale.ts'
-import { createSlideModeStore, SlideComposerEntry } from './ComposerEntry.tsx'
 import { SlideIcon } from './icons.tsx'
 import { SlideTab } from './SlideTab.tsx'
 import { mountPluginCss, releasePluginCss } from './pluginCss.ts'
@@ -225,6 +225,18 @@ function SlideTabContent({
   remoteReadyTick: number
   previewSignal: PreviewSignal | null
 }) {
+  const onBindRefresh = useMemo<((fn: () => void) => (() => void) | void) | undefined>(
+    () => tabInfo?.tab.actions.bindCommands
+      ? (fn: () => void) => tabInfo.tab.actions.bindCommands({ refresh: fn })
+      : undefined,
+    [tabInfo],
+  )
+  const onOpenResource = useMemo<((address: string) => void) | undefined>(
+    () => tabInfo?.tab.actions.openResource
+      ? (address: string) => { tabInfo.tab.actions.openResource(address) }
+      : undefined,
+    [tabInfo],
+  )
   return (
     <SlideTab
       face={face}
@@ -233,16 +245,8 @@ function SlideTabContent({
       previewSignal={previewSignal}
       sessionId={sessionId}
       workspaceRoot={cwd}
-      onBindRefresh={
-        tabInfo?.tab.actions.bindCommands
-          ? fn => tabInfo.tab.actions.bindCommands({ refresh: fn })
-          : undefined
-      }
-      onOpenResource={
-        tabInfo?.tab.actions.openResource
-          ? (address) =>{  tabInfo.tab.actions.openResource(address) }
-          : undefined
-      }
+      onBindRefresh={onBindRefresh}
+      onOpenResource={onOpenResource}
     />
   )
 }
@@ -416,7 +420,6 @@ export function apply(ctx: ClientContext): void {
   const localeStore = createLocaleStore(ctx)
   const remoteReadyStore = createRemoteReadyStore()
   const previewSignalStore = createPreviewSignalStore()
-  const slideModeStore = createSlideModeStore()
   const face = createSlideClientFace(ctx)
 
   ctx.effect(() => {
@@ -513,24 +516,6 @@ export function apply(ctx: ClientContext): void {
       `${PACKAGE_NAME}: tab-title`,
     )
 
-    // The deck entry rides the composer stack. `composer.dock` is rendered only by a
-    // resident composer, so a New Session (hero) never shows it; `input.dock` renders
-    // whenever the zone exists.
-    ctx.effect(
-      () =>
-        injectSlot('conversation.input.dock', () =>
-          registerSlot(
-            {
-              name: 'conversation.input.dock',
-              id: `${PACKAGE_NAME}: deck-entry`,
-              order: 10,
-              inject: () => ({ localeStore, slideModeStore }),
-            },
-            SlideComposerEntry,
-          ),
-        ),
-      `${PACKAGE_NAME}: composer-entry`,
-    )
   }
 
   ctx.effect(async () => {

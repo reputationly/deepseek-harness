@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-brand-suanli/README.md
 /:
-  en: 4d857fa96a48d2bd
-  zh: 995bcbb28eabdd1e
+  en: 2a7c5395aaba5917
+  zh: 0c004df607bc276b
 /deepseek-ai-dsh-client-ui-brand-suanli:
   en: 8779d2a5a86acdb3
   zh: 5947b63178925d3b
 /deepseek-ai-dsh-client-ui-brand-suanli/summary:
-  en: 365df41acedee2bb
-  zh: afcc16fcf626e535
+  en: bedc3e7630427c51
+  zh: 45e450c611a0d7e9
 /deepseek-ai-dsh-client-ui-brand-suanli/table-of-contents:
   en: 7b967d5664b7c36f
   zh: 5241ee12a7b9ecb9
 /deepseek-ai-dsh-client-ui-brand-suanli/occupied-slots:
-  en: 2f01a41c492719de
-  zh: 0bbdb5aff20d861d
+  en: 8655b8f884e94abc
+  zh: 3489a23338be42b2
 /deepseek-ai-dsh-client-ui-brand-suanli/model-experience:
   en: 6347e1e0846b78be
   zh: d8bafac4a4ab238a
@@ -27,5 +27,5 @@
   en: e76186044d8e6001
   zh: 24dca054e1255410
 /deepseek-ai-dsh-client-ui-brand-suanli/known-limitations-and-deferred-work/dev-note:
-  en: 45e9a7c6af1acc97
-  zh: 9bf6c3c339dbe7ed
+  en: ec21c8e205cf1019
+  zh: 066bee7a4d83c8ce

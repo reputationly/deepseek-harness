@@ -8,6 +8,7 @@
 - [ ] 桌面窗口标题、菜单、安装包和可执行文件名、macOS Finder 本地化名称使用品牌值；安装器各语言文案中的产品名不得退回 DSH／DeepSeek Harness。
 - [ ] `apps/desktop/src/main.ts` 仍保留：URL scheme 注册（`setAsDefaultProtocolClient`）、最小窗口宽度 400、宠物浮窗接线（`installPetWindow`）、保持唤醒接线（`DesktopKeepAwake`）、品牌网关 profile patch 写入、手动更新判断（`desktopManualUpdate`）、恢复模式排除可选组合包。
 - [ ] `packages/client/ui-brand-suanli` 仍是 `web-app` 组合加载的品牌插件；`ui-brand-official` 保持上游原样。侧栏／首页蒜狸标志、白底、去掉鲸鱼动画、首页 slogan「蒜狸在手，算力无忧」、产品构建隐藏 Preview 标签都在。
+- [ ] 空首页输入框下方仍由 `ui-brand-suanli` 在 `conversation.input.dock` 渲染六个等宽快捷入口（制作 PPT、汇报 Word、生图、生视频、生音乐、生对话）：点击展开两个示例请求并填入草稿；旧 `slide` 包的 PPT 独占入口不再注册；容器变窄时由 6 列折成 3 列、2 列。
 - [ ] `scripts/client-build-environment.ts` 的产品构建变量仍生效：`DSH_CLIENT_ACCOUNT_ENTRY=hidden`、`DSH_CLIENT_INSTALL_NOTICE=hidden`、`DSH_CLIENT_MODEL_SEAT=hidden`、`DSH_CLIENT_HERO=product`；账号入口、插件安装提示、模型 seat 不会出现在产品界面。`DSH_CLIENT_BUILD_PROFILE` 仍区分 `local`／`official`。
 - [ ] 欢迎页：两步令牌说明与截图、打开令牌页按钮、key 失败滚动到错误提示、提交 key 经 `brandGateway()` 探测并与账号菜单读取的语言／主题状态一致（`welcome-backend.ts`、`welcome-window.ts`、`client/WelcomePage.tsx`）。
 - [ ] 设置→通用：隐藏更新渠道下拉但保留当前版本（显示发布版本）与隐藏五次点击解锁／渠道提示；保持电脑唤醒开关仍在（`keep-awake.ts` + `DesktopPowerRow`）；Windows 窄窗设置导航仍不挤压、可点击（`SettingsRoot.module.css` 的 fork 分支）。
@@ -37,6 +38,7 @@
 - [ ] 语音输入：bundle 默认仍是本地 SenseVoice（`defaultProvider: sensevoice-local`，不回落云端 DeepSeek ASR）；`timestamps` 开关仍能传到 SenseVoice；输入默认选中该 bundle。
 - [ ] Office 只读预览默认选中；CUA（自动电脑操作）默认开启（`packages/computer-use/cua` 的 `enabled` 默认 `true`，若上游已同样默认则保持）。
 - [ ] 语音输入、会话搜索、时间线、连接器、宠物、创作工作台、Slide、Office 预览的默认 bundle 均已随安装包提供且可在插件管理切换。
+- [ ] 汇报 Word 的 `word-report` skill 随 `web-app` 默认装载（`skill-word-report` 行），可从技能目录发现和加载；随包的 `build_report.py` 与 references 仍在 `packages/skill/skill-word-report/assets/`。
 
 ## 5. 创作、媒体与本地服务
 
@@ -69,7 +71,9 @@ corepack pnpm exec vitest run \
   apps/desktop/tests/keep-awake.spec.ts \
   apps/desktop/tests/pet-window-policy.spec.ts \
   packages/client/ui-brand-suanli/tests/brand.client.spec.tsx \
-  packages/client/ui-brand-suanli/tests/LockedKeyCard.client.spec.tsx
+  packages/client/ui-brand-suanli/tests/ComposerQuickActions.client.spec.tsx \
+  packages/client/ui-brand-suanli/tests/LockedKeyCard.client.spec.tsx \
+  packages/skill/skill-word-report/tests/skill-word-report.spec.ts
 corepack pnpm exec tsx scripts/fork-drift.ts --check
 ```
 
